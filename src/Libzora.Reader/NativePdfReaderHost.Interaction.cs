@@ -22,6 +22,7 @@ public sealed partial class NativePdfReaderHost
         return bitmap;
     });
 
+    private readonly ReaderLongPressArmer _longPress = new();
     private Guid? _selectedAnnotationId;
     private bool _wordSelectionActive;
     private PdfPageLink? _pointerLink;
@@ -94,6 +95,7 @@ public sealed partial class NativePdfReaderHost
 
     public void ClearSelection()
     {
+        _longPress.Cancel();
         _selectionRanges = null;
         _wordSelectionActive = false;
         _selectionStart = _selectionEnd = 0;

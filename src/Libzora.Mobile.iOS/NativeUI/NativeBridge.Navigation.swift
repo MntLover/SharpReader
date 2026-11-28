@@ -156,6 +156,8 @@ extension NativeStore {
         )
         if useBrandCover {
             beginLaunchBrandCover(resetTimer: false)
+            widgetTabTransition = createLaunchBrandSlideTransition()
+            widgetTabTransition?.beginOutgoingSlide(duration: NativeReaderPresentationPolicy.widgetOutgoingDuration)
             requestedTab = tab
             restoringReader = false
             dismissReaderForTab()
@@ -200,6 +202,7 @@ extension NativeStore {
         activeWidgetTabTransition = nil
         readerEntryTransition?.finish()
         readerEntryTransition = nil
+        finishWidgetBookSlideTransition()
         if let closing = closingBookTransition { finishClosingBookTransition(id: closing.id) }
         requestedTab = nil
         return revision
@@ -275,6 +278,7 @@ extension NativeStore {
                 paper: window.backgroundColor ?? .systemBackground
             )
         }
+        widgetTabTransition?.beginOutgoingSlide(duration: NativeReaderPresentationPolicy.widgetOutgoingDuration)
         CATransaction.flush()
     }
 
@@ -403,6 +407,11 @@ extension NativeStore {
     }
 
     func waitForMinimumLaunchBrandHold() async {
+        // Widget links wait for real content, never an artificial icon-page hold.
+        guard NativeWidgetNavigationPolicy.shouldWaitMinimumBrandHold(
+            hasWidgetIntent: widgetNavigationIntent.destination != nil,
+            widgetPresented: widgetNavigationIntent.hasPresentedCurrent
+        ) else { return }
         guard launchBrandActive,
               !UIAccessibility.isReduceMotionEnabled,
               !preferences.isPowerSaving(systemLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),

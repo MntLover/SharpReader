@@ -138,6 +138,7 @@ public sealed partial class NativePdfReaderHost : Control, IReaderHost, IReaderP
         };
         PointerCaptureLost += (_, _) =>
         {
+            _longPress.Cancel();
             _pointerStart = null;
             _dragging = false;
             _isPanning = false;

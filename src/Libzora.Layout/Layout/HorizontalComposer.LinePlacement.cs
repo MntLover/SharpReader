@@ -13,6 +13,7 @@ internal sealed partial class HorizontalComposer
         float lineHeight,
         float rubyGap)
     {
+        var (selectionTop, selectionBottom) = ComputeLineSelectionBounds(line, baseline, lineTop, lineHeight, rubyGap);
         float penX = startX;
         RunAccumulator? run = null;
 
@@ -69,7 +70,7 @@ internal sealed partial class HorizontalComposer
             if (run is null || !run.CanAppend(cell, cellBaseline))
             {
                 run?.Flush(_pages);
-                run = new RunAccumulator(cellBaseline);
+                run = new RunAccumulator(cellBaseline, selectionTop, selectionBottom);
             }
 
             var baseInset = cell.RubyLeadingPadding;
@@ -132,6 +133,58 @@ internal sealed partial class HorizontalComposer
         }
 
         run?.Flush(_pages);
+    }
+
+    private (float Top, float Bottom) ComputeLineSelectionBounds(
+        LineBox line,
+        float baseline,
+        float lineTop,
+        float lineHeight,
+        float rubyGap)
+    {
+        var selAscent = line.Ascent;
+        var selDescent = line.Descent;
+        var maxTextFontSize = 0f;
+        var rubyShelf = 0f;
+        foreach (var cell in line.Cells)
+        {
+            if (cell.ImagePath is null && cell.TextLength > 0 && cell.FontSize > maxTextFontSize)
+            {
+                maxTextFontSize = cell.FontSize;
+            }
+            if (cell.RubyAnnotation is { } ruby)
+            {
+                var shelf = ruby.Ascent + ruby.Descent + rubyGap;
+                if (shelf > rubyShelf) rubyShelf = shelf;
+            }
+        }
+
+        // Unify body text line selection height across pure-Latin, CJK, mixed,
+        // and superscript/subscript lines so adjacent lines keep the same band height.
+        if (maxTextFontSize <= BaseFontSize * 1.05f)
+        {
+            var (bodyAscent, bodyDescent) = _cells.GetBodySelectionMetrics();
+            selAscent = Math.Max(selAscent, bodyAscent);
+            selDescent = Math.Max(selDescent, bodyDescent);
+        }
+
+        if (selAscent <= 0f && selDescent <= 0f)
+        {
+            selAscent = BaseFontSize * 0.9f;
+            selDescent = BaseFontSize * 0.24f;
+        }
+
+        var availableTop = lineTop + rubyShelf;
+        var availableBottom = lineTop + lineHeight;
+        var top = Math.Max(availableTop, baseline - selAscent);
+        var bottom = Math.Min(availableBottom, baseline + selDescent);
+        if (bottom <= top)
+        {
+            top = availableTop;
+            bottom = Math.Max(top + 1f, availableBottom);
+        }
+
+        return (top, bottom);
     }
 
     private void PlaceRubyAnnotation(

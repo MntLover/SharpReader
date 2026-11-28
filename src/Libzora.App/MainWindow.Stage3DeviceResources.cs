@@ -368,21 +368,12 @@ public partial class MainWindow
         try
         {
             var draggedPaths = LibraryDropImportPolicy.GetLocalPaths(e.DataTransfer);
-            var paths = draggedPaths
-                .Where(IsSupportedLocalDictionaryPath)
-                .ToArray();
-            if (paths.Length > 0)
+            if (draggedPaths.Length > 0)
             {
                 // The source application may still hold a handle during the
                 // Drop event; let it finish before parsing the dictionary.
                 await Dispatcher.UIThread.InvokeAsync(() => { });
-                await ImportLocalDictionaryPathsAsync(paths);
-            }
-            else if (draggedPaths.Length > 0)
-            {
-                var message = T("拖入的文件中没有可用的词典文件。支持 MDX、AZW、MOBI、PRC、TXT、TSV 和 CSV。");
-                DictionaryResultText.Text = message;
-                await ShowMessageAsync(T("无法导入词典"), message);
+                await ConfirmAndImportLocalDictionariesAsync(draggedPaths);
             }
         }
         catch (OperationCanceledException)
@@ -393,6 +384,38 @@ public partial class MainWindow
             DictionaryResultText.Text = T("字典导入失败：{0}", UiText.Localize(exception.Message));
             await ShowMessageAsync(T("词典导入失败"), UiText.Localize(exception.Message));
         }
+    }
+
+    private async Task ConfirmAndImportLocalDictionariesAsync(IEnumerable<string> selectedPaths)
+    {
+        if (_dictionaryImportBusy) return;
+        var discovery = await Task.Run(
+            () => DictionaryImportDiscovery.Inspect(selectedPaths, LocalDictionaryExtensions),
+            _lifetimeCancellation.Token);
+        if (discovery.DictionaryFiles.Count == 0)
+        {
+            var message = discovery.StylesheetFiles.Count > 0 || discovery.CompanionFiles.Count > 0
+                ? T("所选位置仅发现样式表或伴随文件，未找到可导入的词典文件。支持 MDX、AZW、MOBI、PRC、TXT、TSV 和 CSV。")
+                : T("所选位置没有找到可导入的词典文件。支持 MDX、AZW、MOBI、PRC、TXT、TSV 和 CSV。");
+            DictionaryResultText.Text = message;
+            await ShowMessageAsync(T("无法导入词典"), message);
+            return;
+        }
+
+        var summary = discovery.BuildConfirmationMessage(T);
+        var confirmed = await ConfirmAsync(
+            T("确认导入词典"),
+            summary,
+            primaryText: T("确认导入"),
+            cancelText: T("取消"),
+            cancellationToken: _lifetimeCancellation.Token);
+        if (!confirmed)
+        {
+            DictionaryResultText.Text = T("已取消词典导入。");
+            return;
+        }
+
+        await ImportLocalDictionaryPathsAsync(discovery.DictionaryFiles);
     }
 
     private static bool IsSupportedLocalDictionaryPath(string path) =>

@@ -48,7 +48,12 @@ internal static class LibraryDropImportPolicy
         return paths.OrderBy(path => path, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
 
-    public static string[] ExpandImportableFiles(IEnumerable<string> selectedPaths)
+    public static string[] ExpandImportableFiles(IEnumerable<string> selectedPaths) =>
+        ExpandFiles(selectedPaths, SupportedExtensions);
+
+    public static string[] ExpandFiles(
+        IEnumerable<string> selectedPaths,
+        IReadOnlySet<string>? allowedExtensions = null)
     {
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var selectedPath in selectedPaths)
@@ -58,7 +63,7 @@ internal static class LibraryDropImportPolicy
                 var fullPath = Path.GetFullPath(selectedPath);
                 if (File.Exists(fullPath))
                 {
-                    if (SupportedExtensions.Contains(Path.GetExtension(fullPath)))
+                    if (allowedExtensions is null || allowedExtensions.Contains(Path.GetExtension(fullPath)))
                         files.Add(fullPath);
                     continue;
                 }
@@ -66,7 +71,7 @@ internal static class LibraryDropImportPolicy
                 if (!Directory.Exists(fullPath)) continue;
                 foreach (var file in EnumerateFilesSkippingInaccessibleDirectories(fullPath))
                 {
-                    if (SupportedExtensions.Contains(Path.GetExtension(file)))
+                    if (allowedExtensions is null || allowedExtensions.Contains(Path.GetExtension(file)))
                         files.Add(Path.GetFullPath(file));
                 }
             }

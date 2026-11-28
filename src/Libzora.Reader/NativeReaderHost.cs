@@ -213,6 +213,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     private string? _hoveredFootnoteHref;
     private IDisposable? _pendingPageClick;
     private string? _pendingPageClickSide;
+    private readonly ReaderLongPressArmer _longPress = new();
     private int _pointerClickCount;
     private double _mangaZoom = 1.0;
     private Point _mangaPan;
@@ -255,6 +256,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         };
         PointerCaptureLost += (_, _) =>
         {
+            _longPress.Cancel();
             if (!_pointerDown)
             {
                 return;
@@ -296,6 +298,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
     public void Stop()
     {
+        _longPress.Cancel();
         CancelPendingPageClick();
         ++_configurationVersion;
         _relayoutCts?.Cancel();
@@ -306,6 +309,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     public void Dispose()
     {
         _disposed = true;
+        _longPress.Dispose();
         _previousChapterPreviewCts?.Cancel();
         _scrollPreviousChapterPreview = null;
         _scrollNextChapterPreview = null;
@@ -340,6 +344,11 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _tableTextRanges.Clear();
         _speechHighlight = null;
         InvalidateSpeechTextSnapshot();
+        _scrollTiles?.Dispose();
+        _scrollTiles = null;
+        _scrollTilePrewarmTimer?.Stop();
+        _scrollTilePrewarmTimer = null;
+        _scrollRenderScene = null;
         _bitmap?.Dispose();
         _bitmap = null;
     }

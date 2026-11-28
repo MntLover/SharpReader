@@ -70,17 +70,28 @@ public partial class ReaderPage
         PresentPosition(FormatPdfPageTitle(_pdfPage), $"{_pdfPage} / {_pdfPageCount}");
     }
 
-    private void PresentPosition(string title, string position)
+    private void PresentPosition(string title, string position, bool deferNativePresentation = false)
     {
         _positionTitle = title;
         _positionPages = position;
+        if (deferNativePresentation && _usesNativeFrontend && IsEpubScrollMode && _ready)
+        {
+            ScheduleScrollPositionPresentation();
+            return;
+        }
+        CancelScrollPositionPresentation();
+        RefreshPositionPresentation(notifyNative: true);
+    }
+
+    private void RefreshPositionPresentation(bool notifyNative)
+    {
         RefreshPositionUiText();
         if (_sliderActive) return;
         ProgressSlider.Value = _overallProgress * 100;
         // The native snapshot computes its bookmark state once; the hidden
         // Avalonia icon does not need a duplicate lookup on every scroll tick.
         if (!_usesNativeFrontend) BookmarkIcon.Filled = FindCurrentBookmark() is not null;
-        NotifyNativeState();
+        if (notifyNative) NotifyNativeState();
     }
 
     private void RefreshPositionUiText()

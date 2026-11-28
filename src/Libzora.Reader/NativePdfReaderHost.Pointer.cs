@@ -17,6 +17,7 @@ public sealed partial class NativePdfReaderHost
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        _longPress.Cancel();
         var point = e.GetPosition(this);
         var page = PageAtPoint(point);
         var properties = e.GetCurrentPoint(this).Properties;
@@ -109,7 +110,21 @@ public sealed partial class NativePdfReaderHost
             _pointerStart = null;
             SelectRange(start, end);
         }
-        else e.Pointer.Capture(this);
+        else
+        {
+            e.Pointer.Capture(this);
+            if (_pointerAnnotationHit is null && _pointerFootnote is null && _pointerLink is null
+                && _anchorOffset >= 0 && e.ClickCount == 1 && e.Pointer.Type != PointerType.Touch)
+            {
+                _longPress.Arm(() =>
+                {
+                    if (!_disposed && _pointerStart is { } pressPoint && !_dragging && !_isPanning)
+                    {
+                        SelectWordAt(pressPoint.X, pressPoint.Y);
+                    }
+                });
+            }
+        }
         e.Handled = true;
     }
 
@@ -132,6 +147,7 @@ public sealed partial class NativePdfReaderHost
                 > (_wordSelectionActive ? 16 : 3);
             if (_dragging)
             {
+                _longPress.Cancel();
                 _wordSelectionActive = false;
                 var hit = HitOffset(_selectionPage, point, true, readingOrder: true);
                 if (hit >= 0 && _pages.TryGetValue(_selectionPage, out var selectedPage))
@@ -170,6 +186,7 @@ public sealed partial class NativePdfReaderHost
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        _longPress.Cancel();
         if (_isPanning)
         {
             _isPanning = false;
@@ -265,6 +282,7 @@ public sealed partial class NativePdfReaderHost
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
+        _longPress.Cancel();
         if (_footnotePopup?.Child?.IsPointerOver == true) return;
         CloseFootnotePreview();
         e.Handled = true;

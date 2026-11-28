@@ -530,6 +530,7 @@ public sealed partial class NativePdfReaderHost
 
     public void Stop()
     {
+        _longPress.Cancel();
         CloseFootnotePreview();
         _documentReady = false;
         _navigation?.Cancel();
@@ -545,6 +546,7 @@ public sealed partial class NativePdfReaderHost
     {
         if (_disposed) return;
         _disposed = true;
+        _longPress.Dispose();
         Stop();
         _navigation?.Dispose();
         _viewportCancellation?.Dispose();

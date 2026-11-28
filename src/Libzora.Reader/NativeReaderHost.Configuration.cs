@@ -191,7 +191,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         if (reload is not null && !await reload) return;
         if (_disposed || configurationVersion != _configurationVersion) return;
         ApplyPendingPosition();
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         EmitScroll();
         // The saved position is authoritative and has now been applied. Only

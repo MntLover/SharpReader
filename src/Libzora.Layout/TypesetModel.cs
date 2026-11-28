@@ -426,6 +426,12 @@ public sealed record PlacedRun
     /// </summary>
     public float SelectionCenterX { get; init; }
     public float SelectionWidth { get; init; }
+    /// <summary>
+    /// Horizontal mode only: top and bottom Y coordinates unifying selection
+    /// band heights across mixed scripts, styles, superscripts, and lines.
+    /// </summary>
+    public float SelectionTop { get; init; }
+    public float SelectionBottom { get; init; }
     public required int TextStart { get; init; }
     public required int TextLength { get; init; }
     /// <summary>Per-glyph offset from <see cref="TextStart"/> into the chapter text.</summary>

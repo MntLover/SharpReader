@@ -279,6 +279,9 @@ public partial class ReaderPage
 
     public NativeReaderState GetNativeState()
     {
+        // Explicit state requests and critical chrome/selection/frame events
+        // must include the latest labels, not the last throttled scroll report.
+        FlushScrollPositionPresentation(notifyNative: false);
         var hostVisual = _readerHost?.View as Avalonia.Visual;
         var hostWidth = hostVisual is { Bounds.Width: > 0 } ? hostVisual.Bounds.Width : ReaderPaper.Bounds.Width;
         var hostHeight = hostVisual is { Bounds.Height: > 0 } ? hostVisual.Bounds.Height : ReaderPaper.Bounds.Height;

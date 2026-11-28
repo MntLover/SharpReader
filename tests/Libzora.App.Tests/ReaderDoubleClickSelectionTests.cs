@@ -177,6 +177,34 @@ public sealed class ReaderDoubleClickSelectionTests(SettingsUiSession session)
             Assert.DoesNotContain(messages, message => MessageType(message) == "pageClick");
         });
 
+    [Fact]
+    public Task MouseLongPressSelectsTheWholeWordAndOpensTheFloatingMenu() => WithReader(
+        new ReaderLayoutSettings(), async (scope, host, messages) =>
+        {
+            var start = host.BodyText!.IndexOf("well-known", StringComparison.Ordinal);
+            Assert.True(start >= 0);
+            var point = WordPoint(scope, host, start, "well-known".Length);
+
+            scope.Window.MouseDown(point, MouseButton.Left);
+            Assert.False(scope.Get<Popup>("ReaderSelectionHostPopup").IsOpen);
+            await Task.Delay(520);
+            await ReaderTests.Render();
+
+            var selStart = (int)typeof(NativeReaderHost)
+                .GetField("_selectionStart", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(host)!;
+            var selEnd = (int)typeof(NativeReaderHost)
+                .GetField("_selectionEnd", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(host)!;
+            Assert.Equal("well-known", host.BodyText![selStart..selEnd]);
+            scope.Window.MouseUp(point, MouseButton.Left);
+            await ReaderTests.Render();
+
+            Assert.Equal("well-known", scope.Field<string?>("_readerPendingSelection"));
+            Assert.True(scope.Get<Popup>("ReaderSelectionHostPopup").IsOpen);
+            Assert.True(scope.Get<Border>("ReaderSelectionPopupBar").IsEffectivelyVisible);
+            await WaitForDoubleClickWindow(host);
+            Assert.DoesNotContain(messages, message => MessageType(message) == "pageClick");
+        });
+
     private Task WithReader(ReaderLayoutSettings settings,
         Func<ReaderTestWindow, NativeReaderHost, List<JsonElement>, Task> action, string? body = null) =>
         session.Session.Dispatch(async () =>

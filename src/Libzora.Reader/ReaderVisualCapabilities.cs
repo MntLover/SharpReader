@@ -1,6 +1,7 @@
-using Avalonia.Media.Imaging;
 using Avalonia;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Libzora.Core;
 
 namespace Libzora;
@@ -47,4 +48,39 @@ public interface IPdfAnnotationVisualHost : IPdfNavigationHost, IReaderAnnotatio
     void SetAnnotationCallout(Point anchor, Rect bounds, Action<Rect>? moved = null, int pageNumber = 0,
         Size? preferredSize = null, Func<double, double>? measureHeight = null);
     void ClearAnnotationCallout();
+}
+
+/// <summary>
+/// Arms a 450 ms hold timer for long-press word selection, matching mobile's
+/// <c>LongPressDelay</c>, with version cancellation across drags and releases.
+/// </summary>
+internal sealed class ReaderLongPressArmer : IDisposable
+{
+    public static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(450);
+
+    private IDisposable? _timer;
+    private long _version;
+
+    public void Arm(Action callback)
+    {
+        Cancel();
+        var version = _version;
+        _timer = DispatcherTimer.RunOnce(() =>
+        {
+            _timer = null;
+            if (version == _version)
+            {
+                callback();
+            }
+        }, Delay);
+    }
+
+    public void Cancel()
+    {
+        ++_version;
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public void Dispose() => Cancel();
 }

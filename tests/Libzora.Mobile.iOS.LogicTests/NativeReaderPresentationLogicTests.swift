@@ -37,7 +37,23 @@ struct NativeReaderPresentationLogicTests {
             readerVisible: false, libraryReady: true, reduceMotion: true, powerSaving: false), "Tab navigation respects Reduce Motion")
         check(!NativeWidgetNavigationPolicy.shouldAnimateTab(currentTab: 0, targetTab: 2,
             readerVisible: false, libraryReady: false, reduceMotion: false, powerSaving: false), "A cold launch must not flash a shelf to animate it out")
-        check(NativeReaderPresentationPolicy.widgetTransitionDuration <= 0.35, "Widget navigation stays snappy")
+        check(NativeReaderPresentationPolicy.widgetOutgoingDuration > 0
+            && NativeReaderPresentationPolicy.widgetOutgoingDuration <= 0.07,
+            "The old widget page slides away within 70 ms without waiting for its destination")
+        check(NativeReaderPresentationPolicy.widgetOutgoingDuration + NativeReaderPresentationPolicy.widgetTransitionDuration <= 0.16,
+            "The two widget slide phases finish within 160 ms of animation time")
+        check(!NativeWidgetNavigationPolicy.shouldWaitMinimumBrandHold(hasWidgetIntent: true, widgetPresented: false),
+            "Pending widget destinations do not pay an artificial 380 ms icon hold")
+        check(NativeWidgetNavigationPolicy.shouldWaitMinimumBrandHold(hasWidgetIntent: false, widgetPresented: false),
+            "Ordinary cold launches retain their brand presentation")
+        check(NativeReaderPresentationPolicy.widgetTransitionDuration > 0
+            && NativeReaderPresentationPolicy.widgetTransitionDuration <= 0.15,
+            "Widget slides finish within 150 ms without disabling animation")
+        check(NativeBookOpenTransitionPolicy.pageTransitionDuration > 0
+            && NativeBookOpenTransitionPolicy.pageTransitionDuration <= 0.17,
+            "Ordinary iOS page slides finish within 170 ms")
+        check(NativeReaderPresentationPolicy.widgetTransitionDuration < NativeBookOpenTransitionPolicy.pageTransitionDuration,
+            "Widget navigation uses the faster page handoff")
         check(NativeWidgetNavigationPolicy.shouldUseLaunchBrandCover(
             preparingLibrary: true, libraryLoaded: false, restoringReader: false),
             "Cold widget launch enters through the icon brand cover")

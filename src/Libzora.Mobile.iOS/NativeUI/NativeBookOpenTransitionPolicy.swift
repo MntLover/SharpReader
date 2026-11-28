@@ -70,7 +70,7 @@ enum NativeBookOpenTransitionPolicy {
 
     static let coverAspectRatio: CGFloat = 1.45
     static let readerLoadingChromeGraceSeconds: Double = 0.25
-    static let pageTransitionDuration: Double = 0.24
+    static let pageTransitionDuration: Double = 0.16
 
     /// Hide the leaf before the -104° hinge crosses 90°. A partially visible
     /// rear face projects left of the spine as a flat gray slab.

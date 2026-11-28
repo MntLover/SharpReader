@@ -42,12 +42,14 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         {
             CancelPendingPageClick();
         }
+        _longPress.Cancel();
         if (IsOverScrollBar(e.GetPosition(this)))
         {
             return;
         }
 
         Focus();
+        _longPress.Cancel();
         StopSelectionAutoPageTurn();
         var point = e.GetCurrentPoint(this);
         if (point.Properties.IsRightButtonPressed)
@@ -92,10 +94,23 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         }
 
         var downOverImage = mapped is { } downImgMap && IsBlockImageAt(downImgMap.Page, downImgMap.Local);
+        var downOverAnnotation = mapped is { } downAnnotMap
+            && TryGetAnnotationAt(downAnnotMap.Page, new Point(downAnnotMap.Local.X, downAnnotMap.Local.Y), out _);
         if (_pointerDownOffset >= 0 && _pointerHotZone is null && !downOverImage && !_settings.MangaMode)
         {
             _selectionAnchor = _pointerDownOffset;
             SetActiveSelectionOffset(_pointerDownOffset);
+            if (!downOverAnnotation && _pointerClickCount == 1 && e.Pointer.Type != PointerType.Touch)
+            {
+                _longPress.Arm(() =>
+                {
+                    if (!_disposed && _pointerDown && !_pointerDragStarted && !_selecting
+                        && _pointerHotZone is null && !_settings.MangaMode)
+                    {
+                        SelectWordAt(_pointerDownPosition.X, _pointerDownPosition.Y);
+                    }
+                });
+            }
         }
 
         e.Pointer.Capture(this);
@@ -159,8 +174,10 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         {
             var dx = position.X - _pointerDownPosition.X;
             var dy = position.Y - _pointerDownPosition.Y;
-            if (dx * dx + dy * dy >= 16)
+            var dragThresholdSquared = _wordSelectionActive ? 144 : 16;
+            if (dx * dx + dy * dy >= dragThresholdSquared)
             {
+                _longPress.Cancel();
                 _pointerDragStarted = true;
                 _selecting = true;
                 _wordSelectionActive = false;
@@ -193,13 +210,14 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         {
             StopSelectionAutoPageTurn();
         }
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         e.Handled = true;
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
+        _longPress.Cancel();
         if (IsOverScrollBar(e.GetPosition(this)))
         {
             if (_pointerDown)
@@ -356,7 +374,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 _selectionStart = -1;
                 _selectionEnd = -1;
                 _pointerDownOffset = -1;
-                _bitmapDirty = true;
+                MarkReaderPixelsDirty();
                 InvalidateVisual();
                 e.Handled = true;
                 return;
@@ -421,7 +439,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _selectionStart = -1;
         _selectionEnd = -1;
         _pointerDownOffset = -1;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         e.Handled = true;
     }
@@ -439,6 +457,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
+        _longPress.Cancel();
         CancelPendingPageClick();
         _lastImageTapAt = DateTimeOffset.MinValue;
         if (_settings.MangaMode && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
@@ -492,6 +511,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        _longPress.Cancel();
         CancelPendingPageClick();
         _lastImageTapAt = DateTimeOffset.MinValue;
         var ctrl = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;

@@ -305,7 +305,7 @@ public sealed partial class ReaderPageTransitionTests
                 await File.WriteAllTextAsync(chapters[index], $"<html><body><h1>第{index + 1}章</h1>{text}<p id='note'>注释目标</p></body></html>");
             }
             SetField(reader, "_epubDocument", new EpubReaderDocument(root, chapters, [], ["第一章", "第二章", "第三章"]));
-            var host = new NativeReaderHost { Focusable = false };
+            var host = new NativeReaderHost { Focusable = false, UseCachedScrollRendering = true };
             SetField(reader, "_readerHost", host);
             reader.FindControl<ContentControl>("ReaderHostSlot")!.Content = host;
             var window = new Window { Width = 390, Height = 844, Content = reader };

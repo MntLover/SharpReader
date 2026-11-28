@@ -14,7 +14,7 @@ using Xunit;
 namespace Libzora.Mobile.Tests;
 
 [Collection("Mobile UI")]
-public sealed partial class ReaderPageTransitionTests(MobileUiSession session)
+public sealed partial class ReaderPageTransitionTests(MobileUiSession session, Xunit.Abstractions.ITestOutputHelper output)
 {
     [Fact]
     public void PageAnimationEnumUsesNewMobileDefaults()

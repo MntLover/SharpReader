@@ -125,12 +125,17 @@ internal sealed partial class IOSNativeFrontend
             case "settings.storage.get":
                 return await Task.Run(() => ComputeStorageBreakdown(modules.Paths), token);
             case "settings.storage.clearCache":
-                return await Task.Run(() =>
+                await PauseReaderCacheMaintenanceAsync(discardPending: true);
+                try
                 {
-                    ClearDirectoryContents(modules.Paths.ReaderCache);
-                    ClearDirectoryContents(modules.Paths.Logs);
-                    return ComputeStorageBreakdown(modules.Paths);
-                }, token);
+                    return await Task.Run(() =>
+                    {
+                        ClearDirectoryContents(modules.Paths.ReaderCache);
+                        ClearDirectoryContents(modules.Paths.Logs);
+                        return ComputeStorageBreakdown(modules.Paths);
+                    }, token);
+                }
+                finally { await ResumeReaderCacheMaintenanceAsync(); }
             case "settings.sync.get":
                 var stored = await modules.Sync.Service.LoadSettingsAsync(token);
                 _syncDraft = stored.Settings;

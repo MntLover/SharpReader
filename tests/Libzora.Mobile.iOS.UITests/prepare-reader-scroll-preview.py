@@ -33,8 +33,9 @@ def make_epub(path, title, body, notes, image):
                       "<item id='nav' href='nav.xhtml' media-type='application/xhtml+xml' properties='nav'/></manifest>"
                       "<spine><itemref idref='c1'/><itemref idref='c2'/></spine></package>")
         for name, heading in (("first.xhtml", "第一章"), ("second.xhtml", "第二章")):
+            count = 480 if "快滑惯性" in title else 9
             paragraphs = "".join(f"<p>{heading}第{i}段。手指移动多少，正文就跟随多少；短拖、长拖和快滑应当保持不同的速度与距离。</p>"
-                                 for i in range(1, 10))
+                                 for i in range(1, count + 1))
             book.writestr(name, page("<h1>" + heading + "</h1>" + paragraphs))
         book.writestr("nav.xhtml", page("<nav epub:type='toc'><ol><li><a href='first.xhtml'>第一章</a></li>"
                                         "<li><a href='second.xhtml'>第二章</a></li></ol></nav>"))

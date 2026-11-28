@@ -128,7 +128,11 @@ public partial class ReaderPage
 
         // Keep the current text visible after reflow, without inserting a hard
         // page break at the old page's first word and leaving the preceding page empty.
-        var host = new NativeReaderHost { Focusable = false, ReaderObjectsEnabled = _usesNativeFrontend };
+        var host = new NativeReaderHost
+        {
+            Focusable = false, ReaderObjectsEnabled = _usesNativeFrontend,
+            UseCachedScrollRendering = _usesNativeFrontend
+        };
         _readerHost = host;
         AttachNativePresentationFrameHost();
         RefreshReaderAppearance();
@@ -666,7 +670,7 @@ public partial class ReaderPage
             ?? Path.GetFileNameWithoutExtension(_epubDocument?.Chapters[_chapterIndex] ?? string.Empty);
     }
 
-    private void UpdateEpubLabels()
+    private void UpdateEpubLabels(bool deferNativePresentation = false)
     {
         if (_epubDocument is null || _readerHost is not NativeReaderHost host) return;
         var title = CurrentChapterDisplayTitle();
@@ -678,7 +682,7 @@ public partial class ReaderPage
             var ratio = Math.Clamp(
                 host.CurrentTextOffset / (double)Math.Max(1, host.BodyTextLength), 0, 1);
             _overallProgress = CalculateEpubProgressFraction(ratio);
-            PresentPosition(title, UiText.Get("排版中"));
+            PresentPosition(title, UiText.Get("排版中"), deferNativePresentation);
             return;
         }
 
@@ -688,7 +692,7 @@ public partial class ReaderPage
         _overallProgress = IsEpubScrollMode
             ? CalculateEpubProgressFraction(host.GetScrollState().Ratio)
             : CalculateEpubProgressFraction(page, pages);
-        PresentPosition(title, pagePosition);
+        PresentPosition(title, pagePosition, deferNativePresentation);
     }
 
     private async Task AdvanceContinuousChapterAsync(NativeReaderHost host, int direction, double carryOffset = 0, double carryUpDelta = 0)

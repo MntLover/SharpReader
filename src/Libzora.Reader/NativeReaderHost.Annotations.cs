@@ -30,7 +30,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _annotationRangesContent = _content;
         _annotationRangesVersion = _annotationsVersion;
         _hoveredAnnotationId = null;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 

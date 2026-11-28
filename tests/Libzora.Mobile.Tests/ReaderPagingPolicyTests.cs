@@ -4,6 +4,19 @@ namespace Libzora.Mobile.Tests;
 
 public sealed class ReaderPagingPolicyTests
 {
+    [Fact]
+    public void OnlyNativePushSlidesHaveFasterPlaybackAndSettling()
+    {
+        Assert.Equal(0.6, MobileReaderPagingPolicy.PageAnimationDurationScale(true, MobilePageAnimation.Push));
+        Assert.Equal(1, MobileReaderPagingPolicy.PageAnimationDurationScale(false, MobilePageAnimation.Push));
+        Assert.Equal(1, MobileReaderPagingPolicy.PageAnimationDurationScale(true, MobilePageAnimation.Curl));
+        Assert.Equal(1, MobileReaderPagingPolicy.PageAnimationDurationScale(true, MobilePageAnimation.Fade));
+        Assert.Equal(228, MobileReaderPagingPolicy.SwipeSettleDuration(1, true, MobilePageAnimation.Push), 6);
+        Assert.Equal(114, MobileReaderPagingPolicy.SwipeSettleDuration(0.5, true, MobilePageAnimation.Push), 6);
+        Assert.Equal(69, MobileReaderPagingPolicy.SwipeSettleDuration(0, true, MobilePageAnimation.Push), 6);
+        Assert.Equal(380, MobileReaderPagingPolicy.SwipeSettleDuration(1, false, MobilePageAnimation.Push));
+    }
+
     [Theory]
     [InlineData(false, false, 0.1, -1)]
     [InlineData(false, false, 0.9, 1)]

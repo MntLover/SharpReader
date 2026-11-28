@@ -772,6 +772,37 @@ public sealed class PdfReaderModeTests(SettingsUiSession session)
         Assert.InRange(clampedMax.X, maxHorizontal - 1, maxHorizontal + 1);
     });
 
+    [Fact]
+    public Task PdfSelectionNormalizesWordHeightsAndSupportsMouseLongPressWordSelection() => Run(async () =>
+    {
+        await using var scope = await ReaderTestWindow.Create();
+        using var card = await Open(scope, PdfFixture.Write(scope.Paths.ReaderCache));
+        await scope.Call<Task>("NavigatePdfPageAsync", 2, CancellationToken.None, true);
+        var pdf = scope.Field<NativePdfReaderHost>("_readerActiveHost");
+        await ReaderTests.Render();
+        var text = pdf.PageContent!.Text;
+
+        // "Select" and "this" sit on the same line; after line normalization
+        // both selection bands must share top/bottom bounds with the whole line.
+        var selectStart = text.IndexOf("Select", StringComparison.Ordinal);
+        var thisStart = text.IndexOf("this", selectStart, StringComparison.Ordinal);
+        var selectBounds = pdf.GetRangeBounds(selectStart, selectStart + "Select".Length).Single();
+        var thisBounds = pdf.GetRangeBounds(thisStart, thisStart + "this".Length).Single();
+        Assert.InRange(Math.Abs(selectBounds.Height - thisBounds.Height), 0, 0.5);
+        Assert.InRange(Math.Abs(selectBounds.Top - thisBounds.Top), 0, 0.5);
+
+        // Mouse long press (> 450 ms) on a word auto-selects it and opens the popup on release.
+        var point = pdf.TranslatePoint(selectBounds.Center, scope.Window)!.Value;
+        scope.Window.MouseDown(point, MouseButton.Left);
+        await Task.Delay(520);
+        await ReaderTests.Render();
+        scope.Window.MouseUp(point, MouseButton.Left);
+        await ReaderTests.Render();
+
+        Assert.Equal("Select", scope.Field<string?>("_readerPendingSelection"));
+        Assert.True(scope.Get<Popup>("ReaderSelectionHostPopup").IsOpen);
+    });
+
     private static void DragText(ReaderTestWindow scope, NativePdfReaderHost pdf, Rect range, int rotation)
     {
         var (first, last) = rotation switch

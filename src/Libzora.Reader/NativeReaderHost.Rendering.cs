@@ -68,41 +68,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             }
             case ReaderPresentation.Scroll:
             {
-                // Composed pages stack vertically; paint the slices that
-                // intersect the viewport at the scroll offset, including the
-                // preceding tile so lines or images straddling a tile boundary
-                // render seamlessly without inter-page gaps.
-                var pageHeight = (float)ScrollPageHeight;
-                var first = (int)(_scrollOffset / pageHeight);
-                var slice = (float)(_scrollOffset - first * pageHeight);
-                if (first > 0) PaintPage(canvas, first - 1, 0f, -pageHeight - slice);
-                PaintPage(canvas, first, 0f, -slice);
-                PaintPage(canvas, first + 1, 0f, pageHeight - slice);
-                if (HasPreviousContinuousPreview && _scrollPreviousChapterPreview is { } previousChapter)
-                {
-                    var previousOriginY = (float)(ContinuousPreviousChapterStartY - _scrollOffset);
-                    var firstPreviousPage = Math.Max(0, (int)Math.Floor(-previousOriginY / pageHeight) - 1);
-                    for (var p = firstPreviousPage; p < previousChapter.Layout.Pages.Count; p++)
-                    {
-                        var pageY = previousOriginY + p * pageHeight;
-                        if (pageY >= pageHeight) break;
-                        PaintLayoutPage(canvas, previousChapter.Layout.Pages[p], 0f, pageY, includeTextOverlays: false);
-                    }
-                }
-                if (HasNextContinuousPreview && _scrollNextChapterLayout is { } nextChapter)
-                {
-                    var nextOriginY = (float)(ContinuousNextChapterStartY - _scrollOffset);
-                    if (nextOriginY < pageHeight)
-                    {
-                        for (var p = 0; p < nextChapter.Pages.Count; p++)
-                        {
-                            var pageY = nextOriginY + p * pageHeight;
-                            if (pageY >= pageHeight) break;
-                            if (pageY + pageHeight <= -pageHeight) continue;
-                            PaintLayoutPage(canvas, nextChapter.Pages[p], 0f, pageY, includeTextOverlays: false);
-                        }
-                    }
-                }
+                PaintScrollContent(canvas, _scrollOffset, ScrollPageHeight);
                 break;
             }
             default:
@@ -112,6 +78,53 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         canvas.Restore();
         canvas.Flush();
+    }
+
+    private void PaintScrollContent(SKCanvas canvas, double contentTop, double visibleHeight)
+    {
+        if (!double.IsFinite(contentTop) || !double.IsFinite(visibleHeight) || visibleHeight <= 0) return;
+        var pageHeight = (float)ScrollPageHeight;
+        if (!(pageHeight > 0) || !float.IsFinite(pageHeight) || _layout is null) return;
+        var first = (int)Math.Floor(contentTop / pageHeight);
+        var last = (int)Math.Floor((contentTop + visibleHeight) / pageHeight);
+        // Include the preceding page: content can straddle a composed slice.
+        var from = Math.Max(0, first - 1);
+        var to = Math.Min(_layout.Pages.Count - 1, Math.Max(first + 1, last));
+        if (to - from > 64) to = from + 64;
+        for (var p = from; p <= to; p++)
+            PaintPage(canvas, p, 0f, (float)(p * pageHeight - contentTop));
+        if (HasPreviousContinuousPreview && _scrollPreviousChapterPreview is { } previousChapter)
+        {
+            var origin = ContinuousPreviousChapterStartY - contentTop;
+            var bottom = origin + previousChapter.Layout.Pages.Count * pageHeight;
+            if (double.IsFinite(origin) && bottom > 0 && origin < visibleHeight)
+            {
+                var firstPage = Math.Max(0, (int)Math.Floor(-origin / pageHeight) - 1);
+                var lastPage = Math.Min(previousChapter.Layout.Pages.Count - 1, firstPage + 64);
+                for (var p = firstPage; p <= lastPage; p++)
+                {
+                    var y = origin + p * pageHeight;
+                    if (y >= visibleHeight) break;
+                    PaintLayoutPage(canvas, previousChapter.Layout.Pages[p], 0f, (float)y, includeTextOverlays: false);
+                }
+            }
+        }
+        if (HasNextContinuousPreview && _scrollNextChapterLayout is { } nextChapter)
+        {
+            var origin = ContinuousNextChapterStartY - contentTop;
+            var bottom = origin + nextChapter.Pages.Count * pageHeight;
+            if (double.IsFinite(origin) && bottom > 0 && origin < visibleHeight)
+            {
+                var firstPage = Math.Max(0, (int)Math.Floor(-origin / pageHeight) - 1);
+                var lastPage = Math.Min(nextChapter.Pages.Count - 1, firstPage + 64);
+                for (var p = firstPage; p <= lastPage; p++)
+                {
+                    var y = origin + p * pageHeight;
+                    if (y >= visibleHeight) break;
+                    PaintLayoutPage(canvas, nextChapter.Pages[p], 0f, (float)y, includeTextOverlays: false);
+                }
+            }
+        }
     }
 
     public void SetMangaZoom(double zoom, Point? anchorInView = null)
@@ -134,7 +147,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             contentX * clamped - anchor.X,
             contentY * clamped - anchor.Y,
             clamped);
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         Emit(new { type = "mangaZoom", zoom = _mangaZoom });
     }
@@ -145,7 +158,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         var next = ClampMangaPan(_mangaPan.X + delta.X, _mangaPan.Y + delta.Y, _mangaZoom);
         if (Math.Abs(next.X - _mangaPan.X) < 0.1 && Math.Abs(next.Y - _mangaPan.Y) < 0.1) return;
         _mangaPan = next;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 
@@ -154,7 +167,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         if (_mangaZoom <= 1.01 && Math.Abs(_mangaPan.X) < 0.01 && Math.Abs(_mangaPan.Y) < 0.01) return;
         _mangaZoom = 1.0;
         _mangaPan = default;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         Emit(new { type = "mangaZoom", zoom = _mangaZoom });
     }

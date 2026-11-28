@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Libzora.Core;
 
@@ -10,12 +11,19 @@ public partial class ReaderPage
     private DispatcherTimer? _scrollInertiaTimer;
     private double _scrollInertiaVelocityY;
     private long _scrollInertiaLastTicks;
+    private long _scrollInertiaLastFrameTicks;
+    private long _scrollInertiaGeneration;
 
     private void StopScrollInertia()
     {
+        var wasMoving = _scrollInertiaVelocityY != 0;
+        ++_scrollInertiaGeneration;
         _scrollInertiaTimer?.Stop();
         _scrollInertiaVelocityY = 0;
         _scrollInertiaLastTicks = 0;
+        _scrollInertiaLastFrameTicks = 0;
+        if (wasMoving) RefreshNativeScrollPosition(notifyNative: true);
+        else FlushScrollPositionPresentation(notifyNative: true);
     }
 
     private void StartScrollInertia(NativeReaderHost host)
@@ -23,27 +31,59 @@ public partial class ReaderPage
         var now = Stopwatch.GetTimestamp();
         var age = _lastDragTicks > 0 ? (now - _lastDragTicks) / (double)Stopwatch.Frequency : 0;
         var velocity = MobileReaderScrollPhysics.ReleaseVelocity(_dragVelocityY, age, amplifyDrag: IsEpubScrollMode);
-        if (velocity == 0) return;
+        if (velocity == 0)
+        {
+            FlushScrollPositionPresentation(notifyNative: true);
+            return;
+        }
+        var generation = ++_scrollInertiaGeneration;
         _scrollInertiaVelocityY = velocity;
         _scrollInertiaLastTicks = now;
-        _scrollInertiaTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(8), DispatcherPriority.Render, (_, _) =>
+        _scrollInertiaLastFrameTicks = 0;
+        var frameDriven = _usesNativeFrontend && IsEpubScrollMode;
+        var topLevel = frameDriven ? TopLevel.GetTopLevel(host) : null;
+        void OnFrame(TimeSpan _)
         {
-            if (_disposed || IsChromeVisible || (_turning && !IsEpubScrollMode)
-                || !IsContinuousVerticalScroll || IsMangaZoomed || _readerHost is not NativeReaderHost scrollHost)
-            {
-                StopScrollInertia();
-                return;
-            }
-            var ticks = Stopwatch.GetTimestamp();
-            var elapsed = (ticks - _scrollInertiaLastTicks) / (double)Stopwatch.Frequency;
-            _scrollInertiaLastTicks = ticks;
-            var step = MobileReaderScrollPhysics.Advance(_scrollInertiaVelocityY, elapsed);
-            _scrollInertiaVelocityY = step.Velocity;
-            scrollHost.ScrollByPixel(step.Distance);
-            if (Math.Abs(_scrollInertiaVelocityY) < MobileReaderScrollPhysics.StopVelocity) StopScrollInertia();
-        });
+            if (generation != _scrollInertiaGeneration || _disposed) return;
+            _scrollInertiaLastFrameTicks = Stopwatch.GetTimestamp();
+            AdvanceScrollInertia();
+            if (generation == _scrollInertiaGeneration) topLevel?.RequestAnimationFrame(OnFrame);
+        }
+        // iOS text scrolling follows display commits instead of a competing
+        // 125-Hz dispatcher loop. As in ReaderTransitionPlayer, a watchdog keeps
+        // motion alive if a scene/headless host temporarily stops delivering RAF.
+        _scrollInertiaTimer ??= new DispatcherTimer(DispatcherPriority.Render);
         _scrollInertiaTimer.Stop();
+        _scrollInertiaTimer.Interval = TimeSpan.FromMilliseconds(frameDriven ? 16 : 8);
+        _scrollInertiaTimer.Tick -= OnScrollInertiaTimer;
+        _scrollInertiaTimer.Tick += OnScrollInertiaTimer;
         _scrollInertiaTimer.Start();
+        topLevel?.RequestAnimationFrame(OnFrame);
+    }
+
+    private void OnScrollInertiaTimer(object? sender, EventArgs e)
+    {
+        if (_usesNativeFrontend && IsEpubScrollMode && _scrollInertiaLastFrameTicks > 0
+            && (Stopwatch.GetTimestamp() - _scrollInertiaLastFrameTicks) / (double)Stopwatch.Frequency < 0.024)
+            return;
+        AdvanceScrollInertia();
+    }
+
+    private void AdvanceScrollInertia()
+    {
+        if (_disposed || IsChromeVisible || (_turning && !IsEpubScrollMode)
+            || !IsContinuousVerticalScroll || IsMangaZoomed || _readerHost is not NativeReaderHost scrollHost)
+        {
+            StopScrollInertia();
+            return;
+        }
+        var ticks = Stopwatch.GetTimestamp();
+        var elapsed = (ticks - _scrollInertiaLastTicks) / (double)Stopwatch.Frequency;
+        _scrollInertiaLastTicks = ticks;
+        var step = MobileReaderScrollPhysics.Advance(_scrollInertiaVelocityY, elapsed);
+        _scrollInertiaVelocityY = step.Velocity;
+        scrollHost.ScrollByPixel(step.Distance);
+        if (Math.Abs(_scrollInertiaVelocityY) < MobileReaderScrollPhysics.StopVelocity) StopScrollInertia();
     }
 
     /// <summary>Turns one page, crossing into the neighboring chapter at its edge.</summary>
@@ -102,7 +142,8 @@ public partial class ReaderPage
                     await GoToChapterAsync(host, _chapterIndex + direction, fromEnd: direction < 0, direction);
                 contentSwitched = true;
                 return true;
-            }, transitionToken);
+            }, transitionToken, durationScale: MobileReaderPagingPolicy.PageAnimationDurationScale(
+                _usesNativeFrontend, _shell.Preferences.Current.ReaderPageAnimation));
             _activeTransitionTask = transitionTask;
             // Unlock the next page turn once content has switched; settle its
             // remaining visual animation before the next navigation starts.

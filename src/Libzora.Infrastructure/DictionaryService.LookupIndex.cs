@@ -8,12 +8,14 @@ public sealed partial class DictionaryService
 {
     private readonly SemaphoreSlim _lookupIndexGate = new(1, 1);
 
+    private const int LookupIndexVersion = 3;
+
     private Task BuildLookupIndexAsync(string path, IReadOnlyDictionary<string, string> entries, CancellationToken token)
     {
         return Task.Run(async () =>
         {
             var info = new FileInfo(path);
-            var stamp = $"2:{info.Length}:{info.LastWriteTimeUtc.Ticks}";
+            var stamp = $"{LookupIndexVersion}:{info.Length}:{info.LastWriteTimeUtc.Ticks}";
             var indexPath = Path.ChangeExtension(path, "lookup.db");
             await _lookupIndexGate.WaitAsync(token).ConfigureAwait(false);
             try
@@ -41,10 +43,10 @@ public sealed partial class DictionaryService
                 using var transaction = connection.BeginTransaction();
                 using var command = connection.CreateCommand();
                 command.Transaction = transaction;
-                command.CommandText = "CREATE TABLE Metadata(Stamp TEXT); CREATE TABLE Lookup(TermKey BLOB PRIMARY KEY,Term TEXT NOT NULL,Definition TEXT NOT NULL);";
+                command.CommandText = "CREATE TABLE Metadata(Stamp TEXT); CREATE TABLE Lookup(TermKey BLOB NOT NULL,Term TEXT NOT NULL,Definition TEXT NOT NULL); CREATE INDEX IX_Lookup_TermKey ON Lookup(TermKey);";
                 command.ExecuteNonQuery();
 
-                command.CommandText = "INSERT OR IGNORE INTO Lookup VALUES($key,$term,$definition)";
+                command.CommandText = "INSERT INTO Lookup VALUES($key,$term,$definition)";
                 var keyParam = command.Parameters.Add("$key", SqliteType.Blob);
                 var termParam = command.Parameters.Add("$term", SqliteType.Text);
                 var definitionParam = command.Parameters.Add("$definition", SqliteType.Text);
@@ -71,14 +73,14 @@ public sealed partial class DictionaryService
 
     // Keep the portable JSON as the source of truth. This disposable index makes each
     // lookup independent of dictionary size, without retaining entire books in memory.
-    private async Task<(string Term, string Definition)?> LookupIndexedAsync(string path, string term, CancellationToken token)
+    private async Task<IReadOnlyList<(string Term, string Definition)>> LookupCandidatesIndexedAsync(string path, string term, CancellationToken token)
     {
         return await Task.Run(async () =>
         {
             var compareInfo = CultureInfo.InvariantCulture.CompareInfo;
             byte[] Key(string value) => compareInfo.GetSortKey(value, CompareOptions.IgnoreCase).KeyData;
             var info = new FileInfo(path);
-            var stamp = $"2:{info.Length}:{info.LastWriteTimeUtc.Ticks}";
+            var stamp = $"{LookupIndexVersion}:{info.Length}:{info.LastWriteTimeUtc.Ticks}";
             var indexPath = Path.ChangeExtension(path, "lookup.db");
             await _lookupIndexGate.WaitAsync(token).ConfigureAwait(false);
             try
@@ -112,10 +114,58 @@ public sealed partial class DictionaryService
                 command.CommandText = "SELECT Term,Definition FROM Lookup WHERE TermKey=$key";
                 command.Parameters.AddWithValue("$key", Key(term));
                 using var reader = command.ExecuteReader();
-                return reader.Read()
-                    ? ((string Term, string Definition)?)(reader.GetString(0), reader.GetString(1)) : null;
+                var matches = new List<(string Term, string Definition, int Order)>();
+                while (reader.Read())
+                {
+                    matches.Add((reader.GetString(0), reader.GetString(1), matches.Count));
+                }
+                if (matches.Count == 0)
+                {
+                    return Array.Empty<(string Term, string Definition)>();
+                }
+                if (matches.Count > 1)
+                {
+                    matches.Sort((left, right) =>
+                    {
+                        var rank = RankLookupMatch(left.Term, term).CompareTo(RankLookupMatch(right.Term, term));
+                        return rank != 0 ? rank : left.Order.CompareTo(right.Order);
+                    });
+                }
+                var ranked = new (string Term, string Definition)[matches.Count];
+                for (var i = 0; i < matches.Count; i++)
+                {
+                    ranked[i] = (matches[i].Term, matches[i].Definition);
+                }
+                return (IReadOnlyList<(string Term, string Definition)>)ranked;
             }
             finally { _lookupIndexGate.Release(); }
         }, token).ConfigureAwait(false);
+    }
+
+    private static int RankLookupMatch(string candidate, string query)
+    {
+        if (string.Equals(candidate, query, StringComparison.Ordinal))
+        {
+            return 0;
+        }
+
+        if (string.Equals(candidate, query, StringComparison.OrdinalIgnoreCase))
+        {
+            // When looking up an ordinary or sentence-cased word like "Care",
+            // prefer normal lowercase/mixed headwords over all-caps acronyms ("CARE").
+            if (query.Any(char.IsLower))
+            {
+                if (string.Equals(candidate, query.ToLowerInvariant(), StringComparison.Ordinal))
+                {
+                    return 1;
+                }
+
+                return candidate.Any(char.IsLower) ? 2 : 3;
+            }
+
+            return 1;
+        }
+
+        return 4;
     }
 }

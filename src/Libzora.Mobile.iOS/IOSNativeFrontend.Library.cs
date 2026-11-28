@@ -448,6 +448,7 @@ internal sealed partial class IOSNativeFrontend
     {
         string? directory = null;
         IReadOnlyList<string> files = [];
+        await PauseReaderCacheMaintenanceAsync();
         try
         {
             await _shell.EnsureBackupEncryptionAsync(token);
@@ -476,6 +477,7 @@ internal sealed partial class IOSNativeFrontend
         {
             Publish(Data(("type", "dataBusy"), ("busy", false)));
             _shell.Services.ImportSource.ReleaseFiles(files);
+            await ResumeReaderCacheMaintenanceAsync();
             if (directory is not null)
             {
                 try { Directory.Delete(directory, recursive: true); }

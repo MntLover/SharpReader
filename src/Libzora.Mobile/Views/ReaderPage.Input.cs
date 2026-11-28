@@ -37,6 +37,7 @@ public partial class ReaderPage
 
     private async Task<bool> SaveProgressLockedAsync(bool force)
     {
+        if (force) RefreshNativeScrollPosition(notifyNative: false);
         if (!_ready || _bookFile is null || _readerHost is null) return true;
         // Chapter identity may be published before its layout commits. Never
         // persist a new chapter with coordinates still owned by the old one.
@@ -192,7 +193,7 @@ public partial class ReaderPage
             && host.LoadedChapterPath is { } path && FindEpubChapter(_epubDocument, path) == _chapterIndex;
     }
 
-    private void ApplyScrollUpdate(double top, double left)
+    private void ApplyScrollUpdate(double top, double left, bool saveProgress = true)
     {
         if (!CanUseCommittedEpubPosition()) return;
         _lastScrollTop = top;
@@ -206,8 +207,10 @@ public partial class ReaderPage
             ClearActiveSyncedMarker();
         }
         DismissFootnoteReturnIfReaderMoved(top, left);
-        UpdateEpubLabels();
-        _ = SaveProgressSoonAsync(force: false);
+        // Coordinates and progress remain exact on every report; only hidden
+        // controls and the SwiftUI bridge are coalesced off the gesture path.
+        UpdateEpubLabels(deferNativePresentation: true);
+        if (saveProgress) _ = SaveProgressSoonAsync(force: false);
     }
 
     private void CommitPendingDragScroll()
@@ -639,7 +642,8 @@ public partial class ReaderPage
         _transitionCts = transitionCts;
         var target = commit ? 1d : 0d;
         var remaining = Math.Abs(target - drag.Progress);
-        var durationMs = Math.Clamp(remaining * 380d, 115d, 380d);
+        var durationMs = MobileReaderPagingPolicy.SwipeSettleDuration(
+            remaining, _usesNativeFrontend, _shell.Preferences.Current.ReaderPageAnimation);
         var task = drag.FinishAsync(
             target,
             durationMs,

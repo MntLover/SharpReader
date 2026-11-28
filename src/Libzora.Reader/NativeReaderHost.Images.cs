@@ -224,7 +224,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     {
         if (Equals(_resumeMarker, marker)) return;
         _resumeMarker = marker;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 

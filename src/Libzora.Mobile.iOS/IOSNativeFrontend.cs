@@ -60,6 +60,7 @@ internal sealed partial class IOSNativeFrontend
         _widgetSnapshots = new WidgetSnapshotCoordinator(
             publish: PublishWidgetSnapshotAsync,
             published: ReloadWidgets);
+        InitializeReaderCacheWarmup();
         shell.NativeToast = message => Publish(Data(("type", "toast"), ("message", message)));
         shell.NativeConfirmation = ConfirmAsync;
         shell.NativeRestartRequired = () => Publish(Data(("type", "restart")));
@@ -75,6 +76,8 @@ internal sealed partial class IOSNativeFrontend
         };
         _observers.Add(UIApplication.Notifications.ObserveDidBecomeActive((_, _) =>
         {
+            _readerCacheForeground = true;
+            UpdateReaderCacheWarmupState();
             shell.UiLanguage?.Refresh();
             ResumeReaderSurfaceRendering(_reader);
             _reader?.Resume();
@@ -82,6 +85,8 @@ internal sealed partial class IOSNativeFrontend
         }));
         _observers.Add(UIApplication.Notifications.ObserveWillResignActive((_, _) =>
         {
+            _readerCacheForeground = false;
+            UpdateReaderCacheWarmupState();
             PauseReaderSurfaceRendering(_reader);
             if (_reader is not { } reader)
             {
@@ -361,6 +366,8 @@ internal sealed partial class IOSNativeFrontend
                     var previous = _shell.Preferences.Current;
                     var preferences = Read(args.GetProperty("preferences"), previous, IOSNativeJsonContext.Default.MobilePreferences);
                     _shell.Preferences.UpdateAndSave(_ => NormalizePreferences(preferences));
+                    await _readerCacheWarmup.SetEnabledAsync(_shell.Preferences.Current.PrecacheOnImport);
+                    UpdateReaderCacheWarmupState();
                     _shell.UiLanguage?.Refresh();
                     _shell.ApplyThemeMode();
                     _widgetSnapshots.Schedule();
@@ -371,7 +378,8 @@ internal sealed partial class IOSNativeFrontend
                         {
                             UiLanguage = _shell.Preferences.Current.UiLanguage,
                             UiFont = _shell.Preferences.Current.UiFont,
-                            OnboardingAccepted = _shell.Preferences.Current.OnboardingAccepted
+                            OnboardingAccepted = _shell.Preferences.Current.OnboardingAccepted,
+                            PrecacheOnImport = _shell.Preferences.Current.PrecacheOnImport
                         }) != _shell.Preferences.Current)
                         await currentReader.NativeApplySettingsAsync();
                 }
@@ -381,8 +389,10 @@ internal sealed partial class IOSNativeFrontend
                 RequireOnboardingAcceptance();
                 _readerCancellation?.Cancel();
                 await _readerGate.WaitAsync(token);
+                _readerCacheOpening = true;
                 try
                 {
+                    await _readerCacheWarmup.PauseAsync();
                     await CloseReaderAsync();
                     var book = await _shell.Modules.Library.Books.GetBookAsync(Id(args, "bookId"), token)
                         ?? throw new InvalidOperationException(UiText.Get("书籍已不存在。"));
@@ -451,7 +461,12 @@ internal sealed partial class IOSNativeFrontend
                     // shell services (automatic sync) need it reported here.
                     _shell.SetActiveReaderPage(_reader);
                 }
-                finally { _readerGate.Release(); }
+                finally
+                {
+                    _readerCacheOpening = false;
+                    UpdateReaderCacheWarmupState();
+                    _readerGate.Release();
+                }
                 return Data();
             case "reader.appearance":
                 await _readerGate.WaitAsync(token);
@@ -557,6 +572,7 @@ internal sealed partial class IOSNativeFrontend
         _readerCancellation = null;
         _shell.RequestAutoSync(MobileShell.AutoSyncGap.AfterReading);
         _widgetSnapshots.Schedule();
+        UpdateReaderCacheWarmupState();
     }
 
     private async Task<object> GetLibraryAsync(CancellationToken token)
@@ -704,88 +720,6 @@ internal sealed partial class IOSNativeFrontend
         args.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : fallback;
     private static double ReadDouble(JsonElement args, string name, double fallback = 0) =>
         args.TryGetProperty(name, out var value) && value.TryGetDouble(out var number) && double.IsFinite(number) ? number : fallback;
-    private static MobilePreferences NormalizePreferences(MobilePreferences value) => value with
-    {
-        UiLanguage = MobileUiLanguageService.NormalizePreference(value.UiLanguage),
-        UiFont = Enum.IsDefined(value.UiFont) ? value.UiFont : AppUiFont.KingHwaOldSong,
-        ThemeMode = Enum.IsDefined(value.ThemeMode) ? value.ThemeMode : MobileThemeMode.System,
-        Sort = Enum.IsDefined(value.Sort) ? value.Sort : MobileBookSort.Recent,
-        ReaderTheme = Enum.IsDefined(value.ReaderTheme) ? value.ReaderTheme : ReaderTheme.Classic,
-        ReaderFlowMode = MobilePreferences.NormalizeFlowMode(value.ReaderFlowMode),
-        ReaderPageAnimation = MobilePreferences.NormalizePageAnimation(value.ReaderPageAnimation),
-        ReaderProgressDisplay = MobilePreferences.NormalizeProgressDisplay(value.ReaderProgressDisplay),
-        ReaderPowerSavingMode = Enum.IsDefined(value.ReaderPowerSavingMode) ? value.ReaderPowerSavingMode : MobileReaderPowerSavingMode.System,
-        PdfZoom = double.IsFinite(value.PdfZoom) ? Math.Clamp(value.PdfZoom, 1, 4) : 1,
-        PdfDisplayMode = value.PdfDisplayMode is >= 0 and <= 2 ? value.PdfDisplayMode : 0,
-        PdfFitMode = value.PdfFitMode is 0 or 1 ? value.PdfFitMode : 0,
-        MangaDirection = value.MangaDirection is >= 0 and <= 2 ? value.MangaDirection : 0,
-        ReaderFontScale = double.IsFinite(value.ReaderFontScale)
-            ? Math.Clamp(value.ReaderFontScale, ReaderLayoutDefaults.MinFontScale, ReaderLayoutDefaults.MaxFontScale) : 1.35,
-        ReaderFontFamily = NormalizeReaderFontFamily(value.ReaderFontFamily),
-        ReaderLatinFontFamily = NormalizeReaderLatinFontFamily(value.ReaderLatinFontFamily),
-        ReaderLineHeight = double.IsFinite(value.ReaderLineHeight) ? Math.Clamp(value.ReaderLineHeight, 1.2, 3) : 1.75,
-        ReaderParagraphSpacing = double.IsFinite(value.ReaderParagraphSpacing)
-            ? Math.Clamp(value.ReaderParagraphSpacing, 0, ReaderLayoutDefaults.MaxParagraphSpacing) : ReaderLayoutDefaults.DefaultParagraphSpacing,
-        ReaderBodyPadding = double.IsFinite(value.ReaderBodyPadding) ? Math.Clamp(value.ReaderBodyPadding, 16, 64) : 24,
-        ReaderHighlightStyle = MobilePreferences.NormalizeReaderHighlightStyle(value.ReaderHighlightStyle),
-        ReaderHighlightColor = MobilePreferences.NormalizeReaderHighlightColor(value.ReaderHighlightColor),
-        PreviewTxtImport = value.PreviewTxtImport,
-        ManualBookReadingStatuses = MobilePreferences.NormalizeManualReadingStatuses(value.ManualBookReadingStatuses),
-        OnboardingAccepted = value.OnboardingAccepted
-    };
-
-    private static string NormalizeReaderLatinFontFamily(string? value)
-    {
-        var family = value?.Trim();
-        if (string.IsNullOrEmpty(family)
-            || string.Equals(family, "auto", StringComparison.OrdinalIgnoreCase))
-        {
-            return "auto";
-        }
-
-        if (family.StartsWith(ReaderFontDefaults.SystemFamilyPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            var name = family[ReaderFontDefaults.SystemFamilyPrefix.Length..].Trim();
-            return name.Length == 0 ? "auto" : ReaderFontDefaults.SystemFamilyPrefix + name;
-        }
-
-        return "auto";
-    }
-
-    private static string NormalizeReaderFontFamily(string? value)
-    {
-        var family = value?.Trim();
-        if (string.IsNullOrEmpty(family)) return ReaderFontDefaults.DefaultFamily;
-
-        if (string.Equals(family, ReaderFontDefaults.BundledFamily, StringComparison.OrdinalIgnoreCase))
-        {
-            return ReaderFontDefaults.DefaultFamily;
-        }
-
-        if (family.StartsWith(ReaderFontDefaults.SystemFamilyPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            var name = family[ReaderFontDefaults.SystemFamilyPrefix.Length..].Trim();
-            return IsSafeReaderFontName(name)
-                ? ReaderFontDefaults.SystemFamilyPrefix + name
-                : ReaderFontDefaults.DefaultFamily;
-        }
-
-        if (family.StartsWith(ReaderFontDefaults.CatalogFamilyPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            var id = family[ReaderFontDefaults.CatalogFamilyPrefix.Length..].Trim();
-            return ReaderFontCatalog.Find(id) is { } entry
-                ? ReaderFontDefaults.CatalogFamilyPrefix + entry.Id
-                : ReaderFontDefaults.DefaultFamily;
-        }
-
-        return IsSafeReaderFontName(family) ? family : ReaderFontDefaults.DefaultFamily;
-    }
-
-    private static bool IsSafeReaderFontName(string value) =>
-        value.Length is > 0 and <= 160
-        && value.All(character => char.IsLetterOrDigit(character)
-            || character is ' ' or '-' or '.' or '_' or '+' or ',');
-
     private static void Publish(object value)
     {
         var json = Serialize(value);

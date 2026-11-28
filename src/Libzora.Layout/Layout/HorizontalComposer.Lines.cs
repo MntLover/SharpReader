@@ -436,6 +436,8 @@ internal sealed partial class HorizontalComposer
     private sealed class RunAccumulator
     {
         private readonly float _baseline;
+        private readonly float _selectionTop;
+        private readonly float _selectionBottom;
         private readonly List<ushort> _glyphs = new();
         private readonly List<float> _x = new();
         private readonly List<float> _y = new();
@@ -448,9 +450,11 @@ internal sealed partial class HorizontalComposer
         private float _leadingInset;
         private bool _syntheticHyphen;
 
-        public RunAccumulator(float baseline)
+        public RunAccumulator(float baseline, float selectionTop, float selectionBottom)
         {
             _baseline = baseline;
+            _selectionTop = selectionTop;
+            _selectionBottom = selectionBottom;
         }
 
         public bool CanAppend(LayoutCell cell, float baseline)
@@ -525,6 +529,8 @@ internal sealed partial class HorizontalComposer
                 OriginY = _baseline,
                 Ascent = _first.Ascent,
                 Descent = _first.Descent,
+                SelectionTop = _selectionTop,
+                SelectionBottom = _selectionBottom,
                 FlowAdvance = _flowAdvance - _leadingInset,
                 TextStart = textStart,
                 TextLength = textLength,

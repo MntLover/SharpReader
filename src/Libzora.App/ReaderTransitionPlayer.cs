@@ -102,7 +102,8 @@ internal static class ReaderTransitionPlayer
         int visualDirection,
         Func<Task<T>> changeContentAsync,
         CancellationToken cancellationToken,
-        bool holdOutgoingPage = false)
+        bool holdOutgoingPage = false,
+        double durationScale = 1)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (animation == AnimationNone && !holdOutgoingPage)
@@ -140,7 +141,8 @@ internal static class ReaderTransitionPlayer
                     surface,
                     animation,
                     visualDirection,
-                    cancellationToken);
+                    cancellationToken,
+                    durationScale);
             }
             return changedContent;
         }
@@ -269,11 +271,13 @@ internal static class ReaderTransitionPlayer
         ReaderTransitionSurface surface,
         int animation,
         int visualDirection,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        double durationScale)
     {
+        var scale = double.IsFinite(durationScale) && durationScale > 0 ? durationScale : 1;
         return RunVSyncLoopAsync(
             surface.SnapshotSource,
-            elapsed => DrawFrame(surface, animation, visualDirection, elapsed),
+            elapsed => DrawFrame(surface, animation, visualDirection, elapsed / scale),
             cancellationToken);
     }
 

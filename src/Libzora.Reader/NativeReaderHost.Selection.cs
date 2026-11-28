@@ -446,7 +446,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             SetActiveSelectionOffset(endpoint);
         }
 
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         Emit(new { type = "selectionPageTurn", direction });
         return true;
@@ -656,7 +656,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _selectionActiveOffset = end;
         _selectionStart = start;
         _selectionEnd = end;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         // While a finger is still held down (long-press), paint the word
         // selection immediately but wait for pointer release to show the
@@ -670,13 +670,14 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
     public void ClearSelection()
     {
+        _longPress.Cancel();
         CancelPendingPageClick();
         _selecting = false;
         _wordSelectionActive = false;
         StopSelectionAutoPageTurn();
         _selectionActiveOffset = _selectionStart = _selectionEnd = _selectionAnchor = -1;
         _hasLastPointerPosition = false;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 

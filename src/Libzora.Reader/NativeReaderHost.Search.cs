@@ -49,7 +49,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             ScrollToOffset(hits[index].Start);
         }
 
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 
@@ -63,7 +63,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 // the previous one (muted), so repaint even when the page
                 // does not change.
                 _focusSearchHit = index;
-                _bitmapDirty = true;
+                MarkReaderPixelsDirty();
                 InvalidateVisual();
             }
 
@@ -146,7 +146,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _pendingRestoreRatio = null;
         _pendingReadingAnchor = ToViewportReadingAnchor(valid);
         ApplyPendingPosition();
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
         EmitScroll();
         return true;

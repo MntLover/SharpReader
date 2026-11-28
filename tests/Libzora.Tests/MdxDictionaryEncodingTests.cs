@@ -78,6 +78,49 @@ public sealed class MdxDictionaryEncodingTests
         Assert.Equal("第一段内容。\n\n第二段内容。", WikipediaLookupService.NormalizeExtract(raw));
     }
 
+    [Fact]
+    public async Task PreservesCaseVariantsAndPrefersExactCaseLookupInMdx()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var file = Path.Combine(root, "case-variants.mdx");
+            await File.WriteAllBytesAsync(file, CreateMdxWithEntries(
+                "UTF-8",
+                Encoding.UTF8,
+                [
+                    ("CARE", "<p><b>CARE</b> Cooperative for American Relief to Everywhere</p>"),
+                    ("care", "@@@LINK=care_main"),
+                    ("care_main", "<p><b>care</b> the process of looking after someone</p>"),
+                    ("Apple", "<p><b>Apple</b> firm round fruit</p>")
+                ],
+                useClosingTag: true));
+
+            var service = new DictionaryService(new AppPaths(Path.Combine(root, "app")));
+            await service.ImportAsync(file);
+
+            var lower = Assert.Single(await service.LookupAsync("care"));
+            Assert.Equal("care_main", lower.Term);
+            Assert.Contains("looking after someone", lower.Definition);
+            Assert.Contains("looking after someone", lower.Html);
+
+            var upper = Assert.Single(await service.LookupAsync("CARE"));
+            Assert.Equal("CARE", upper.Term);
+            Assert.Contains("Cooperative for American Relief to Everywhere", upper.Definition);
+            Assert.Contains("Cooperative for American Relief to Everywhere", upper.Html);
+
+            var sentenceCase = Assert.Single(await service.LookupAsync("Care"));
+            Assert.Equal("care_main", sentenceCase.Term);
+
+            // Single case-variant headwords still resolve case-insensitively.
+            var apple = Assert.Single(await service.LookupAsync("apple"));
+            Assert.Equal("Apple", apple.Term);
+            Assert.Contains("firm round fruit", apple.Definition);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     private static byte[] CreateMdx(string name, Encoding encoding) =>
         CreateMdxWithEntries(name, encoding, [("apple", "<p>苹果 fruit</p>")], useClosingTag: false);
 

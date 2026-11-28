@@ -149,14 +149,16 @@ Large services are split by responsibility so one change opens one file:
 | `LibzoraMcpTools.*.cs` + `McpResults.cs` | library, collections, content, devices, validation, projection, result records |
 | `NativePdfReaderHost.*.cs` + `PdfReaderLayout.cs` | interaction, annotation callouts, search, rendering, pointer, layout, view, auto-crop, dark coloring |
 | `NativeReaderHost.*.cs` | navigation, configuration, scrolling, bounded two-sided chapter previews, reversal/overflow-safe handoffs and committed-position guards (`.ContinuousScroll.cs`), annotations, search, content, page counts, layout, rendering, images, pointer, selection, capture |
-| `NativeReaderChapterContentCache.cs` | Bounded in-memory LRU of font-independent ordinary chapter parses; only content-addressed EPUB roots, no expanded footnotes, and no cache pollution from whole-book pagination. |
+| `NativeReaderChapterContentCache.cs`, `NativeReaderHost.CacheWarmup.cs` | Bounded in-memory LRU of font-independent ordinary chapter parses and a small imported-book opening-window prewarm; only content-addressed EPUB roots, no expanded footnotes, and no cache pollution from whole-book pagination. |
+| `NativeReaderHost.ScrollRendering.cs`, `NativeReaderScrollTileCache.cs` | iOS opt-in, byte-bounded transparent text tiles composited at the exact live scroll offset; visual-only cache invalidation, adjacent-tile prewarming, and current-pixel snapshot fallback. |
+| `MobileReaderCacheWarmup.cs`, `IOSNativeFrontend.ReaderCacheWarmup.cs` | Deduplicated import prewarming; single worker paused/drained before foreground reading, cache clearing and restoration. |
 | `XhtmlChapterLoader.*.cs` | flow, inline, blocks, footnotes, plain footnotes, external plain footnotes, plain figures, targets, links |
 | `S3SyncService.*.cs` | settings, sync entry, versions, state, snapshots, cleanup, download, encryption |
 | `WpdKindleAccess.*.cs` | devices, resources, annotations, books, shell items |
 | `KindleDeviceService.*.cs` | detection, books, transfer, resources, annotations, files, native |
 | `HorizontalComposer.*.cs` | line breaking, Knuth-Plass, line placement, line justification and runs, images, tables |
 | `GlyphShaper.cs` + `GlyphShaper.Variants.cs` | HarfBuzz shaping, system font loading, paired Latin/monospace and true Bold/Italic variants |
-| `ReaderPage.*.cs` (Mobile) | navigation (request generations and exact chapter matching), position, input, time-based inertia and serialized page/chapter turns (`.Paging.cs`, `MobileReaderScrollPhysics.cs`), selection, footnote/figure detours and durable body progress, reading-time day accumulation/recovery (`.ReadingTime.cs`), chrome, lifecycle, native (actions, search), native presentation (revision-safe first drawn page) |
+| `ReaderPage.*.cs` (Mobile) | navigation (request generations and exact chapter matching), position, input, time-based inertia and serialized page/chapter turns (`.Paging.cs`, `MobileReaderScrollPhysics.cs`), iOS display-synchronized inertia and coalesced scroll chrome with exact pause/exit progress (`.Scroll.cs`), selection, footnote/figure detours and durable body progress, reading-time day accumulation/recovery (`.ReadingTime.cs`), chrome, lifecycle, native (actions, search), native presentation (revision-safe first drawn page) |
 | `BookReflectionService.cs` + `BookReflectionFormatting.cs` | book-level reflection persistence, Markdown normalization, preview and citation helpers |
 | `BookReflectionPage.axaml.cs` + `BookReflectionCitationSheet.axaml.cs` (Mobile) | mobile reflection editor, Markdown preview and annotation citation picker |
 | `MobileShell.*.cs` | shell state, sheets, bars |
@@ -185,7 +187,8 @@ Large services are split by responsibility so one change opens one file:
   settings, account, membership, theme, widgets.
 - `NativeUI/NativeBridge.swift` — store, bridge requests/events, preferences and library refresh;
   `NativeBridge.Library.swift` — series front-cover and display ordering helpers;
-  `NativeBridge.Reader.swift` — session-identified reader presentations (including same-book reopens), restore, widget links, queued opens and teardown;
+  `NativeBridge.Reader.swift` — session-identified reader presentations (including same-book reopens), restore, queued opens and teardown;
+  `NativeBridge.WidgetReader.swift` — widget reader intents and outgoing-first, latest-intent snapshot handoffs;
   `NativeReaderOpenPolicy.swift` — revision-safe latest-intent queue and active-open deduplication;
   `NativeBridge.Footnotes.swift` — session-scoped footnote event routing and isolated late-footer-refresh regression hooks.
 - `NativeReaderEntryPresentation.swift`, `NativeReaderPresentationPolicy.swift` — first-drawn-frame and viewport acknowledgement gating, stable loading cover and cancellation.
@@ -196,7 +199,7 @@ Large services are split by responsibility so one change opens one file:
   spine documents so they stay resolvable but never count as a page, a chapter
   position, or a page-turn destination.
 - `src/Libzora.Mobile.iOS/IOSNativeFrontend.*.cs` — C# side of the bridge,
-  split by area (`Library`, `Reader`, `Settings`, `Fonts`).
+  split by area (`Library`, `Reader`, `Settings`, `Fonts`, `Preferences`, `ReaderCacheWarmup`).
 - `src/Libzora.Mobile.iOS/IOSMobileHost.cs` — host wiring.
 - `src/Libzora.Mobile.iOS/IOSSecretProtector.cs`, `IOSSecretKeyMigration.cs` —
   device-only Keychain protection and verified migration of legacy sandbox keys.

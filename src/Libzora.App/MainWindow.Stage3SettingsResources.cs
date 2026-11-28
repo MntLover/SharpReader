@@ -77,16 +77,15 @@ public partial class MainWindow
         }
     }
 
-    private async void ImportDictionaryButton_Click(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel is null) return;
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+    private void ImportDictionaryButton_Click(object? sender, RoutedEventArgs e) =>
+        OpenImportSourceMenu(ImportDictionaryButton, ImportDictionaryFiles_Click, ImportDictionaryFolder_Click);
+
+    private async void ImportDictionaryFiles_Click(object? sender, RoutedEventArgs e) =>
+        await PickAndImportLocalDictionariesAsync(async topLevel =>
+            await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = T("导入本地字典"),
-                AllowMultiple = false,
+                Title = T("导入词典文件"),
+                AllowMultiple = true,
                 FileTypeFilter =
                 [
                     new FilePickerFileType(T("支持的词典"))
@@ -94,10 +93,31 @@ public partial class MainWindow
                         Patterns = ["*.mdx", "*.azw", "*.mobi", "*.prc", "*.txt", "*.tsv", "*.csv"]
                     }
                 ]
-            });
-            var path = files.FirstOrDefault()?.TryGetLocalPath();
-            if (string.IsNullOrWhiteSpace(path)) return;
-            await ImportLocalDictionaryPathsAsync([path]);
+            }));
+
+    private async void ImportDictionaryFolder_Click(object? sender, RoutedEventArgs e) =>
+        await PickAndImportLocalDictionariesAsync(async topLevel =>
+            await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = T("选择词典文件夹"),
+                AllowMultiple = true
+            }));
+
+    private async Task PickAndImportLocalDictionariesAsync(
+        Func<TopLevel, Task<IEnumerable<IStorageItem>>> pickItemsAsync)
+    {
+        try
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null) return;
+            var items = await pickItemsAsync(topLevel);
+            var paths = items
+                .Select(item => item.TryGetLocalPath())
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Cast<string>()
+                .ToArray();
+            if (paths.Length == 0) return;
+            await ConfirmAndImportLocalDictionariesAsync(paths);
         }
         catch (OperationCanceledException)
         {

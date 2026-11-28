@@ -189,7 +189,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         if (!_disposed && _presentationFrameRequest is not null)
         {
-            _bitmapDirty = true;
+            MarkReaderPixelsDirty();
             InvalidateVisual();
         }
 
@@ -278,7 +278,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         PowerSavingMode = enabled;
         _palette = ReaderPalette.For(_appearance.Theme, PowerSavingMode || _pureBlackBackground);
         _paintTheme = _palette.PaintTheme;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 
@@ -288,7 +288,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _pureBlackBackground = enabled;
         _palette = ReaderPalette.For(_appearance.Theme, PowerSavingMode || _pureBlackBackground);
         _paintTheme = _palette.PaintTheme;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 
@@ -302,7 +302,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _palette = palette;
         _paintTheme = _palette.PaintTheme;
         ReaderAppearanceResources.PopulateControls(_scrollBar.Resources, appearance, PowerSavingMode || _pureBlackBackground);
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 
@@ -317,6 +317,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
     public override void Render(DrawingContext context)
     {
+        if (TryRenderCachedScroll(context)) return;
         var width = Math.Max(1, Bounds.Width);
         var height = Math.Max(1, Bounds.Height);
         var scaling = CurrentScaling;
@@ -335,7 +336,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 AlphaFormat.Premul);
             _bitmapPixelWidth = pixelWidth;
             _bitmapPixelHeight = pixelHeight;
-            _bitmapDirty = true;
+            MarkReaderPixelsDirty();
         }
 
         if (_bitmapDirty)

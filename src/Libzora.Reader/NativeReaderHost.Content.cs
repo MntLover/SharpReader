@@ -201,7 +201,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         _speechHighlight = (normalizedStart, normalizedLength);
         ScrollToOffset(normalizedStart);
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 
@@ -215,7 +215,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     {
         if (_speechHighlight is null) return;
         _speechHighlight = null;
-        _bitmapDirty = true;
+        MarkReaderPixelsDirty();
         InvalidateVisual();
     }
 

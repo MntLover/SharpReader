@@ -38,7 +38,7 @@ Core → Layout → Infrastructure → Application → Reader → App → Deskto
 
 - **Adding or changing a mobile/iOS preference**:
   1. `src/Libzora.Mobile/MobilePreferences.cs`
-  2. `src/Libzora.Mobile.iOS/IOSNativeFrontend.cs` (`NormalizePreferences`)
+  2. `src/Libzora.Mobile.iOS/IOSNativeFrontend.Preferences.cs` (`NormalizePreferences`)
   3. `src/Libzora.Mobile.iOS/NativeUI/NativeBridge.swift` (`struct MobilePreferences`)
   4. `src/Libzora.Mobile/Localization/Strings.en-US.json` (and `Strings.backend.en-US.json` for backend `UiText` keys)
   5. Run `python3 scripts/check-ios-localization.py` (must report `0 errors`) and `bash tests/Libzora.Mobile.iOS.LogicTests/run-tests.sh`.

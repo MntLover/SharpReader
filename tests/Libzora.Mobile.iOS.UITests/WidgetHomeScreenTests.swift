@@ -181,6 +181,87 @@ final class WidgetHomeScreenTests: XCTestCase {
         app.terminate()
     }
 
+    /// Uses two 480-paragraph chapters, rather than a short chapter that can
+    /// hide the cost of repainting a full native text surface on every frame.
+    func testLongChapterScrollKeepsChromeResponsive() {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.kingstacker.libzora.readerscrollcheck")
+        app.launchArguments = ["--libzora-disable-restore"]
+        app.launch()
+        let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'book.' AND label CONTAINS '快滑惯性'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 40))
+        book.tap()
+        let position = app.staticTexts["reader.position"]
+        let loading = app.descendants(matching: .any)["reader.loading"]
+        XCTAssertTrue(waitUntil(timeout: 50) { position.exists && !loading.exists })
+        capture("长章节切片缓存-开始滚动")
+        let window = app.windows.firstMatch
+        let bottom = window.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.75))
+        let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.25))
+        for _ in 0..<5 {
+            bottom.press(forDuration: 0.05, thenDragTo: top, withVelocity: .fast, thenHoldForDuration: 0.1)
+        }
+        capture("长章节切片缓存-连续快速向下阅读")
+        for _ in 0..<3 {
+            top.press(forDuration: 0.05, thenDragTo: bottom, withVelocity: .fast, thenHoldForDuration: 0.1)
+        }
+        XCTAssertTrue(position.exists && !loading.exists)
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        XCTAssertTrue(app.buttons["reader.close"].waitForExistence(timeout: 10))
+        capture("长章节切片缓存-反向快滑后工具栏立即可用")
+        app.terminate()
+    }
+
+    /// Uses the same widget URLs in the independent covered-book scroll fixture.
+    /// No home-screen rearrangement or changes to the user's library are needed.
+    func testWidgetLinksSlideIntoTabsAndReplaceReaders() throws {
+        guard #available(iOS 16.4, *) else { throw XCTSkip("URL launch requires iOS 16.4.") }
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.kingstacker.libzora.readerscrollcheck")
+        app.launchArguments = ["--libzora-disable-restore"]
+        app.launch()
+        var links: [URL] = []
+        for name in ["手指位移", "双向跨章"] {
+            let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'book.' AND label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(book.waitForExistence(timeout: 40) && book.isHittable)
+            let id = try XCTUnwrap(UUID(uuidString: String(book.identifier.dropFirst("book.".count))))
+            links.append(try XCTUnwrap(URL(string: "libzora://read/\(id.uuidString)")))
+        }
+        let dashboard = try XCTUnwrap(URL(string: "libzora://dashboard"))
+        let materials = try XCTUnwrap(URL(string: "libzora://materials"))
+        app.terminate()
+        app.open(dashboard)
+        XCTAssertTrue(app.descendants(matching: .any)["dashboard.content"].waitForExistence(timeout: 40))
+        capture("快速左滑-小组件冷启动进入阅读数据")
+        app.open(materials)
+        let filter = app.segmentedControls["materials.filter"]
+        XCTAssertTrue(waitUntil { filter.exists && filter.isHittable })
+        capture("快速左滑-小组件热启动进入阅读资料")
+        app.open(dashboard)
+        app.open(materials)
+        app.open(materials)
+        XCTAssertTrue(waitUntil { filter.exists && filter.isHittable })
+        XCTAssertFalse(app.descendants(matching: .any)["reader.loading"].exists)
+        for (index, link) in links.enumerated() {
+            app.open(link)
+            let position = app.staticTexts["reader.position"]
+            let loading = app.descendants(matching: .any)["reader.loading"]
+            XCTAssertTrue(waitUntil(timeout: 50) { position.exists && !loading.exists })
+            let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            middle.tap()
+            XCTAssertTrue(app.buttons["reader.close"].waitForExistence(timeout: 10), "The completed slide must release its input overlay")
+            XCTAssertTrue(app.staticTexts["脚注回归·\(index == 0 ? "手指位移" : "双向跨章")"].exists,
+                          "Each widget link must open its own covered book")
+            capture("快速左滑-小组件换书后工具栏可交互-\(index)")
+        }
+        app.open(materials)
+        XCTAssertTrue(waitUntil { filter.exists && filter.isHittable && !app.staticTexts["reader.position"].exists })
+        app.tabBars.buttons["书库"].tap()
+        XCTAssertTrue(app.buttons["library.display"].waitForExistence(timeout: 10))
+        capture("快速左滑-从正文跳资料后仍可切回书库")
+        app.terminate()
+    }
+
     private func showWidgetPage(_ home: XCUIApplication) {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(home.wait(for: .runningForeground, timeout: 15))

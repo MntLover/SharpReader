@@ -235,4 +235,56 @@ public sealed partial class SettingsTests
         Assert.False(scope.Get<Control>("ReaderAssistantPanel").IsVisible);
         Assert.False(scope.Get<Control>("ReaderNotesView").IsVisible);
     });
+
+    [Fact]
+    public Task ReadingMaterialsAndWikipediaAlignRightEdgesAndJustifyCjkText() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var pdfPath = PdfFixture.Write(scope.Paths.ReaderCache, outline: true);
+        await scope.Field<SqliteBookLibraryService>("_library").ImportAsync([pdfPath]);
+        await scope.Call<Task>("RefreshLibraryAsync");
+        var book = Assert.Single(scope.Window.ViewModel.Books).Book;
+        var longChineseQuote = "无须成为一名科学家或以上任何一个领域的专家，你马上就可以发现，尽管它们代表了我们在生命中遇到的最复杂最多样化的过程，但每幅图都揭示了一些简单系统性规律性的东西。在每一幅图中，所有的数据都奇迹般地差不多排列成一条直线。";
+        var annotation = new ReaderAnnotation
+        {
+            BookId = book.Id,
+            BookFileId = book.Files[0].Id,
+            ChapterPath = "pdf:page:1",
+            SelectedText = longChineseQuote,
+            Note = "动物、植物、城市与公司的活力增长和组织事实上都遵循类似的一般规律，这段讨论在全书中具有提纲挈领的意义，它说明从微小细胞到庞大都市都受同样的缩放律约束。",
+            Color = "#FFE082",
+            StartOffset = 0,
+            EndOffset = 20
+        };
+        await scope.Field<ReaderDataService>("_readerData").SaveAnnotationAsync(annotation, CancellationToken.None);
+
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+        scope.Window.ReadingMaterialGroups[0].IsExpanded = true;
+        await Render();
+
+        var page = scope.Get<Grid>("ReadingMaterialsPage");
+        var toolbar = scope.Get<Grid>("ReadingMaterialsToolbar");
+        var card = Assert.Single(page.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("readingMaterialCard"));
+        var toolbarRight = toolbar.TranslatePoint(new Point(toolbar.Bounds.Width, 0), page)!.Value.X;
+        var cardRight = card.TranslatePoint(new Point(card.Bounds.Width, 0), page)!.Value.X;
+        Assert.InRange(Math.Abs(cardRight - toolbarRight), 0, 1.5);
+
+        var justifiedBlocks = card.GetVisualDescendants().OfType<JustifiedTextBlock>()
+            .Where(block => block.IsVisible)
+            .ToArray();
+        Assert.Equal(2, justifiedBlocks.Length);
+        Assert.All(justifiedBlocks, block =>
+        {
+            Assert.Equal(Avalonia.Layout.HorizontalAlignment.Stretch, block.HorizontalAlignment);
+            Assert.True(block.TextLayout!.TextLines.Count >= 2);
+        });
+
+        var wikiExtract = scope.Get<JustifiedTextBlock>("ReaderDictionaryWikipediaExtractText");
+        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Stretch, wikiExtract.HorizontalAlignment);
+        wikiExtract.Text = longChineseQuote;
+        var wikiContainer = Assert.IsType<Border>(wikiExtract.Parent!.Parent!.Parent);
+        Assert.Equal(wikiContainer.Padding.Left, wikiContainer.Padding.Right);
+    });
 }

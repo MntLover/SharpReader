@@ -30,6 +30,7 @@ struct MobilePreferences: Codable, Equatable {
     var showBookRating = false
     var stackBookSeries = true
     var previewTxtImport: Bool? = false
+    var precacheOnImport: Bool? = true
     var manualBookReadingStatuses: [String: Int]?
     var collectionsView = false
     var pdfZoom = 1.0
@@ -269,6 +270,7 @@ final class NativeStore: ObservableObject {
     var widgetNavigationTask: Task<Void, Never>?
     var activeWidgetTabTransition: NativePageSlideTransition?
     var readerEntryTransition: NativePageSlideTransition?
+    var widgetBookTransition: NativePageSlideTransition?
     var widgetTabTransition: NativePageSlideTransition?
     var widgetTabTask: Task<Void, Never>?
     var awaitingWidgetBookForeground = false

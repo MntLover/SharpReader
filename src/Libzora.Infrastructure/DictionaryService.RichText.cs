@@ -31,7 +31,7 @@ public sealed partial class DictionaryService
                     using var transaction = connection.BeginTransaction();
                     using var command = connection.CreateCommand();
                     command.Transaction = transaction;
-                    command.CommandText = "CREATE TABLE Entries(Term TEXT PRIMARY KEY COLLATE NOCASE,Html TEXT NOT NULL); CREATE TABLE Metadata(Css TEXT NOT NULL);";
+                    command.CommandText = "CREATE TABLE Entries(Term TEXT PRIMARY KEY,Html TEXT NOT NULL); CREATE TABLE Metadata(Css TEXT NOT NULL);";
                     command.ExecuteNonQuery();
 
                     command.CommandText = "INSERT OR REPLACE INTO Entries VALUES($term,$html)";
@@ -66,9 +66,14 @@ public sealed partial class DictionaryService
             { DataSource = richPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
         await connection.OpenAsync(token);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Html FROM Entries WHERE Term=$term";
+        command.CommandText = "SELECT Html FROM Entries WHERE Term=$term COLLATE BINARY LIMIT 1";
         command.Parameters.AddWithValue("$term", term);
         var html = await command.ExecuteScalarAsync(token) as string;
+        if (html is null)
+        {
+            command.CommandText = "SELECT Html FROM Entries WHERE Term=$term COLLATE NOCASE LIMIT 1";
+            html = await command.ExecuteScalarAsync(token) as string;
+        }
         command.CommandText = "SELECT Css FROM Metadata LIMIT 1";
         command.Parameters.Clear();
         return (html, await command.ExecuteScalarAsync(token) as string);

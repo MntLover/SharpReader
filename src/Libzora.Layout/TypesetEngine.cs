@@ -648,11 +648,14 @@ public static class ChapterLayoutInteraction
         var width = nextIndex < run.X.Length
             ? run.X[nextIndex] + nextShift - localX
             : Math.Max(2f, run.FlowAdvance - localX);
-        // Use the run's real ascent/descent when available so selection bands
-        // cover the painted glyphs; fall back to the old size ratios for runs
-        // produced before metrics were stored (for example PDF hosts).
-        var inkTop = run.OriginY - (run.Ascent > 0f ? run.Ascent : size * 0.9f);
-        var inkBottom = run.OriginY + (run.Descent > 0f ? run.Descent : size * 0.24f);
+        // Prefer unified line selection bounds in horizontal mode so mixed
+        // fonts, superscripts, and adjacent body lines keep a consistent height.
+        var inkTop = run.SelectionBottom > run.SelectionTop
+            ? run.SelectionTop
+            : run.OriginY - (run.Ascent > 0f ? run.Ascent : size * 0.9f);
+        var inkBottom = run.SelectionBottom > run.SelectionTop
+            ? run.SelectionBottom
+            : run.OriginY + (run.Descent > 0f ? run.Descent : size * 0.24f);
         return new SKRect(x0, inkTop, x0 + Math.Max(2f, width), inkBottom);
     }
 

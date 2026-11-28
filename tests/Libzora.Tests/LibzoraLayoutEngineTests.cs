@@ -3543,4 +3543,38 @@ public sealed class LibzoraLayoutEngineTests : IDisposable
         }
         Assert.Empty(library.LoadedSystemFontKeys);
     }
+
+    [Fact]
+    public void Horizontal_SelectionBandHasConsistentHeightAcrossScriptsSuperscriptsAndLines()
+    {
+        var path = WriteChapter(
+            "<p>Mixed English 汉字 and superscript<sup>1</sup> on line one.</p>"
+            + "<p>Pure English words only on the second line.</p>");
+        var content = new XhtmlChapterLoader().Load(path);
+
+        using var engine = CreateEngine();
+        var options = Options(TypesetWritingMode.HorizontalTb, width: 520f, height: 600f);
+        var layout = engine.Compose(content, options);
+
+        var line1Start = content.BodyText.IndexOf("Mixed", StringComparison.Ordinal);
+        var line1End = content.BodyText.IndexOf("one.", StringComparison.Ordinal) + "one.".Length;
+        var line1Bands = layout.GetOverlayRects(0, line1Start, line1End - line1Start);
+        var mixedBand = Assert.Single(line1Bands);
+
+        var latinWordStart = content.BodyText.IndexOf("English", line1Start, StringComparison.Ordinal);
+        var cjkWordStart = content.BodyText.IndexOf("汉字", line1Start, StringComparison.Ordinal);
+        var supStart = content.BodyText.IndexOf("1", line1Start, StringComparison.Ordinal);
+        var latinBand = Assert.Single(layout.GetOverlayRects(0, latinWordStart, "English".Length));
+        var cjkBand = Assert.Single(layout.GetOverlayRects(0, cjkWordStart, "汉字".Length));
+        var supBand = Assert.Single(layout.GetOverlayRects(0, supStart, 1));
+
+        Assert.InRange(Math.Abs(latinBand.Height - mixedBand.Height), 0f, 0.05f);
+        Assert.InRange(Math.Abs(cjkBand.Height - mixedBand.Height), 0f, 0.05f);
+        Assert.InRange(Math.Abs(supBand.Height - mixedBand.Height), 0f, 0.05f);
+        Assert.InRange(Math.Abs(supBand.Top - latinBand.Top), 0f, 0.05f);
+
+        var line2Start = content.BodyText.IndexOf("Pure", StringComparison.Ordinal);
+        var line2Band = Assert.Single(layout.GetOverlayRects(0, line2Start, "Pure English".Length));
+        Assert.InRange(Math.Abs(line2Band.Height - mixedBand.Height), 0f, 0.05f);
+    }
 }

@@ -72,24 +72,125 @@ public sealed partial class NativePdfReaderHost
         var content = GetPageContent(pageNumber);
         if (content is null || end <= start) return [];
         var page = GetPageBounds(pageNumber);
-        var rectangles = new List<Rect>();
-        foreach (var glyph in content.Glyphs)
+        var segments = new List<(Rect Band, int FirstIndex, int LastIndex, bool Vertical)>();
+        for (var i = 0; i < content.Glyphs.Count; i++)
         {
+            var glyph = content.Glyphs[i];
             if (glyph.Offset >= end) break;
             if (glyph.Offset + glyph.Length <= start) continue;
             var rect = GetLocalGlyphBounds(pageNumber, glyph.Bounds, page);
-            if (rectangles.Count > 0)
+            if (segments.Count > 0)
             {
-                var previous = rectangles[^1];
+                var (previous, firstIdx, _, _) = segments[^1];
                 var sameLine = Math.Abs(previous.Center.Y - rect.Center.Y) < Math.Max(previous.Height, rect.Height) * 0.45
                     && rect.Left - previous.Right < Math.Max(previous.Height, rect.Height) * 2 && rect.Left >= previous.Left - 1;
                 var sameVerticalLine = Math.Abs(previous.Center.X - rect.Center.X) < Math.Max(previous.Width, rect.Width) * 0.4
                     && rect.Top - previous.Bottom < Math.Max(previous.Width, rect.Width) * 2 && rect.Top >= previous.Top;
-                if (sameLine || sameVerticalLine) { rectangles[^1] = previous.Union(rect); continue; }
+                if (sameLine || sameVerticalLine)
+                {
+                    segments[^1] = (previous.Union(rect), firstIdx, i, sameVerticalLine && !sameLine);
+                    continue;
+                }
             }
-            rectangles.Add(rect);
+            segments.Add((rect, i, i, false));
+        }
+
+        if (segments.Count == 0) return [];
+        var rectangles = new List<Rect>(segments.Count);
+        foreach (var segment in segments)
+        {
+            rectangles.Add(NormalizeLineThickness(content.Glyphs, pageNumber, page, segment.Band, segment.FirstIndex, segment.LastIndex, segment.Vertical));
         }
         return rectangles;
+    }
+
+    private Rect NormalizeLineThickness(
+        IReadOnlyList<PdfTextGlyph> glyphs,
+        int pageNumber,
+        Rect page,
+        Rect band,
+        int firstIndex,
+        int lastIndex,
+        bool vertical)
+    {
+        // Expand each selected band's cross-line thickness (top/bottom on
+        // horizontal lines, left/right on vertical lines) to match neighboring
+        // glyphs on the same contiguous line segment, so lowercase-only or
+        // punctuation selections have the same height as full-height words.
+        var expanded = band;
+        if (vertical)
+        {
+            var left = band.Left;
+            var right = band.Right;
+            var anchor = band;
+            for (var i = firstIndex - 1; i >= 0; i--)
+            {
+                var candidate = GetLocalGlyphBounds(pageNumber, glyphs[i].Bounds, page);
+                if (!SameVerticalPdfLineNeighbor(anchor, candidate, upward: true)) break;
+                left = Math.Min(left, candidate.Left);
+                right = Math.Max(right, candidate.Right);
+                anchor = new Rect(left, candidate.Top, right - left, candidate.Height);
+            }
+            anchor = band;
+            for (var i = lastIndex + 1; i < glyphs.Count; i++)
+            {
+                var candidate = GetLocalGlyphBounds(pageNumber, glyphs[i].Bounds, page);
+                if (!SameVerticalPdfLineNeighbor(anchor, candidate, upward: false)) break;
+                left = Math.Min(left, candidate.Left);
+                right = Math.Max(right, candidate.Right);
+                anchor = new Rect(left, candidate.Top, right - left, candidate.Height);
+            }
+            return new Rect(left, expanded.Top, right - left, expanded.Height);
+        }
+
+        var top = band.Top;
+        var bottom = band.Bottom;
+        var leftAnchor = band;
+        for (var i = firstIndex - 1; i >= 0; i--)
+        {
+            var candidate = GetLocalGlyphBounds(pageNumber, glyphs[i].Bounds, page);
+            if (!SameHorizontalPdfLineNeighbor(leftAnchor, candidate, leftward: true)) break;
+            top = Math.Min(top, candidate.Top);
+            bottom = Math.Max(bottom, candidate.Bottom);
+            leftAnchor = new Rect(candidate.Left, top, candidate.Width, bottom - top);
+        }
+        var rightAnchor = band;
+        for (var i = lastIndex + 1; i < glyphs.Count; i++)
+        {
+            var candidate = GetLocalGlyphBounds(pageNumber, glyphs[i].Bounds, page);
+            if (!SameHorizontalPdfLineNeighbor(rightAnchor, candidate, leftward: false)) break;
+            top = Math.Min(top, candidate.Top);
+            bottom = Math.Max(bottom, candidate.Bottom);
+            rightAnchor = new Rect(candidate.Left, top, candidate.Width, bottom - top);
+        }
+        return new Rect(expanded.Left, top, expanded.Width, bottom - top);
+    }
+
+    private static bool SameHorizontalPdfLineNeighbor(Rect anchor, Rect candidate, bool leftward)
+    {
+        var scale = Math.Max(Math.Max(anchor.Height, candidate.Height), 4);
+        if (Math.Min(anchor.Height, candidate.Height) > 0 && Math.Max(anchor.Height, candidate.Height) / Math.Min(anchor.Height, candidate.Height) > 3.2
+            && candidate.Height > anchor.Height * 2.2)
+        {
+            return false;
+        }
+        var gap = leftward ? anchor.Left - candidate.Right : candidate.Left - anchor.Right;
+        if (gap > scale * 2.5 || (leftward ? candidate.Left > anchor.Left + 1 : candidate.Left < anchor.Left - 1))
+        {
+            return false;
+        }
+        return Math.Abs(anchor.Center.Y - candidate.Center.Y) < scale * 0.65;
+    }
+
+    private static bool SameVerticalPdfLineNeighbor(Rect anchor, Rect candidate, bool upward)
+    {
+        var scale = Math.Max(Math.Max(anchor.Width, candidate.Width), 4);
+        var gap = upward ? anchor.Top - candidate.Bottom : candidate.Top - anchor.Bottom;
+        if (gap > scale * 2.5 || (upward ? candidate.Top > anchor.Top + 1 : candidate.Top < anchor.Top - 1))
+        {
+            return false;
+        }
+        return Math.Abs(anchor.Center.X - candidate.Center.X) < scale * 0.6;
     }
 
     public override void Render(DrawingContext context)

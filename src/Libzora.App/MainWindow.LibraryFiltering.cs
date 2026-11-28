@@ -401,33 +401,37 @@ public partial class MainWindow
             }));
     }
 
-    private void ImportButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void ImportButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        OpenImportSourceMenu(ImportButton, ImportFilesButton_Click, ImportFolderButton_Click);
+
+    private void OpenImportSourceMenu(
+        Control anchor,
+        EventHandler<Avalonia.Interactivity.RoutedEventArgs> onFilesClick,
+        EventHandler<Avalonia.Interactivity.RoutedEventArgs> onFolderClick)
     {
         var menu = new ContextMenu { Classes = { "shelfViewMenu" } };
-        var importFiles = new MenuItem
-        {
-            Header = T("导入文件"),
-            FontSize = 14,
-            Height = double.NaN,
-            MinHeight = 0,
-            MaxHeight = double.PositiveInfinity
-        };
-        importFiles.Click += ImportFilesButton_Click;
+        var importFiles = CreateImportSourceMenuItem(T("导入文件"), onFilesClick);
+        var importFolder = CreateImportSourceMenuItem(T("导入文件夹"), onFolderClick);
         menu.Items.Add(importFiles);
+        menu.Items.Add(importFolder);
+        menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
+        menu.Open(anchor);
+    }
 
-        var importFolder = new MenuItem
+    private static MenuItem CreateImportSourceMenuItem(
+        string header,
+        EventHandler<Avalonia.Interactivity.RoutedEventArgs> onClick)
+    {
+        var item = new MenuItem
         {
-            Header = T("导入文件夹"),
+            Header = header,
             FontSize = 14,
             Height = double.NaN,
             MinHeight = 0,
             MaxHeight = double.PositiveInfinity
         };
-        importFolder.Click += ImportFolderButton_Click;
-        menu.Items.Add(importFolder);
-
-        menu.Placement = PlacementMode.BottomEdgeAlignedLeft;
-        menu.Open(ImportButton);
+        item.Click += onClick;
+        return item;
     }
 
     private async void ImportFilesButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

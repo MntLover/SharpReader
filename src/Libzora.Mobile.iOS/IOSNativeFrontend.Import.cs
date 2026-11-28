@@ -65,6 +65,9 @@ internal sealed partial class IOSNativeFrontend
         var result = await Task.Run(() => _shell.Modules.Library.Books.ImportAsync(chosenFiles,
             cancellationToken: token, txtImportRules: rules,
             conflictResolver: conflict => ChooseImportConflictAsync(conflict, token)), token);
+        UpdateReaderCacheWarmupState();
+        _readerCacheWarmup.Enqueue(result.Items.Where(item => item.Succeeded && item.BookId is not null)
+            .Select(item => item.BookId!.Value));
         _shell.ShowToast(result.FailureCount > 0
             ? UiText.Get("已导入 {0} 本，{1} 个文件失败", result.AddedCount, result.FailureCount)
             : result.AddedCount == 0 ? UiText.Get("所选书籍已在书库中") : UiText.Get("已导入 {0} 本", result.AddedCount));

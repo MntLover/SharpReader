@@ -23,6 +23,16 @@ public static class MobileReaderPagingPolicy
     public static int VisualDirection(int direction, bool verticalWriting, bool isPdf = false, bool isRightToLeft = false) =>
         (verticalWriting || isRightToLeft) && !isPdf ? -direction : direction;
 
+    /// <summary>Only iOS push slides are accelerated; other frontends and curl/fade keep their timing.</summary>
+    public static double PageAnimationDurationScale(bool nativeFrontend, MobilePageAnimation animation) =>
+        nativeFrontend && animation == MobilePageAnimation.Push ? 0.6 : 1;
+
+    public static double SwipeSettleDuration(double remaining, bool nativeFrontend, MobilePageAnimation animation)
+    {
+        var scale = PageAnimationDurationScale(nativeFrontend, animation);
+        return Math.Clamp(remaining * 380 * scale, 115 * scale, 380 * scale);
+    }
+
     /// <summary>Text selection is suppressed while the reader toolbar chrome is visible.</summary>
     public static bool AllowsSurfaceSelection(bool chromeVisible, bool isMangaPannable) =>
         !chromeVisible && !isMangaPannable;

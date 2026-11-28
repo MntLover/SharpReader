@@ -3132,4 +3132,19 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.BB79A4C3654C8733">Sync Key Required</x:String>
     <x:String x:Key="Ui.Auto.77BEF6D44D5A9BA0">Set a sync key below before enabling sync.</x:String>
     <x:String x:Key="Ui.Auto.02E18DCAC519CBB0">Enter and confirm a matching sync key below before enabling sync.</x:String>
+    <x:String x:Key="Ui.Auto.FDFEAF1D146DF8B2">Select dictionary folder</x:String>
+    <x:String x:Key="Ui.Auto.167AF0BCBA7F0658">Found the following in the selected location:</x:String>
+    <x:String x:Key="Ui.Auto.4183DF88A2BA62C7">• Importable dictionaries ({0}):</x:String>
+    <x:String x:Key="Ui.Auto.13F29FE600FF9E5D">  ... {0} dictionary files total</x:String>
+    <x:String x:Key="Ui.Auto.17948858934176E0">• Stylesheets ({0}, imported together):</x:String>
+    <x:String x:Key="Ui.Auto.1EFBBFA93D1EC005">  ... {0} stylesheets total</x:String>
+    <x:String x:Key="Ui.Auto.EFC2D71F66F2D9ED">• Other companion files ({0}, {1} total) will be skipped.</x:String>
+    <x:String x:Key="Ui.Auto.7BEB88C09E77D499">• Other companion files (such as {0}, {1} total) will be skipped.</x:String>
+    <x:String x:Key="Ui.Auto.AD4B93A4EE19E108">Import these dictionaries?</x:String>
+    <x:String x:Key="Ui.Auto.D4CE30DFE7219C3C">Only stylesheets or companion files were found in the selected location; no supported dictionary files were found (MDX, AZW, MOBI, PRC, TXT, TSV, CSV).</x:String>
+    <x:String x:Key="Ui.Auto.0BC81358FE500EFE">No supported dictionary files were found in the selected location (MDX, AZW, MOBI, PRC, TXT, TSV, CSV).</x:String>
+    <x:String x:Key="Ui.Auto.46F24C0FFAD7232B">Confirm dictionary import</x:String>
+    <x:String x:Key="Ui.Auto.4A8D6841B4023EDF">Import</x:String>
+    <x:String x:Key="Ui.Auto.1D37F7485A713282">Dictionary import cancelled.</x:String>
+    <x:String x:Key="Ui.Auto.72417882345558A3">Import dictionary files</x:String>
 </ResourceDictionary>

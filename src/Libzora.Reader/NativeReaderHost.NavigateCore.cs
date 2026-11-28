@@ -238,7 +238,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 InvalidateSpeechTextSnapshot();
                 _loadedParagraphIndent = settings.ParagraphIndent;
                 _composePending = false;
-                _bitmapDirty = true;
+                MarkReaderPixelsDirty();
                 _pageIndex = 0;
                 if (resolvedCarryDown is { } carryDown)
                 {

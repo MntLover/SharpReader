@@ -57,6 +57,9 @@ public partial class ReaderPage
     {
         if (!_disposed && _started)
         {
+            FlushScrollPositionPresentation(notifyNative: false);
+            CancelScrollPositionPresentation();
+            StopScrollInertia();
             _disposed = true;
             _shell.ActualThemeVariantChanged -= OnAppThemeVariantChanged;
             _longPress.Stop();

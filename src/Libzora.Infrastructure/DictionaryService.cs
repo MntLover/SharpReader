@@ -46,7 +46,7 @@ public sealed partial class DictionaryService
         if (!File.Exists(sourcePath)) throw new FileNotFoundException("词典文件不存在。", sourcePath);
         var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
         progress?.Report(new("读取词典"));
-        var richEntries = extension == ".mdx" ? new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase) : null;
+        var richEntries = extension == ".mdx" ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
         var entries = extension switch
         {
             ".mdx" => await ParseMdxAsync(sourcePath, cancellationToken, progress, richEntries),
@@ -212,15 +212,41 @@ public sealed partial class DictionaryService
         {
             var path = ResolveSafePath(dictionary.RelativePath);
             if (!File.Exists(path)) continue;
-            var match = await LookupIndexedAsync(path, normalized, cancellationToken).ConfigureAwait(false);
-            if (match is not null)
+            var candidates = await LookupCandidatesIndexedAsync(path, normalized, cancellationToken).ConfigureAwait(false);
+            if (candidates.Count > 0)
             {
-                var resolved = await ResolveEntryAsync(path, match.Value, cancellationToken).ConfigureAwait(false);
+                var resolved = await ResolveCandidatesAsync(path, normalized, candidates, cancellationToken).ConfigureAwait(false);
                 result.Add(new DictionaryEntry(resolved.Term, resolved.Definition, dictionary.Name, resolved.Html, resolved.Css));
             }
             if (result.Count >= 8) break;
         }
         return result;
+    }
+
+    private async Task<(string Term, string Definition, string? Html, string? Css)> ResolveCandidatesAsync(
+        string path,
+        string query,
+        IReadOnlyList<(string Term, string Definition)> candidates,
+        CancellationToken cancellationToken)
+    {
+        var primary = await ResolveEntryAsync(path, candidates[0], cancellationToken).ConfigureAwait(false);
+        if (candidates.Count == 1
+            || string.Equals(candidates[0].Term, query, StringComparison.Ordinal)
+            || !IsRedirectDefinition(primary.Definition))
+        {
+            return primary;
+        }
+
+        for (var i = 1; i < candidates.Count; i++)
+        {
+            var resolved = await ResolveEntryAsync(path, candidates[i], cancellationToken).ConfigureAwait(false);
+            if (!IsRedirectDefinition(resolved.Definition))
+            {
+                return resolved;
+            }
+        }
+
+        return primary;
     }
 
     private async Task<(string Term, string Definition, string? Html, string? Css)> ResolveEntryAsync(
@@ -241,15 +267,15 @@ public sealed partial class DictionaryService
             if (target.Length == 0)
                 break;
 
-            visited ??= new HashSet<string>(StringComparer.CurrentCultureIgnoreCase) { current.Term };
+            visited ??= new HashSet<string>(StringComparer.Ordinal) { current.Term };
             if (!visited.Add(target))
                 break;
 
-            var nextMatch = await LookupIndexedAsync(path, target, cancellationToken).ConfigureAwait(false);
-            if (nextMatch is null)
+            var nextMatches = await LookupCandidatesIndexedAsync(path, target, cancellationToken).ConfigureAwait(false);
+            if (nextMatches.Count == 0)
                 break;
 
-            current = nextMatch.Value;
+            current = nextMatches[0];
             rich = await ReadRichEntryAsync(path, current.Term, cancellationToken).ConfigureAwait(false);
         }
         return (current.Term, current.Definition, rich.Html, rich.Css);
@@ -257,7 +283,7 @@ public sealed partial class DictionaryService
 
     internal static async Task<Dictionary<string, string>> ParseAsync(string path, CancellationToken cancellationToken = default, IProgress<DictionaryImportProgress>? progress = null)
     {
-        var result = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
         using var reader = new StreamReader(path, Encoding.UTF8, true);
         var lines = 0;
         while (await reader.ReadLineAsync(cancellationToken) is { } line)
@@ -290,7 +316,7 @@ public sealed partial class DictionaryService
                 var document = new MdxDocument(stream);
                 var keys = document.KeyDatas;
                 var recordBlocks = document.Blocks[MdxParser.Models.BlockType.RecordData].KeyBlocks;
-                var result = new Dictionary<string, string>(keys.Count, StringComparer.CurrentCultureIgnoreCase);
+                var result = new Dictionary<string, string>(keys.Count, StringComparer.Ordinal);
                 if (richEntries is not null) richEntries.EnsureCapacity(keys.Count);
                 var encoding = document.Encoding;
 
@@ -389,7 +415,7 @@ public sealed partial class DictionaryService
             : null;
         if (nativeHtml is not null)
         {
-            var nativeEntries = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+            var nativeEntries = new Dictionary<string, string>(StringComparer.Ordinal);
             progress?.Report(new("解析 Kindle 词条"));
             ExtractKindleEntries(nativeHtml, nativeEntries);
             if (nativeEntries.Count > 0)
@@ -426,7 +452,7 @@ public sealed partial class DictionaryService
         CancellationToken cancellationToken = default,
         IProgress<DictionaryImportProgress>? progress = null)
     {
-        var result = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
         using var archive = ZipFile.OpenRead(path);
         var htmlEntries = archive.Entries
             .Where(entry => Path.GetExtension(entry.FullName).ToLowerInvariant() is ".html" or ".htm" or ".xhtml")

@@ -134,7 +134,9 @@ struct NativeReaderEntryPresentation: ViewModifier {
         }
         let window = store.navigationWindow
         let handoff: NativePageSlideTransition?
-        if store.launchBrandActive {
+        if let earlyWidgetHandoff = store.takeWidgetBookSlideTransition() {
+            handoff = earlyWidgetHandoff
+        } else if store.launchBrandActive {
             let snapshot = store.captureLaunchBrandSnapshot() ?? store.readerEntrySnapshot
             let transitionPaper = animation.isPageAnimation ? (store.launchBrandPageColor ?? UIColor(paper)) : UIColor(paper)
             handoff = NativePageSlideTransition(window: window, snapshot: snapshot, paper: transitionPaper)

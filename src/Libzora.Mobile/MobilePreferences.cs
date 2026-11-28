@@ -83,6 +83,8 @@ public sealed record MobilePreferences
     public bool StackBookSeries { get; init; } = true;
     /// <summary>Offer encoding/chapter-rule previews before importing TXT files.</summary>
     public bool PreviewTxtImport { get; init; }
+    /// <summary>Prepare local reader caches after import while no reader is active.</summary>
+    public bool PrecacheOnImport { get; init; } = true;
     /// <summary>Explicit status choices; metadata remains authoritative when another device changes it.</summary>
     public Dictionary<string, int>? ManualBookReadingStatuses { get; init; }
     public bool CollectionsView { get; init; }

@@ -16,10 +16,34 @@ internal sealed partial class CellFactory
     // A compose has fixed fonts and spacing. Reuse immutable glyph arrays for
     // repeated characters/words, while assigning source offsets per occurrence.
     private readonly Dictionary<(string Text, float Size, float Spacing, bool Latin, bool PublisherTracking, string PreferredFont, bool PreserveWs), LayoutCell> _cellCache = new();
+    private (float Ascent, float Descent)? _bodySelectionMetrics;
 
     public CellFactory(ComposerContext context)
     {
         _context = context;
+    }
+
+    public (float Ascent, float Descent) GetBodySelectionMetrics()
+    {
+        if (_bodySelectionMetrics is { } cached)
+        {
+            return cached;
+        }
+
+        var fontSize = _context.Options.BaseFontSize;
+        var (mainAscent, mainDescent) = GetMetrics(_context.MainFont, fontSize);
+        if (_context.Fonts.LatinFontPath is { } latinFont
+            && !string.Equals(latinFont, _context.MainFont, StringComparison.OrdinalIgnoreCase))
+        {
+            var latinSize = fontSize * _context.Fonts.GetLatinOpticalScale(latinFont);
+            var (latinAscent, latinDescent) = GetMetrics(latinFont, latinSize);
+            mainAscent = Math.Max(mainAscent, latinAscent);
+            mainDescent = Math.Max(mainDescent, latinDescent);
+        }
+
+        cached = (mainAscent, mainDescent);
+        _bodySelectionMetrics = cached;
+        return cached;
     }
 
     public float BodyLineHeight => _context.Options.BodyLineHeight;

@@ -260,7 +260,7 @@ struct NativeShell: View {
             store.requestedTab = nil
             let handoff: NativePageSlideTransition?
             if store.launchBrandActive {
-                handoff = store.createLaunchBrandSlideTransition()
+                handoff = store.takeWidgetTabTransition() ?? store.createLaunchBrandSlideTransition()
                 store.dismissLaunchBrandCover()
             } else {
                 handoff = store.takeWidgetTabTransition()

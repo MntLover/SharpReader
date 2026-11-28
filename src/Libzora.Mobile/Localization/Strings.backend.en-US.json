@@ -6,6 +6,7 @@
   "删除后无法恢复，确定删除这条阅读资料吗？": "This cannot be undone. Delete this reading material?",
   "删除后无法恢复，确定删除这篇读后思考吗？": "This cannot be undone. Delete this reflection?",
   "已取消导入。": "Import canceled.",
+  "导入后预缓存": "Precache after import",
   "已退出登录。": "Signed out.",
   "已在本机退出；服务器暂时不可用，远端会话将在到期后失效。": "Signed out on this device. The server is temporarily unavailable; the remote session will expire automatically.",
   "若该账号已绑定邮箱，验证码已发送（15 分钟内有效）。": "If this account has a linked email address, a verification code has been sent. It is valid for 15 minutes.",

@@ -512,6 +512,12 @@ struct NativeLibrarySettings: View {
                     .foregroundStyle(store.preferences.colorfulMode ? NativeTheme.secondaryOnColorful : NativeTheme.secondary)
             }
             Section {
+                settingToggle(L("导入后预缓存"), identifier: "library.settings.precacheOnImport", isOn: Binding(
+                    get: { store.preferences.precacheOnImport ?? true },
+                    set: { enabled in
+                        var value = store.preferences; value.precacheOnImport = enabled
+                        store.setPreferences(value)
+                    }))
                 settingToggle(L("导入 TXT 时预览并调整规则"), identifier: "library.settings.txtPreview", isOn: Binding(
                     get: { store.preferences.previewTxtImport ?? false },
                     set: { enabled in

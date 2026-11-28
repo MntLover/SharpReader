@@ -2345,7 +2345,7 @@
                                 <DataTemplate x:DataType="local:Stage3ReadingMaterialGroupViewModel">
                                     <Border Classes="flatRow" Margin="0,0,0,4">
                                         <StackPanel>
-                                            <Grid ColumnDefinitions="Auto,44,*" ColumnSpacing="0" Margin="0,10,12,10">
+                                            <Grid ColumnDefinitions="Auto,44,*" ColumnSpacing="0" Margin="0,10,0,10">
                                                 <CheckBox Grid.Column="0"
                                                           IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                           IsVisible="{Binding IsExportMode}"
@@ -2375,7 +2375,7 @@
                                                     <DataTemplate x:DataType="local:Stage3ReadingMaterialViewModel">
                                                         <Border Classes="readingMaterialCard"
                                                                 Classes.selected="{Binding IsSelected}"
-                                                                Margin="0,0,12,8"
+                                                                Margin="0,0,0,8"
                                                                 Padding="14,12"
                                                                 PointerPressed="ReadingMaterialEntry_PointerPressed"
                                                                 DoubleTapped="ReadingMaterialEntry_DoubleTapped"
@@ -2405,24 +2405,23 @@
                                                                                 CornerRadius="0"
                                                                                 Margin="0,2"
                                                                                 Background="{Binding ., Converter={x:Static local:ReaderAnnotationAccentBrushConverter.Instance}}" />
-                                                                        <TextBlock Grid.Column="1"
-                                                                                   Text="{Binding QuoteLabel}"
-                                                                                   FontSize="13.5" LineHeight="22"
-                                                                                   MaxLines="8"
-                                                                                   TextTrimming="CharacterEllipsis"
-                                                                                   TextWrapping="Wrap" />
+                                                                        <local:JustifiedTextBlock Grid.Column="1"
+                                                                                                  Text="{Binding QuoteLabel}"
+                                                                                                  FontSize="13.5" LineHeight="22"
+                                                                                                  MaxLines="8"
+                                                                                                  TextTrimming="CharacterEllipsis"
+                                                                                                  TextWrapping="Wrap" />
                                                                     </Grid>
-                                                                    <TextBlock Text="{Binding ReflectionPreviewText}"
-                                                                               FontSize="12.5"
-                                                                               MaxLines="2"
-                                                                               TextTrimming="CharacterEllipsis"
-                                                                               TextWrapping="Wrap"
-                                                                               HorizontalAlignment="Left"
-                                                                               IsVisible="{Binding IsBookReflection}" />
-                                                                    <TextBlock Text="{Binding NoteLabel}"
-                                                                               FontSize="13" LineHeight="21"
-                                                                               IsVisible="{Binding HasNote}"
-                                                                               TextWrapping="Wrap" />
+                                                                    <local:JustifiedTextBlock Text="{Binding ReflectionPreviewText}"
+                                                                                              FontSize="12.5"
+                                                                                              MaxLines="2"
+                                                                                              TextTrimming="CharacterEllipsis"
+                                                                                              TextWrapping="Wrap"
+                                                                                              IsVisible="{Binding IsBookReflection}" />
+                                                                    <local:JustifiedTextBlock Text="{Binding NoteLabel}"
+                                                                                              FontSize="13" LineHeight="21"
+                                                                                              IsVisible="{Binding HasNote}"
+                                                                                              TextWrapping="Wrap" />
                                                                     <TextBlock Text="{Binding DateLabel}"
                                                                                FontSize="11"
                                                                                Foreground="{DynamicResource MutedInkBrush}" />
@@ -7027,21 +7026,23 @@
                             </TabItem>
                             <TabItem FontSize="13" MinHeight="24" Padding="9,0,9,2" Header="{DynamicResource Ui.Auto.138FACD84448FED4}">
                                 <ScrollViewer Height="310" VerticalScrollBarVisibility="Auto">
-                                <Border Padding="10,10,14,10" Background="Transparent">
-                                    <StackPanel Spacing="8">
+                                <Border Padding="10" Background="Transparent">
+                                    <StackPanel HorizontalAlignment="Stretch" Spacing="8">
                                         <TextBlock x:Name="ReaderDictionaryWikipediaStatusText"
+                                                   HorizontalAlignment="Stretch"
                                                    FontSize="11"
                                                    Foreground="{DynamicResource ReaderMutedBrush}"
                                                    TextWrapping="Wrap" />
                                         <StackPanel x:Name="ReaderDictionaryWikipediaResultPanel"
+                                                    HorizontalAlignment="Stretch"
                                                     IsVisible="False"
                                                     Spacing="8">
-                                            <TextBlock x:Name="ReaderDictionaryWikipediaExtractText"
-                                                       FontFamily="sans-serif"
-                                                       FontSize="15"
-                                                       LineHeight="23.25"
-                                                       Foreground="{DynamicResource ReaderInkBrush}"
-                                                       TextWrapping="Wrap" />
+                                            <local:JustifiedTextBlock x:Name="ReaderDictionaryWikipediaExtractText"
+                                                                      FontFamily="sans-serif"
+                                                                      FontSize="15"
+                                                                      LineHeight="23.25"
+                                                                      Foreground="{DynamicResource ReaderInkBrush}"
+                                                                      TextWrapping="Wrap" />
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                 <TextBlock x:Name="ReaderDictionaryAttributionText"
                                                            VerticalAlignment="Center"
