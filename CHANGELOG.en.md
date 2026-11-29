@@ -6,6 +6,28 @@ the Chinese changelog when the language is English.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.1.7 (2026-11-29)
+
+### Added
+
+- Simplified Chinese, Traditional Chinese, English, Japanese, German, French, Korean, Spanish, Italian, and Brazilian Portuguese are now available across desktop, iOS, and the website.
+- The desktop app ships complete language catalogs and can switch language from Settings and the first-run onboarding; the privacy policy and terms of service follow the active language.
+- Website copy now lives in one file per language, with a ten-language selector; the homepage, privacy policy, and terms of service all have translated versions.
+- iOS fills in previously missing Markdown code-block, TTS voice-tier, and S3 path-style copy, with additional Traditional Chinese and European translations.
+
+### Improved
+
+- Added localization checkers for iOS, desktop, and the website, wired into CI to catch missing keys, formatting placeholders, and untranslated Chinese.
+- Polished the reader, dictionary lookup, selection, long-press menus, mobile scrolling and transitions, the AI assistant, TTS, Kindle sync, and reading materials.
+- Desktop improvements for series-stack covers, Metal rendering by default on macOS, and the single-file installer DMG.
+- The website keeps download and changelog content in both languages and loads language-specific screenshots.
+
+### Fixed
+
+- Fixed a Windows named-pipe read timeout when a second launch hands files to the already-running instance.
+- Fixed the `net8.0` build failure caused by the manga detector referencing the `net10.0`-only `Libzora.Layout`.
+- Raised the WebDAV large-file integration-test timeout to avoid false failures on loaded CI runners.
+
 ## 1.1.6 (2026-11-16)
 
 The 1.1.4 and 1.1.5 stable release builds did not complete. This release includes their product updates and release fixes.
