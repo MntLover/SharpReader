@@ -1,58 +1,58 @@
 {
-  "tag_name": "v1.1.6",
-  "name": "Libzora v1.1.6",
-  "published_at": "2026-11-16T08:55:46Z",
-  "html_url": "https://github.com/kingstacker/Libzora/releases/tag/v1.1.6",
+  "tag_name": "v1.1.7",
+  "name": "Libzora v1.1.7",
+  "published_at": "2026-11-29T13:37:50Z",
+  "html_url": "https://github.com/kingstacker/Libzora/releases/tag/v1.1.7",
   "assets": [
     {
-      "name": "Libzora-1.1.6-linux-arm64.tar.gz",
-      "size": 119413177,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/Libzora-1.1.6-linux-arm64.tar.gz"
+      "name": "Libzora-1.1.7-linux-arm64.tar.gz",
+      "size": 120562334,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/Libzora-1.1.7-linux-arm64.tar.gz"
     },
     {
-      "name": "Libzora-1.1.6-linux-x64.tar.gz",
-      "size": 122907244,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/Libzora-1.1.6-linux-x64.tar.gz"
+      "name": "Libzora-1.1.7-linux-x64.tar.gz",
+      "size": 124071756,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/Libzora-1.1.7-linux-x64.tar.gz"
     },
     {
-      "name": "Libzora-1.1.6-osx-arm64.dmg",
-      "size": 247097017,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/Libzora-1.1.6-osx-arm64.dmg"
+      "name": "Libzora-1.1.7-osx-arm64.dmg",
+      "size": 249565237,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/Libzora-1.1.7-osx-arm64.dmg"
     },
     {
-      "name": "Libzora-1.1.6-osx-x64.dmg",
-      "size": 252617192,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/Libzora-1.1.6-osx-x64.dmg"
+      "name": "Libzora-1.1.7-osx-x64.dmg",
+      "size": 255130041,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/Libzora-1.1.7-osx-x64.dmg"
     },
     {
-      "name": "Libzora-1.1.6-win-x64-portable.zip",
-      "size": 352500159,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/Libzora-1.1.6-win-x64-portable.zip"
+      "name": "Libzora-1.1.7-win-x64-portable.zip",
+      "size": 355454960,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/Libzora-1.1.7-win-x64-portable.zip"
     },
     {
-      "name": "Libzora-1.1.6-win-x64-setup.exe",
-      "size": 252839607,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/Libzora-1.1.6-win-x64-setup.exe"
+      "name": "Libzora-1.1.7-win-x64-setup.exe",
+      "size": 254941678,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/Libzora-1.1.7-win-x64-setup.exe"
     },
     {
-      "name": "libzora_1.1.6_amd64.deb",
-      "size": 104116524,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/libzora_1.1.6_amd64.deb"
+      "name": "libzora_1.1.7_amd64.deb",
+      "size": 105002348,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/libzora_1.1.7_amd64.deb"
     },
     {
-      "name": "libzora_1.1.6_arm64.deb",
-      "size": 100661120,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/libzora_1.1.6_arm64.deb"
+      "name": "libzora_1.1.7_arm64.deb",
+      "size": 101552818,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/libzora_1.1.7_arm64.deb"
     },
     {
       "name": "SHA256SUMS.txt",
       "size": 761,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/SHA256SUMS.txt"
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/SHA256SUMS.txt"
     },
     {
       "name": "update-manifest.json",
-      "size": 6018,
-      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.6/update-manifest.json"
+      "size": 2706,
+      "browser_download_url": "https://github.com/kingstacker/Libzora/releases/download/v1.1.7/update-manifest.json"
     }
   ]
 }
