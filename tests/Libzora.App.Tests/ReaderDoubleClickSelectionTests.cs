@@ -145,7 +145,7 @@ public sealed class ReaderDoubleClickSelectionTests(SettingsUiSession session)
         });
 
     [Fact]
-    public Task DragOnTheSecondClickKeepsCharacterRangeSelection() => WithReader(
+    public Task DragOnTheSecondClickSelectsWholeWords() => WithReader(
         new ReaderLayoutSettings(), async (scope, host, messages) =>
         {
             var start = host.BodyText!.IndexOf("English", StringComparison.Ordinal);
@@ -160,10 +160,67 @@ public sealed class ReaderDoubleClickSelectionTests(SettingsUiSession session)
             scope.Window.MouseUp(to, MouseButton.Left);
             await WaitForDoubleClickWindow(host);
 
-            Assert.Equal("ngli", scope.Field<string?>("_readerPendingSelection"));
+            Assert.Equal("English", scope.Field<string?>("_readerPendingSelection"));
+            Assert.Equal(start, scope.Field<int>("_readerPendingSelectionStartOffset"));
+            Assert.Equal(start + "English".Length, scope.Field<int>("_readerPendingSelectionEndOffset"));
             Assert.True(scope.Get<Popup>("ReaderSelectionHostPopup").IsOpen);
             Assert.DoesNotContain(messages, message => MessageType(message) == "pageClick");
         });
+
+    [Theory]
+    [InlineData(0, false, "<p>English, readers don't skip well-known!</p>", "English", "readers", "English, readers")]
+    [InlineData(0, true, "<p>English, readers don't skip well-known!</p>", "English", "readers", "English, readers")]
+    [InlineData(1, false, "<p>English, readers don't skip well-known!</p>", "don't", "well-known", "don't skip well-known")]
+    [InlineData(1, true, "<p>English, readers don't skip well-known!</p>", "don't", "well-known", "don't skip well-known")]
+    [InlineData(0, false, "<p>first</p><p>second</p><p>third</p>", "second", "second", "second")]
+    [InlineData(0, true, "<p>first<br/>second<br/>third</p>", "second", "second", "second")]
+    [InlineData(0, false, "<p>Eng<em>li</em>sh, reader.</p>", "English", "English", "English")]
+    [InlineData(0, false, "<p>中文阅读</p>", "中文", "阅读", "文阅")]
+    [InlineData(0, true, "<p>中文阅读</p>", "中文", "阅读", "文阅")]
+    [InlineData(0, false, "<p>curious</p><p>readers</p>", "curious", "readers", "curiousreaders")]
+    [InlineData(0, true, "<p>curious</p><p>readers</p>", "curious", "readers", "curiousreaders")]
+    public Task MouseDragSnapsWordEndpointsWithoutJoiningStructuralBreaks(
+        int flowMode, bool reverse, string body, string firstWord, string lastWord, string expected) => WithReader(
+        new ReaderLayoutSettings(FlowMode: flowMode), async (scope, host, messages) =>
+        {
+            var text = host.BodyText!;
+            var start = text.IndexOf(firstWord, StringComparison.Ordinal) + 1;
+            var end = text.IndexOf(lastWord, StringComparison.Ordinal) + lastWord.Length - 1;
+            var from = CaretPoint(scope, host, start, trailing: false);
+            var to = CaretPoint(scope, host, end - 1, trailing: true);
+            scope.Window.MouseDown(reverse ? to : from, MouseButton.Left);
+            scope.Window.MouseMove(reverse ? from : to, RawInputModifiers.LeftMouseButton);
+            scope.Window.MouseUp(reverse ? from : to, MouseButton.Left);
+            await ReaderTests.Render();
+
+            Assert.Equal(expected, scope.Field<string?>("_readerPendingSelection"));
+            var selection = messages.Last(message => MessageType(message) == "selection");
+            var selectedStart = selection.GetProperty("startOffset").GetInt32();
+            var selectedEnd = selection.GetProperty("endOffset").GetInt32();
+            Assert.Equal(expected, text[selectedStart..selectedEnd]);
+            Assert.Equal(selectedStart, scope.Field<int>("_readerPendingSelectionStartOffset"));
+            Assert.Equal(selectedEnd, scope.Field<int>("_readerPendingSelectionEndOffset"));
+            Assert.DoesNotContain(messages, message => MessageType(message) == "pageClick");
+
+            var output = Environment.GetEnvironmentVariable("LIBZORA_SELECTION_ARTIFACTS");
+            if (!string.IsNullOrWhiteSpace(output) && firstWord == "English" && lastWord == "readers")
+            {
+                Directory.CreateDirectory(output);
+                using var frame = scope.Window.CaptureRenderedFrame();
+                frame!.Save(Path.Combine(output, $"desktop-whole-word-{flowMode}-{reverse}.png"),
+                    Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            }
+        }, body);
+
+    private static Point CaretPoint(ReaderTestWindow scope, NativeReaderHost host, int offset, bool trailing)
+    {
+        var layout = Layout(host);
+        var page = layout.GetPageIndexOfOffset(offset);
+        var rect = layout.GetCharRect(page, offset)!.Value;
+        var origin = (Point)typeof(NativeReaderHost)
+            .GetMethod("PageOrigin", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(host, [page])!;
+        return host.TranslatePoint(origin + new Vector(trailing ? rect.Right - 0.1 : rect.Left + 0.1, rect.MidY), scope.Window)!.Value;
+    }
 
     [Fact]
     public Task StoppingTheReaderCancelsADeferredTextClick() => WithReader(

@@ -99,6 +99,7 @@ struct NativeReaderSpeechControls: View {
             Text(status)
                 .font(NativeTheme.font(12, relativeTo: .caption))
                 .lineLimit(1)
+                .minimumScaleFactor(0.82)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("reader.speech.status")
             Button {
@@ -107,8 +108,8 @@ struct NativeReaderSpeechControls: View {
             } label: {
                 Text("\(speed, specifier: "%.1f")×")
                     .font(NativeTheme.font(12, relativeTo: .caption).monospacedDigit())
-                    .padding(.horizontal, 6)
-                    .frame(minWidth: 40, minHeight: 44)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 38, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(L("切换朗读倍速"))

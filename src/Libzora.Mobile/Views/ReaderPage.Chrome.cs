@@ -50,11 +50,13 @@ public partial class ReaderPage
         ClearFootnoteNavigation();
         ClearActiveSyncedMarker();
         _tts?.NotifyManualNavigation();
+        PauseSpeechForManualNavigation();
         try
         {
             if (_isPdf)
             {
                 await GoToPdfPageAsync((int)Math.Round(percent / 100 * _pdfPageCount));
+                ScheduleSpeechRestartAfterNavigation();
                 return;
             }
 
@@ -96,6 +98,7 @@ public partial class ReaderPage
             host.SeekToRatio(chapterRatio);
             UpdateEpubLabels();
             _ = SaveProgressSoonAsync(force: true);
+            ScheduleSpeechRestartAfterNavigation();
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
@@ -103,6 +106,10 @@ public partial class ReaderPage
         catch (Exception exception)
         {
             _shell.ShowToast(UiText.Localize(exception.Message));
+        }
+        finally
+        {
+            ResumePendingSpeechRestartIfIdle();
         }
     }
 

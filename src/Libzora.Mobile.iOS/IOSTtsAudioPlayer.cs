@@ -80,7 +80,7 @@ internal sealed class IOSTtsAudioPlayer : ITtsAudioPlayer, ITtsPlaybackClock, IT
         Stop();
         using var utterance = new AVSpeechUtterance(text)
         {
-            Voice = IOSTtsEngine.SelectVoice(options.Voice),
+            Voice = IOSTtsEngine.SelectVoice(options.Voice, text),
             Rate = IOSTtsEngine.MapRate(options.RatePercent),
             PitchMultiplier = Math.Clamp(1f + options.PitchHz / 100f, 0.5f, 2f),
             Volume = Math.Clamp((options.VolumePercent + 100) / 100f, 0f, 1f),

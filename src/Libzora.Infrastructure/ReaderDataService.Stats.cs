@@ -87,21 +87,42 @@ public sealed partial class ReaderDataService
         dayCount = Math.Clamp(dayCount, 1, 366);
         var lastDay = throughDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
         await using var connection = await OpenConnectionAsync(cancellationToken);
-        using var librarySchema = connection.CreateCommand();
-        librarySchema.CommandText = "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Books');";
-        var hasLibrary = Convert.ToInt32(await librarySchema.ExecuteScalarAsync(cancellationToken)) != 0;
+        var hasLibrary = await TableExistsAsync(connection, "Books", cancellationToken);
+        var hasRetainedBooks = await TableExistsAsync(connection, "ReadingMaterialBooks", cancellationToken);
+        var hasTrash = await TableExistsAsync(connection, "LibraryTrash", cancellationToken);
+        var titleParts = new List<string>(3);
+        if (hasLibrary) titleParts.Add("NULLIF(b.Title, '')");
+        if (hasRetainedBooks) titleParts.Add("NULLIF(rmb.Title, '')");
+        titleParts.Add("h.Title");
+        titleParts.Add("''");
+        var titleExpr = $"COALESCE({string.Join(", ", titleParts)})";
+        var coverParts = new List<string>(3);
+        if (hasLibrary) coverParts.Add("NULLIF(b.CoverPath, '')");
+        if (hasRetainedBooks) coverParts.Add("NULLIF(rmb.CoverPath, '')");
+        if (hasTrash)
+        {
+            coverParts.Add("""
+                (SELECT t.TrashCoverPath FROM LibraryTrash t
+                 WHERE t.BookId = s.BookId AND t.Kind = 0
+                   AND t.TrashCoverPath IS NOT NULL AND trim(t.TrashCoverPath) <> ''
+                 ORDER BY t.DeletedAt DESC LIMIT 1)
+                """);
+        }
+        var coverExpr = coverParts.Count switch
+        {
+            0 => "NULL",
+            1 => coverParts[0],
+            _ => $"COALESCE({string.Join(", ", coverParts)})"
+        };
+        var inLibraryExpr = hasLibrary ? "b.Id IS NOT NULL" : "0";
         using var history = connection.CreateCommand();
-        history.CommandText = hasLibrary ? """
+        history.CommandText = $"""
             SELECT s.BookId, s.BookFileId, s.ProgressPercent, s.CumulativeSeconds, s.ListeningSeconds, s.UpdatedAt,
-                   COALESCE(b.Title, h.Title, ''), b.Id IS NOT NULL, s.HasFinished
+                   {titleExpr}, {inLibraryExpr}, s.HasFinished, {coverExpr}
             FROM ReaderReadingStats s
             LEFT JOIN ReaderReadingHistory h ON h.BookFileId = s.BookFileId
-            LEFT JOIN Books b ON b.Id = s.BookId;
-            """ : """
-            SELECT s.BookId, s.BookFileId, s.ProgressPercent, s.CumulativeSeconds, s.ListeningSeconds, s.UpdatedAt,
-                   COALESCE(h.Title, ''), 0, s.HasFinished
-            FROM ReaderReadingStats s
-            LEFT JOIN ReaderReadingHistory h ON h.BookFileId = s.BookFileId;
+            {(hasLibrary ? "LEFT JOIN Books b ON b.Id = s.BookId" : string.Empty)}
+            {(hasRetainedBooks ? "LEFT JOIN ReadingMaterialBooks rmb ON rmb.Id = s.BookId" : string.Empty)};
             """;
         var fileHistory = new List<ReadingDashboardBook>();
         await using (var reader = await history.ExecuteReaderAsync(cancellationToken))
@@ -114,7 +135,8 @@ public sealed partial class ReaderDataService
                     ListeningSeconds = reader.GetInt64(4),
                     Title = reader.GetString(6),
                     IsInLibrary = reader.GetInt32(7) != 0,
-                    HasFinished = reader.GetInt32(8) != 0 || reader.GetDouble(2) >= 99.5
+                    HasFinished = reader.GetInt32(8) != 0 || reader.GetDouble(2) >= 99.5,
+                    CoverPath = reader.IsDBNull(9) ? null : reader.GetString(9)
                 });
         }
         // A book can have several formats. Sum their time, but use the most
@@ -125,7 +147,8 @@ public sealed partial class ReaderDataService
                 CumulativeSeconds = group.Sum(item => item.CumulativeSeconds),
                 ListeningSeconds = group.Sum(item => item.ListeningSeconds),
                 HasFinished = group.Any(item => item.HasFinished),
-                Title = group.Select(item => item.Title).FirstOrDefault(title => !string.IsNullOrWhiteSpace(title)) ?? string.Empty
+                Title = group.Select(item => item.Title).FirstOrDefault(title => !string.IsNullOrWhiteSpace(title)) ?? string.Empty,
+                CoverPath = group.Select(item => item.CoverPath).FirstOrDefault(path => !string.IsNullOrWhiteSpace(path))
             })
             .OrderByDescending(item => item.UpdatedAt).ThenBy(item => item.BookId).ToArray();
         var started = books.Length;
@@ -237,6 +260,17 @@ public sealed partial class ReaderDataService
             MostReadBooks = books.OrderByDescending(item => item.CumulativeSeconds)
                 .ThenByDescending(item => item.UpdatedAt).Take(8).ToArray()
         };
+    }
+
+    private static async Task<bool> TableExistsAsync(
+        SqliteConnection connection,
+        string tableName,
+        CancellationToken cancellationToken)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name);";
+        command.Parameters.AddWithValue("$name", tableName);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken)) != 0;
     }
 
     public Task AddReadingTimeAsync(

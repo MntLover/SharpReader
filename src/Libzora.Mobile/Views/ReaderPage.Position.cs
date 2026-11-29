@@ -168,6 +168,7 @@ public partial class ReaderPage
         ClearFootnoteNavigation();
         ClearActiveSyncedMarker();
         _tts?.NotifyManualNavigation();
+        PauseSpeechForManualNavigation();
         _shell.HideSheet();
         SetChromeVisible(false);
         try
@@ -175,6 +176,7 @@ public partial class ReaderPage
             if (_isPdf)
             {
                 await GoToPdfPageAsync(item.ChapterIndex + 1);
+                ScheduleSpeechRestartAfterNavigation();
             }
             else if (_readerHost is NativeReaderHost epub && _epubDocument is not null)
             {
@@ -188,6 +190,7 @@ public partial class ReaderPage
                 {
                     UpdateEpubLabels();
                     _ = SaveProgressSoonAsync(force: true);
+                    ScheduleSpeechRestartAfterNavigation();
                 }
             }
         }
@@ -197,6 +200,10 @@ public partial class ReaderPage
         catch (Exception exception)
         {
             _shell.ShowToast(UiText.Localize(exception.Message));
+        }
+        finally
+        {
+            ResumePendingSpeechRestartIfIdle();
         }
     }
 

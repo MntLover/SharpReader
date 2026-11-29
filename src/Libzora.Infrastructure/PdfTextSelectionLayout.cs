@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Libzora.Core;
 
 namespace Libzora.Infrastructure;
 
@@ -225,10 +226,15 @@ public sealed class PdfTextSelectionLayout
         => BuildRanges(Glyphs.Skip(Math.Max(0, start)).Take(Math.Max(0, end - start)));
 
     /// <summary>Select an aligned local block without sweeping through adjacent diagram labels.</summary>
-    public IReadOnlyList<PdfTextRange> GetDragRanges(int anchor, int extent)
+    public IReadOnlyList<PdfTextRange> GetDragRanges(int anchor, int extent, bool snapToWords = false)
     {
         var start = Math.Min(anchor, extent);
         var end = Math.Max(anchor, extent);
+        if (snapToWords && start >= 0 && end <= Glyphs.Count && start < end)
+        {
+            start = GetWordBoundaryIndex(start, trailing: false);
+            end = GetWordBoundaryIndex(end - 1, trailing: true);
+        }
         if (start >= 0 && end <= Glyphs.Count && start < end
             && (_cellAtOffset.ContainsKey(Glyphs[start].Offset) || _cellAtOffset.ContainsKey(Glyphs[end - 1].Offset)))
         {
@@ -271,6 +277,33 @@ public sealed class PdfTextSelectionLayout
         var included = rows.Where(run => run.Left >= leftEdge && run.Right <= rightEdge)
             .SelectMany(run => run.Glyphs).Select(glyph => glyph.Offset).ToHashSet();
         return BuildRanges(Glyphs.Skip(start).Take(end - start).Where(glyph => included.Contains(glyph.Offset)));
+    }
+
+    private int GetWordBoundaryIndex(int index, bool trailing)
+    {
+        var glyph = Glyphs[index];
+        var offset = trailing ? glyph.Offset + Math.Max(0, glyph.Length - 1) : glyph.Offset;
+        var word = ReaderWordSelection.GetRange(_page.Text, offset);
+        bool BelongsToWord(PdfTextGlyph candidate)
+        {
+            if (candidate.Offset < word.Start || candidate.Offset + candidate.Length > word.End) return false;
+            // PDFium offsets can concatenate unrelated labels without spaces.
+            // Never grow an endpoint into another diagram run or table cell.
+            _cellAtOffset.TryGetValue(glyph.Offset, out var cell);
+            _cellAtOffset.TryGetValue(candidate.Offset, out var candidateCell);
+            if (!ReferenceEquals(cell, candidateCell)) return false;
+            _dragRunAtOffset.TryGetValue(glyph.Offset, out var run);
+            _dragRunAtOffset.TryGetValue(candidate.Offset, out var candidateRun);
+            return ReferenceEquals(run, candidateRun);
+        }
+
+        if (trailing)
+        {
+            while (index + 1 < Glyphs.Count && BelongsToWord(Glyphs[index + 1])) index++;
+            return index + 1;
+        }
+        while (index > 0 && BelongsToWord(Glyphs[index - 1])) index--;
+        return index;
     }
 
     private IReadOnlyList<PdfTextRange> BuildRanges(IEnumerable<PdfTextGlyph> glyphs)

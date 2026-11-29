@@ -465,6 +465,13 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _selectionActiveOffset = Math.Clamp(offset, 0, maximum);
         _selectionStart = Math.Min(_selectionAnchor, _selectionActiveOffset);
         _selectionEnd = Math.Max(_selectionAnchor, _selectionActiveOffset);
+        if (_snapMouseSelectionToWords && _content is not null && _selectionEnd > _selectionStart)
+        {
+            // Expand only the painted/emitted range. Keep the raw caret anchor
+            // and extent for reversals and cross-page selection continuation.
+            _selectionStart = Math.Min(_selectionStart, GetWordSelectionRange(_selectionStart).Start);
+            _selectionEnd = Math.Max(_selectionEnd, GetWordSelectionRange(_selectionEnd - 1).End);
+        }
     }
 
     private (float Left, float Top, float Bottom)? GetSelectionPlacement(int start, int end)

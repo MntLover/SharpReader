@@ -29,12 +29,19 @@ public static class LegalDocuments
             LegalDocumentKind.PrivacyPolicy => "privacy",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
-        var language = (isEnglish ?? !UiText.IsChinese) ? "en" : "zh";
+        var language = isEnglish switch
+        {
+            true => UiText.English,
+            false => UiText.SimplifiedChinese,
+            null => UiText.CurrentLanguage,
+        };
         using var stream = typeof(LegalDocuments).Assembly.GetManifestResourceStream($"Libzora.Legal.{page}.html")
             ?? throw new InvalidOperationException($"Missing bundled legal page: {page}.");
         var html = new HtmlDocument();
         html.Load(stream);
         var article = html.DocumentNode.SelectSingleNode($"//article[@data-legal='{language}']")
+            ?? html.DocumentNode.SelectSingleNode($"//article[@data-legal='{UiText.English}']")
+            ?? html.DocumentNode.SelectSingleNode($"//article[@data-legal='{UiText.SimplifiedChinese}']")
             ?? throw new InvalidOperationException($"Missing legal article: {page}/{language}.");
         var blocks = new List<LegalDocumentBlock>();
         foreach (var node in article.SelectNodes("./h2 | ./p[not(@class='legal-meta')] | ./ul/li"))

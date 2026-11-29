@@ -100,30 +100,37 @@ struct NativeMaterials: View {
                         let book = books[id]
                         let bookTitle = book?.title ?? records.first?.bookTitle ?? L("未知书名")
                         let coverKey = "materials:\(id)"
-                        Button {
-                            if let book {
+                        if let book {
+                            Button {
                                 store.perform {
                                     try await store.openReader(book, sourceKey: coverKey, source: .materials)
                                 }
-                            } else {
-                                store.showToast(L("这本书已不在书库中"))
-                            }
-                        } label: {
-                            HStack(spacing: 14) {
-                                if let book {
+                            } label: {
+                                HStack(spacing: 14) {
                                     BookCover(book: book, width: 48, height: 68)
                                         .trackBookOpenFrame(key: coverKey)
                                         .opacity(store.isBookCoverHidden(forKey: coverKey) ? 0 : 1)
-                                } else {
-                                    Image(systemName: "book").font(.system(size: 28, weight: .ultraLight)).frame(width: 48, height: 68).foregroundStyle(mutedText)
-                                }
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(bookTitle).font(NativeTheme.font(15)).lineLimit(2)
+                                        Text(records.count == 1 ? L("1 条资料") : L("{0} 条资料", records.count))
+                                            .font(NativeTheme.font(12, relativeTo: .caption)).foregroundStyle(mutedText)
+                                    }.frame(maxWidth: .infinity, alignment: .leading)
+                                }.padding(.vertical, 12).contentShape(Rectangle())
+                            }.id(id).buttonStyle(.plain).allowsHitTesting(!store.openingReader).accessibilityIdentifier("materials.book.\(id)")
+                        } else {
+                            HStack(spacing: 14) {
+                                BookCover(title: bookTitle, coverPath: records.first?.bookCoverPath, updatedAt: records.first?.updatedAt ?? "", width: 48, height: 68)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(bookTitle).font(NativeTheme.font(15)).lineLimit(2)
+                                    Text(bookTitle + L("（已移出书库）")).font(NativeTheme.font(15)).lineLimit(2)
                                     Text(records.count == 1 ? L("1 条资料") : L("{0} 条资料", records.count))
                                         .font(NativeTheme.font(12, relativeTo: .caption)).foregroundStyle(mutedText)
                                 }.frame(maxWidth: .infinity, alignment: .leading)
-                            }.padding(.vertical, 12).contentShape(Rectangle())
-                        }.id(id).buttonStyle(.plain).allowsHitTesting(!store.openingReader).accessibilityIdentifier("materials.book.\(id)")
+                            }
+                            .padding(.vertical, 12)
+                            .id(id)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("materials.book.\(id)")
+                        }
 
                         VStack(spacing: 6) {
                             ForEach(records) { item in
@@ -338,7 +345,7 @@ struct NativeReadingDashboard: View {
                         }.padding(.vertical, 4)
                     }
                     Text(L("读得最久")).font(NativeTheme.font(16, relativeTo: .headline))
-                    VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 16) {
                         ForEach(value.dashboard.mostReadBooks.filter { $0.cumulativeSeconds > 0 }.prefix(5)) { item in dashboardBook(item, detail: readingDuration(item.cumulativeSeconds)) }
                     }
                     progressDistribution(value.dashboard.books)
@@ -438,53 +445,87 @@ struct NativeReadingDashboard: View {
                     try await store.openReader(book, sourceFrame: frame, sourceKey: coverKey, source: .dashboard)
                 }
             } label: {
-                HStack(spacing: 14) {
+                dashboardBookRow(
+                    title: book.title,
+                    detail: detail,
+                    totalSeconds: totalSeconds,
+                    visualSeconds: visualSeconds,
+                    listeningSeconds: listeningSeconds,
+                    maxTotal: maxTotal,
+                    listeningColor: listeningColor
+                ) {
                     BookCover(book: book, width: 38, height: 54)
                         .trackBookOpenFrame(key: coverKey)
                         .opacity(store.isBookCoverHidden(forKey: coverKey) ? 0 : 1)
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack {
-                            Text(book.title).font(NativeTheme.font(14)).lineLimit(1)
-                            Spacer()
-                            Text(detail)
-                                .font(NativeTheme.font(12.5, relativeTo: .caption))
-                                .foregroundStyle(mutedText)
-                        }
-                        if listeningSeconds > 0 {
-                            NativeSplitReadingProgress(
-                                reading: Double(visualSeconds),
-                                listening: Double(listeningSeconds),
-                                total: maxTotal,
-                                listeningColor: listeningColor
-                            )
-                            HStack(spacing: 12) {
-                                if visualSeconds > 0 {
-                                    durationLegend(color: NativeTheme.ink, text: L("阅读 {0}", readingDuration(visualSeconds)))
-                                }
-                                durationLegend(color: listeningColor, text: L("听书 {0}", readingDuration(listeningSeconds)))
-                            }
-                            .font(NativeTheme.font(11.5, relativeTo: .caption2))
-                            .foregroundStyle(mutedText)
-                        } else {
-                            NativeThinProgress(value: Double(totalSeconds), total: maxTotal, height: 4)
-                        }
-                    }
-                }.contentShape(Rectangle())
+                }
             }.buttonStyle(.plain).allowsHitTesting(!store.openingReader)
                 .accessibilityLabel(listeningSeconds > 0
                     ? "\(book.title)，\(L("{0}，含听书 {1}", detail, readingDuration(listeningSeconds)))"
                     : "\(book.title)，\(detail)")
                 .accessibilityIdentifier("dashboard.mostRead.\(book.id)")
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(item.title + L("（已移出书库）"))
-                Text(listeningSeconds > 0
-                    ? L("{0}，含听书 {1}", detail, readingDuration(listeningSeconds))
-                    : detail)
-                    .font(NativeTheme.font(12, relativeTo: .caption))
-                    .foregroundStyle(secondaryText)
+            let baseTitle = item.title.isEmpty ? L("未知书名") : item.title
+            let removedTitle = baseTitle + L("（已移出书库）")
+            dashboardBookRow(
+                title: removedTitle,
+                detail: detail,
+                totalSeconds: totalSeconds,
+                visualSeconds: visualSeconds,
+                listeningSeconds: listeningSeconds,
+                maxTotal: maxTotal,
+                listeningColor: listeningColor
+            ) {
+                BookCover(title: baseTitle, coverPath: item.coverPath, updatedAt: item.updatedAt ?? "", width: 38, height: 54)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(listeningSeconds > 0
+                ? "\(removedTitle)，\(L("{0}，含听书 {1}", detail, readingDuration(listeningSeconds)))"
+                : "\(removedTitle)，\(detail)")
+        }
+    }
+
+    private func dashboardBookRow<Cover: View>(
+        title: String,
+        detail: String,
+        totalSeconds: Int64,
+        visualSeconds: Int64,
+        listeningSeconds: Int64,
+        maxTotal: Double,
+        listeningColor: Color,
+        @ViewBuilder cover: () -> Cover
+    ) -> some View {
+        HStack(spacing: 14) {
+            cover()
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text(title).font(NativeTheme.font(14)).lineLimit(1)
+                    Spacer()
+                    Text(detail)
+                        .font(NativeTheme.font(12.5, relativeTo: .caption))
+                        .foregroundStyle(mutedText)
+                }
+                if listeningSeconds > 0 {
+                    NativeSplitReadingProgress(
+                        reading: Double(visualSeconds),
+                        listening: Double(listeningSeconds),
+                        total: maxTotal,
+                        listeningColor: listeningColor
+                    )
+                    HStack(spacing: 12) {
+                        if visualSeconds > 0 {
+                            durationLegend(color: NativeTheme.ink, text: L("阅读 {0}", readingDuration(visualSeconds)))
+                        }
+                        durationLegend(color: listeningColor, text: L("听书 {0}", readingDuration(listeningSeconds)))
+                    }
+                    .font(NativeTheme.font(11.5, relativeTo: .caption2))
+                    .foregroundStyle(mutedText)
+                } else {
+                    NativeThinProgress(value: Double(totalSeconds), total: maxTotal, height: 4)
+                }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private func durationLegend(color: Color, text: String) -> some View {

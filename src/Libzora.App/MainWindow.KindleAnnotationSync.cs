@@ -125,7 +125,6 @@ public partial class MainWindow
             && CurrentDevice is { CanReadNotes: true } device
             && device.Profile.Family == ReaderDeviceFamily.Kindle
             && _kindle is not null;
-        KindleAnnotationExperimentalNotice.IsVisible = SyncKindleAnnotationsButton.IsVisible;
         SyncKindleAnnotationsButton.IsEnabled = !_kindleAnnotationSyncPromptBusy
             && !_kindleFullSyncBusy
             && _deviceBooksLoaded && !_deviceBooksShowingCache && !_deviceBookScanFailed
@@ -237,9 +236,7 @@ public partial class MainWindow
                     + DescribeSkippedKindleAnnotationBooks(preview.SkippedBookCount, preview.SkippedBooks);
             var confirmed = await ConfirmAsync(
                 T("发现 Kindle 批注差异"),
-                T("Kindle 批注同步是实验性功能，暂不建议使用。该功能可能覆盖设备上的批注数据，请先自行备份后再操作。")
-                + Environment.NewLine + Environment.NewLine
-                + T(
+                T(
                     "检测到 {0} 本共同书籍的批注不一致。同步会合并两端记录；同一条划线存在不同笔记时，以更新时间较新的内容为准，不会自动删除任一端独有记录。",
                     preview.BookCount)
                 + Environment.NewLine + Environment.NewLine
@@ -327,7 +324,7 @@ public partial class MainWindow
             if (result.ChangesToDevice > 0 && device.Transport != KindleTransport.MassStorage)
                 completion += Environment.NewLine
                     + T("如果 Kindle 上暂未显示新批注，请断开连接后重启 Kindle 再查看。");
-            SetReadingMaterialsStatus(completion.ReplaceLineEndings(" · "));
+            SetReadingMaterialsStatus(string.Empty, visible: false);
             await ShowMessageAsync(T("批注同步完成"), completion);
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)

@@ -86,6 +86,7 @@ public sealed partial class TtsService : IDisposable
     private string? _currentDocumentKey;
     private int _currentSegmentIndex = -1;
     private int _requestedSegmentIndex = -1;
+    private bool _replayCurrentSegmentOnResume;
     private bool _previewInProgress;
     private bool _isSelectionPlayback;
 

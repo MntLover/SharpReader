@@ -286,11 +286,16 @@ public partial class ReaderPage
         var hostWidth = hostVisual is { Bounds.Width: > 0 } ? hostVisual.Bounds.Width : ReaderPaper.Bounds.Width;
         var hostHeight = hostVisual is { Bounds.Height: > 0 } ? hostVisual.Bounds.Height : ReaderPaper.Bounds.Height;
         var hideSpeechControls = _speechSelectionOnly || _tts?.IsSelectionPlayback == true;
+        var reportedSpeechState = hideSpeechControls
+            ? TtsPlaybackState.Stopped
+            : _speechRestarting && (_tts?.State ?? TtsPlaybackState.Stopped) == TtsPlaybackState.Stopped
+                ? TtsPlaybackState.Generating
+                : (_tts?.State ?? TtsPlaybackState.Stopped);
         return new(
             _ready, _nativeChromeVisible, _isPdf, _book.Title,
             FooterChapter.Text ?? string.Empty, FooterPosition.Text ?? string.Empty,
             _overallProgress * 100, FindCurrentBookmark() is not null, _nativeError,
-            hideSpeechControls ? TtsPlaybackState.Stopped : (_tts?.State ?? TtsPlaybackState.Stopped),
+            reportedSpeechState,
             hideSpeechControls ? string.Empty : (SpeechStatusText.Text ?? string.Empty),
             _selection?.Text, _footnoteReturn.Count > 0)
         {
@@ -463,8 +468,16 @@ public partial class ReaderPage
         }
     }
 
-    public void NativePauseSpeech() => _tts?.PauseOrResume();
-    public void NativePauseOrResumeSpeech() => _tts?.PauseOrResume();
+    public void NativePauseSpeech() => NativePauseOrResumeSpeech();
+    public void NativePauseOrResumeSpeech()
+    {
+        if (_speechRestarting && _tts is not { State: TtsPlaybackState.Playing or TtsPlaybackState.Paused })
+        {
+            _ = NativeStopSpeechAsync();
+            return;
+        }
+        _tts?.PauseOrResume();
+    }
     public void NativePauseIfPlaying()
     {
         if (_tts is { State: TtsPlaybackState.Playing })
@@ -478,9 +491,20 @@ public partial class ReaderPage
     public void NativeSkipSpeechSegment(int direction) => _ = _tts?.SkipSegmentAsync(direction);
     public async Task NativeStopSpeechAsync()
     {
+        var wasRestarting = _speechRestarting;
         _speechSelectionOnly = false;
         CancelSpeechPreparation();
         if (_tts is { } speech) await speech.StopAsync();
+        if (wasRestarting || _tts is not { State: not (TtsPlaybackState.Stopped or TtsPlaybackState.Error) })
+        {
+            _speechDockVersion++;
+            _speechExpanded = false;
+            SpeechBar.IsVisible = false;
+            SpeechDock.IsVisible = false;
+            ClearSpeechSleepTimer();
+            RefreshSpeechUiText(TtsPlaybackState.Stopped, 0, 0);
+        }
+        NotifyNativeState();
     }
     public string NativePageText() => CurrentPageText();
 
@@ -531,6 +555,16 @@ public partial class ReaderPage
     public async Task NativeJumpPdfPageAsync(int page)
     {
         if (!_isPdf || _pdfPageCount <= 0) return;
-        await GoToPdfPageAsync(Math.Clamp(page, 1, _pdfPageCount));
+        _tts?.NotifyManualNavigation();
+        PauseSpeechForManualNavigation();
+        try
+        {
+            await GoToPdfPageAsync(Math.Clamp(page, 1, _pdfPageCount));
+            ScheduleSpeechRestartAfterNavigation();
+        }
+        finally
+        {
+            ResumePendingSpeechRestartIfIdle();
+        }
     }
 }

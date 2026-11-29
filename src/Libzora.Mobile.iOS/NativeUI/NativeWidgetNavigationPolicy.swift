@@ -33,10 +33,6 @@ struct NativeWidgetNavigationIntent {
 }
 
 enum NativeWidgetNavigationPolicy {
-    static func shouldWaitMinimumBrandHold(hasWidgetIntent: Bool, widgetPresented: Bool) -> Bool {
-        !hasWidgetIntent || widgetPresented
-    }
-
     /// Backend opening/closing flags are intentionally not presentation gates.
     /// Tabs need only a prepared shell and an actually dismissed reader modal.
     static func canPresentTab(libraryPreparing: Bool, readerVisible: Bool) -> Bool {

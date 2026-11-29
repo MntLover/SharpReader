@@ -131,6 +131,29 @@ enum NativeAdaptiveLayout {
         return min(maximum, max(minimum, target))
     }
 
+    /// Computes the outer top padding for the reader host. Since horizontal/vertical
+    /// paged prose already applies `bodyInset` inside the composed page canvas,
+    /// subtract that internal margin from the window safe top so iPhone and iPad
+    /// do not stack redundant blank space below the status bar or Dynamic Island.
+    static func readerSurfaceTopInset(
+        isContinuousScroll: Bool,
+        isPdfOrManga: Bool,
+        isRegularWidth: Bool,
+        safeTopInset: CGFloat,
+        bodyInset: CGFloat
+    ) -> CGFloat {
+        if isContinuousScroll { return 0 }
+        let safeTop = safeTopInset.isFinite ? max(0, safeTopInset) : 0
+        let clampedBody = bodyInset.isFinite ? min(64, max(16, bodyInset)) : 24
+        if isRegularWidth {
+            return max(0, max(24, safeTop) - clampedBody)
+        }
+        if isPdfOrManga {
+            return safeTop
+        }
+        return max(0, safeTop - clampedBody)
+    }
+
     private static func finiteWidth(_ width: CGFloat) -> CGFloat {
         width.isFinite ? max(0, width) : 0
     }

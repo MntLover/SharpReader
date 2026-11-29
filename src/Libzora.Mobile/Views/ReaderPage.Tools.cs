@@ -19,9 +19,14 @@ public partial class ReaderPage
     private const double MaxPdfZoom = 4;
     private const double ZoomStep = 0.04;
     private const int MaxContextCharacters = 4000;
+    private static readonly TimeSpan SpeechNavigationResumeDelay = TimeSpan.FromMilliseconds(550);
 
     private TtsService? _tts;
     private CancellationTokenSource? _speechCancellation;
+    private CancellationTokenSource? _speechNavigationCts;
+    private Task? _speechNavigationStopTask;
+    private int _speechNavigationRestartRevision;
+    private bool _speechRestarting;
     private bool _speechPreparing;
     private bool _speechExpanded;
     private bool _speechSelectionOnly;
@@ -197,7 +202,7 @@ public partial class ReaderPage
         cancellationToken.ThrowIfCancellationRequested();
         HideSelectionBar();
         var selectionPlaying = _tts?.IsSelectionPlayback == true || _speechSelectionOnly;
-        if (!selectionPlaying && (_speechPreparing || _tts is { State: not (TtsPlaybackState.Stopped or TtsPlaybackState.Error) }))
+        if (!selectionPlaying && (_speechPreparing || _speechRestarting || _tts is { State: not (TtsPlaybackState.Stopped or TtsPlaybackState.Error) }))
         {
             await NativeStopSpeechAsync();
             return;
@@ -273,11 +278,173 @@ public partial class ReaderPage
 
     private void CancelSpeechPreparation()
     {
+        ++_speechNavigationRestartRevision;
+        _speechRestarting = false;
+        var navigation = _speechNavigationCts;
+        _speechNavigationCts = null;
+        navigation?.Cancel();
+        navigation?.Dispose();
         var request = _speechCancellation;
         _speechCancellation = null;
         _speechPreparing = false;
         request?.Cancel();
         request?.Dispose();
+    }
+
+    private bool IsContinuousSpeechActive =>
+        !_disposed
+        && !_speechSelectionOnly
+        && (_speechPreparing
+            || _speechRestarting
+            || _tts is { State: TtsPlaybackState.Playing or TtsPlaybackState.Generating or TtsPlaybackState.AdvancingChapter });
+
+    /// <summary>
+    /// Silences active full-book speech immediately when a manual page turn,
+    /// chapter switch, or scroll gesture begins, cancelling any queued restart
+    /// while keeping speech controls and sleep timers alive until navigation settles.
+    /// </summary>
+    private void PauseSpeechForManualNavigation()
+    {
+        if (!IsContinuousSpeechActive) return;
+        ++_speechNavigationRestartRevision;
+        var previousNavigation = _speechNavigationCts;
+        _speechNavigationCts = null;
+        _speechRestarting = true;
+        try { previousNavigation?.Cancel(); }
+        catch { }
+        previousNavigation?.Dispose();
+
+        if (_speechCancellation is { } preparation)
+        {
+            _speechCancellation = null;
+            _speechPreparing = false;
+            try { preparation.Cancel(); }
+            catch { }
+            preparation.Dispose();
+        }
+
+        if (_tts is { State: not (TtsPlaybackState.Stopped or TtsPlaybackState.Error) } current)
+            _speechNavigationStopTask = StopSpeechQuietlyForNavigationAsync(current);
+
+        SpeechStatusText.Text = UiText.Get("正在准备朗读…");
+        NotifyNativeState();
+    }
+
+    private static async Task StopSpeechQuietlyForNavigationAsync(TtsService speech)
+    {
+        try
+        {
+            await speech.StopAsync();
+        }
+        catch
+        {
+        }
+    }
+
+    private void ResumePendingSpeechRestartIfIdle()
+    {
+        if (!_disposed && _speechRestarting && _speechNavigationCts is null
+            && !_turning && _interactiveDrag is null && _scrollInertiaVelocityY == 0)
+        {
+            ScheduleSpeechRestartAfterNavigation();
+        }
+    }
+
+    /// <summary>
+    /// Restarts active full-book speech from the current reader viewport after
+    /// manual page turns, chapter jumps, or continuous-scroll navigation, waiting
+    /// briefly so rapid page flips cancel earlier restarts cleanly.
+    /// </summary>
+    private void ScheduleSpeechRestartAfterNavigation()
+    {
+        if (!IsContinuousSpeechActive) return;
+        var revision = ++_speechNavigationRestartRevision;
+        var previousNavigation = _speechNavigationCts;
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _speechNavigationCts = cts;
+        _speechRestarting = true;
+        try { previousNavigation?.Cancel(); }
+        catch { }
+        previousNavigation?.Dispose();
+        _ = RestartSpeechAtCurrentPositionAsync(revision, cts);
+    }
+
+    private async Task RestartSpeechAtCurrentPositionAsync(int revision, CancellationTokenSource cts)
+    {
+        var token = cts.Token;
+        var restarted = false;
+        try
+        {
+            await Task.Delay(SpeechNavigationResumeDelay, token);
+            while (!_disposed
+                   && revision == _speechNavigationRestartRevision
+                   && (_turning || _interactiveDrag is not null || _scrollInertiaVelocityY != 0))
+            {
+                await Task.Delay(100, token);
+            }
+            token.ThrowIfCancellationRequested();
+            if (_disposed || revision != _speechNavigationRestartRevision) return;
+
+            await EnsureLayoutCompleteAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (_disposed || revision != _speechNavigationRestartRevision) return;
+
+            if (_speechCancellation is { } preparation)
+            {
+                _speechCancellation = null;
+                _speechPreparing = false;
+                preparation.Cancel();
+                preparation.Dispose();
+            }
+
+            if (_speechNavigationStopTask is { IsCompleted: false } pendingStop)
+                await pendingStop.WaitAsync(token);
+            _speechNavigationStopTask = null;
+
+            if (_tts is { State: not (TtsPlaybackState.Stopped or TtsPlaybackState.Error) } current)
+                await current.StopAsync();
+
+            token.ThrowIfCancellationRequested();
+            if (_disposed || revision != _speechNavigationRestartRevision) return;
+            if (_shell.Services is not { CreateTtsEngine: { } createEngine, CreateTtsPlayer: { } createPlayer })
+                return;
+
+            var settings = await _modules.Reader.TtsSettings.LoadAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (_disposed || revision != _speechNavigationRestartRevision) return;
+
+            _speechSpeed = settings.Speed;
+            _tts ??= CreateSpeech(createEngine(), createPlayer());
+            settings.AudioFormat = "wav";
+            SpeechStatusText.Text = UiText.Get("正在准备朗读…");
+            NotifyNativeState();
+            await _tts.StartAsync(settings, token);
+            restarted = true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (token.IsCancellationRequested || revision != _speechNavigationRestartRevision) return;
+            _speechDockVersion++;
+            _speechExpanded = false;
+            SpeechBar.IsVisible = false;
+            SpeechDock.IsVisible = false;
+            ClearSpeechSleepTimer();
+            _shell.ShowToast(UiText.Get("朗读失败：{0}", UiText.Localize(exception.Message)));
+        }
+        finally
+        {
+            if (ReferenceEquals(_speechNavigationCts, cts))
+                _speechNavigationCts = null;
+            if (revision == _speechNavigationRestartRevision)
+            {
+                _speechRestarting = false;
+                if (!restarted) NotifyNativeState();
+            }
+            cts.Dispose();
+        }
     }
 
     private TtsService CreateSpeech(ITtsEngine engine, ITtsAudioPlayer player)
@@ -393,7 +560,8 @@ public partial class ReaderPage
             _activityClock.Resume(now);
         }
 
-        var active = e.State is not (TtsPlaybackState.Stopped or TtsPlaybackState.Error);
+        var restartingStop = _speechRestarting && e.State == TtsPlaybackState.Stopped;
+        var active = restartingStop || e.State is not (TtsPlaybackState.Stopped or TtsPlaybackState.Error);
         var isSelection = active && e.IsSelection;
         _speechSelectionOnly = isSelection;
         if (!active)
@@ -405,7 +573,8 @@ public partial class ReaderPage
         var showControls = active && !isSelection;
         SpeechBar.IsVisible = !_usesNativeFrontend && showControls && _speechExpanded;
         SpeechDock.IsVisible = !_usesNativeFrontend && showControls && !_speechExpanded;
-        RefreshSpeechUiText(isSelection ? TtsPlaybackState.Stopped : e.State,
+        var displayState = restartingStop ? TtsPlaybackState.Generating : e.State;
+        RefreshSpeechUiText(isSelection ? TtsPlaybackState.Stopped : displayState,
             isSelection ? 0 : e.SegmentIndex,
             isSelection ? 0 : e.SegmentCount);
         if (this.TryFindResource(e.State == TtsPlaybackState.Paused ? "IconPlay" : "IconPause", out var icon)
@@ -485,6 +654,11 @@ public partial class ReaderPage
 
     private void OnSpeechPauseClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        if (_speechRestarting && _tts is not { State: TtsPlaybackState.Playing or TtsPlaybackState.Paused })
+        {
+            _ = NativeStopSpeechAsync();
+            return;
+        }
         _tts?.PauseOrResume();
         ScheduleSpeechDock();
     }

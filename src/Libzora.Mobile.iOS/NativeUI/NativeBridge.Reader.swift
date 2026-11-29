@@ -90,19 +90,21 @@ extension NativeStore {
 
     func finishClosingBookTransition(id: UUID) {
         guard closingBookTransition?.id == id else { return }
-        closingBookTransition = nil
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { closingBookTransition = nil }
         let handoff = closingWindowTransition
         Task { @MainActor in
-            // SwiftUI unhides the real cover on its next display commit. Keep
-            // the landed replacement over it until that commit, avoiding a hole.
+            // Fade out the landed cover only once the shelf cover is visible.
             await NativeDisplayFrame.waitForCommit()
+            await handoff?.fadeLandedCover()
             if closingWindowTransition === handoff { closingWindowTransition = nil }
             handoff?.finish()
             closingTransitionWaiters.removeValue(forKey: id)?.resume()
         }
     }
 
-    private func clearClosingBookTransition() {
+    func clearClosingBookTransition() {
         closingWindowTransition?.finish()
         closingWindowTransition = nil
         closingBookTransition = nil
@@ -200,6 +202,7 @@ extension NativeStore {
             NativeBookSeriesCenter.shared.dismiss()
         }
         session.reset()
+        readerChromeVisible = false
         session.appearanceSessionId = UUID().uuidString
         NativeReaderOpenDiagnostics.begin(sessionId: session.appearanceSessionId)
         session.appearanceRevision = 0
@@ -221,7 +224,7 @@ extension NativeStore {
         readerOpenSource = source
         readerOpenAnimation = animation
         let useLiveWindowCover = animation != .cover && !launchBrandActive && !preparingLibrary && !restoringReader
-        if useLiveWindowCover && widgetEntrySnapshotCover == nil && widgetBookTransition == nil {
+        if useLiveWindowCover && widgetEntrySnapshotCover == nil {
             beginWidgetEntrySnapshotCover()
         }
         readerEntrySnapshot = (source == .widget || source == .restore || source == .external) && launchBrandActive
@@ -260,9 +263,16 @@ extension NativeStore {
                 await discardReaderOpen()
                 return
             }
+            let liveSourceFrame = NativeBookOpenTransitionPolicy.liveOpenSourceFrame(
+                current: target.frame,
+                sourceKey: target.sourceKey,
+                isCentered: target.isCentered,
+                viewport: viewportRect,
+                lookup: { NativeBookCoverFrames.get($0) }
+            )
             let transition = NativeBookOpenTransition(
                 book: book,
-                sourceFrame: target.frame,
+                sourceFrame: liveSourceFrame,
                 sourceKey: target.sourceKey,
                 isCentered: target.isCentered,
                 coverImage: coverImage
@@ -279,6 +289,7 @@ extension NativeStore {
             // modal presentation at 60Hz/120Hz+ before starting the 3D morph.
             await NativeDisplayFrame.waitForCommit()
             UIView.setAnimationsEnabled(true)
+            refreshOpeningBookTransitionFrame()
             guard !Task.isCancelled,
                   generation == readerOpenGeneration,
                   openingBookTransition?.id == transition.id else {
@@ -338,7 +349,13 @@ extension NativeStore {
         let extraFooter: CGFloat = (isPdfOnly || isContinuousScroll) ? (footerVisible ? 24 : 0)
             : (preferences.mangaMode || !footerVisible ? 0 : max(0, 24 - CGFloat(bodyInset)))
         let isRegularWidth = window.traitCollection.horizontalSizeClass == .regular
-        let topInset: CGFloat = isContinuousScroll ? 0 : (isRegularWidth ? max(0, 24 - CGFloat(bodyInset)) : safe.top)
+        let topInset = NativeAdaptiveLayout.readerSurfaceTopInset(
+            isContinuousScroll: isContinuousScroll,
+            isPdfOrManga: isPdfOrManga,
+            isRegularWidth: isRegularWidth,
+            safeTopInset: safe.top,
+            bodyInset: CGFloat(bodyInset)
+        )
         let contentHeight = max(1, window.bounds.height - topInset - safe.bottom - extraFooter)
         let isTwoPage = NativeAdaptiveLayout.isLandscapeSpread(
             viewportSize: CGSize(width: contentWidth, height: contentHeight),
@@ -391,13 +408,13 @@ extension NativeStore {
         if pendingOpenBookId == nil && requestedTab == nil {
             dismissLaunchBrandCover()
             dismissWidgetEntrySnapshotCover()
-            finishWidgetBookSlideTransition()
         }
         restoringReader = false
         dismissReaderPresentation()
         do { try await closeReaderBackend() }
         catch { if !Task.isCancelled { failure = error.localizedDescription } }
         session.reset()
+        readerChromeVisible = false
     }
 
     func closeReader(animated: Bool = true, preservePendingOpen: Bool = false, preserveWidgetCover: Bool = false) async {
@@ -408,7 +425,6 @@ extension NativeStore {
             if !preserveWidgetCover {
                 dismissLaunchBrandCover()
                 dismissWidgetEntrySnapshotCover()
-                finishWidgetBookSlideTransition()
             }
             queuedReaderOpen.clear()
             pendingOpenBookId = nil
@@ -448,11 +464,11 @@ extension NativeStore {
         let shouldAnimateClose = closeAnimation == .cover
         var pageSnapshot: UIView?
         if shouldAnimateClose || closeAnimation.isPageAnimation
-            || (preservePendingOpen && pendingOpenSource == .widget && widgetBookTransition == nil) {
+            || (preservePendingOpen && pendingOpenSource == .widget) {
             pageSnapshot = await captureReaderPresentationSnapshot()
         }
         if preservePendingOpen, pendingOpenSource == .widget, pendingOpenBookId != nil,
-           widgetNavigationIntent.isCurrent(navigationRevision), widgetBookTransition == nil, let pageSnapshot {
+           widgetNavigationIntent.isCurrent(navigationRevision), let pageSnapshot {
             beginWidgetEntrySnapshotCover(snapshot: pageSnapshot)
         }
         let preferredKey = (lastBookOpenOrigin?.bookId == closingBook?.id) ? lastBookOpenOrigin?.sourceKey : nil
@@ -527,13 +543,15 @@ extension NativeStore {
                 closingBookTransition = transition
                 handoff.prepare(transition)
                 await NativeDisplayFrame.waitForCommit()
-                handoff.start { [weak self] in
-                    self?.finishClosingBookTransition(id: transition.id)
+                if closingBookTransition?.id == transition.id {
+                    handoff.start { [weak self] in
+                        self?.finishClosingBookTransition(id: transition.id)
+                    }
+                    let closeDuration = target.isCentered
+                        ? NativeBookOpenTransitionPolicy.closeToCenterDuration
+                        : NativeBookOpenTransitionPolicy.closeToCoverDuration
+                    await awaitClosingBookTransition(id: transition.id, maxWait: closeDuration + 0.75)
                 }
-                let closeDuration = target.isCentered
-                    ? NativeBookOpenTransitionPolicy.closeToCenterDuration
-                    : NativeBookOpenTransitionPolicy.closeToCoverDuration
-                await awaitClosingBookTransition(id: transition.id, maxWait: closeDuration + 0.75)
             }
             handoff?.finish()
             if closingWindowTransition === handoff { closingWindowTransition = nil }
@@ -571,6 +589,7 @@ extension NativeStore {
             closeWaitDuration = 0
         }
         session.reset()
+        readerChromeVisible = false
         readerCloseRevision += 1
         UserDefaults.standard.removeObject(forKey: Self.lastReaderKey)
         if closeWaitDuration > 0 {
@@ -583,12 +602,31 @@ extension NativeStore {
         perform { try await self.refreshLibrary() }
     }
 
+    func refreshOpeningBookTransitionFrame() {
+        guard let current = openingBookTransition, !current.isCentered else { return }
+        let live = NativeBookOpenTransitionPolicy.liveOpenSourceFrame(
+            current: current.sourceFrame,
+            sourceKey: current.sourceKey,
+            isCentered: current.isCentered,
+            viewport: viewportRect,
+            lookup: { NativeBookCoverFrames.get($0) }
+        )
+        guard abs(live.minX - current.sourceFrame.minX) > 0.5
+            || abs(live.minY - current.sourceFrame.minY) > 0.5
+            || abs(live.width - current.sourceFrame.width) > 0.5
+            || abs(live.height - current.sourceFrame.height) > 0.5 else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            openingBookTransition = current.updatingSourceFrame(live)
+        }
+    }
+
     func completeReaderEntry(sessionId: String) {
         guard session.appearanceSessionId == sessionId else { return }
         readerEntrySnapshot = nil
         dismissLaunchBrandCover()
         dismissWidgetEntrySnapshotCover()
-        finishWidgetBookSlideTransition()
         if readerOpenSource == .widget {
             widgetNavigationIntent.markPresented(widgetNavigationIntent.revision)
         }

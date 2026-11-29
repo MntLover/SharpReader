@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-legal-lang="zh" data-title-zh="用户协议 — Libzora" data-title-en="Terms of Service — Libzora">
+<html lang="zh-CN" data-legal-lang="zh-CN" data-title-zh-cn="用户协议 — Libzora" data-title-zh-hant="使用條款 — Libzora" data-title-en-us="Terms of Service — Libzora" data-title-ja-jp="利用規約 — Libzora" data-title-de-de="Nutzungsbedingungen — Libzora" data-title-fr-fr="Conditions d’utilisation — Libzora" data-title-ko-kr="이용약관 — Libzora" data-title-es-es="Términos del servicio — Libzora" data-title-it-it="Termini di servizio — Libzora" data-title-pt-br="Termos de Serviço — Libzora">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,16 +7,24 @@
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="Libzora 用户协议：使用 Libzora 应用、官网与账号服务时适用的条款。" />
     <link rel="canonical" href="https://libzora.stacker.beauty/terms.html" />
-    <link rel="alternate" hreflang="zh-CN" href="https://libzora.stacker.beauty/terms.html?lang=zh" />
-    <link rel="alternate" hreflang="en" href="https://libzora.stacker.beauty/terms.html?lang=en" />
+    <link rel="alternate" hreflang="zh-CN" href="https://libzora.stacker.beauty/terms.html?lang=zh-CN" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://libzora.stacker.beauty/terms.html?lang=zh-Hant" />
+    <link rel="alternate" hreflang="en-US" href="https://libzora.stacker.beauty/terms.html?lang=en-US" />
+    <link rel="alternate" hreflang="ja-JP" href="https://libzora.stacker.beauty/terms.html?lang=ja-JP" />
+    <link rel="alternate" hreflang="de-DE" href="https://libzora.stacker.beauty/terms.html?lang=de-DE" />
+    <link rel="alternate" hreflang="fr-FR" href="https://libzora.stacker.beauty/terms.html?lang=fr-FR" />
+    <link rel="alternate" hreflang="ko-KR" href="https://libzora.stacker.beauty/terms.html?lang=ko-KR" />
+    <link rel="alternate" hreflang="es-ES" href="https://libzora.stacker.beauty/terms.html?lang=es-ES" />
+    <link rel="alternate" hreflang="it-IT" href="https://libzora.stacker.beauty/terms.html?lang=it-IT" />
+    <link rel="alternate" hreflang="pt-BR" href="https://libzora.stacker.beauty/terms.html?lang=pt-BR" />
     <link rel="alternate" hreflang="x-default" href="https://libzora.stacker.beauty/terms.html" />
     <link rel="icon" href="favicon.ico?v=20261113" sizes="any" />
     <link rel="icon" type="image/png" href="assets/libzora.png?v=20261113" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261113" />
     <meta name="robots" content="index,follow" />
-    <link rel="stylesheet" href="styles.css?v=20261123-legal" />
+    <link rel="stylesheet" href="styles.css?v=20261129-i18n" />
     <title>用户协议 — Libzora</title>
-    <noscript><style>html[data-legal-lang] [data-legal] { display: revert !important; }</style></noscript>
+    <noscript><style>html[data-legal-lang] [data-legal="zh-CN"], html[data-legal-lang] [data-legal="en-US"] { display: revert !important; }</style></noscript>
   </head>
   <body>
     <header class="site-header">
@@ -26,14 +34,26 @@
           <span class="brand-name">Libzora</span>
         </a>
         <div class="header-actions">
-          <button class="language-toggle" id="language-toggle" type="button" hidden>EN</button>
+          <label class="visually-hidden" for="language-select">切换语言</label>
+          <select class="language-select" id="language-select" aria-label="切换语言">
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-Hant">繁體中文</option>
+            <option value="en-US">English</option>
+            <option value="ja-JP">日本語</option>
+            <option value="de-DE">Deutsch</option>
+            <option value="fr-FR">Français</option>
+            <option value="ko-KR">한국어</option>
+            <option value="es-ES">Español</option>
+            <option value="it-IT">Italiano</option>
+            <option value="pt-BR">Português</option>
+          </select>
         </div>
       </div>
     </header>
 
     <main class="legal" id="main">
       <div class="wrap">
-        <article data-legal="zh" lang="zh-CN">
+        <article data-legal="zh-CN" lang="zh-CN">
           <h1>用户协议</h1>
           <p class="legal-meta">生效日期：2026 年 11 月 24 日</p>
           <div class="legal-summary">
@@ -103,7 +123,7 @@
           <p>如对本协议有任何疑问或建议，欢迎在 <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> 留言，或加入 QQ 用户群 1109898894 与我们联系。</p>
         </article>
 
-        <article data-legal="en" lang="en">
+        <article data-legal="en-US" lang="en">
           <h1>Terms of Service</h1>
           <p class="legal-meta">Effective date: November 24, 2026</p>
           <div class="legal-summary">
@@ -172,6 +192,552 @@
           <h2>13. Contact</h2>
           <p>If you have questions or feedback about these Terms, open an issue on <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> or reach us through the QQ user group 1109898894.</p>
         </article>
+      
+        <article data-legal="zh-Hant" lang="zh-Hant">
+          <h1>使用者協議</h1>
+          <p class="legal-meta">生效日期：2026 年 11 月 24 日</p>
+          <div class="legal-summary">
+            Libzora 是一款本地優先的開源電子書閱讀與書庫管理工具，核心閱讀與書庫管理功能可免費使用。請確保你對所匯入內容擁有合法權利，並對自行配置的第三方服務及同步密鑰保管負責。本軟體按「現狀」提供。
+          </div>
+
+          <h2>一、協議的接受</h2>
+          <p>本協議是你與 Libzora 開發者 kingstacker（以下稱「我們」）之間，就下載、安裝及使用 Libzora 客戶端（含桌面端與移動端）、官網（libzora.stacker.beauty）及帳號服務（以下合稱「本服務」）所訂立的協議。下載、安裝、訪問、使用本服務或註冊帳號，即表示你已閱讀、理解並同意受本協議及<a href="privacy.html" data-keep-lang>隱私政策</a>的約束。如你不同意本協議的任何內容，請勿使用或立即停止使用本服務。</p>
+
+          <h2>二、軟體許可</h2>
+          <p>Libzora 的源代碼依據 <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU 通用公共許可證第 3 版（GPL-3.0）</a>開源發布。本協議不限制你依據 GPL-3.0 所享有的使用、複製、修改和再分發軟體源代碼的權利；就軟體本身而言，如本協議與 GPL-3.0 存在衝突，以 GPL-3.0 為準。軟體中包含的第三方組件分別適用其各自的許可協議，相關聲明可在應用內及代碼倉庫的第三方許可檔案中查閱。</p>
+          <p>「Libzora」名稱、標識及圖標用於識別本項目的官方版本。如你分發基於本項目修改的版本，請使用明顯不同的標識方式，不得暗示或誤導他人認爲該修改版本爲官方版本或獲得我們的背書。</p>
+
+          <h2>三、帳號</h2>
+          <ul>
+            <li>本服務的核心本地閱讀與書庫管理功能無需註冊帳號即可使用。帳號功能開放後，你可根據需要自願選擇註冊。</li>
+            <li>註冊時請提供真實、有效且由你本人控制的電子郵箱，並妥善保管帳號密碼及登入憑據。你應對帳號下的所有操作承擔責任；如發現帳號存在未經授權的訪問或異常登入，請立即修改密碼並在設備管理中移除陌生設備。</li>
+            <li>帳號服務可能劃分爲不同的獨立伺服器區域。各區域的帳號體系、權益狀態與相關資料相互隔離，無法跨區域遷移、合併或共享。</li>
+            <li>爲保障帳號安全與服務穩定性，單個帳號可同時登入的設備數量設有上限，具體限額以應用內的說明為準。</li>
+            <li>帳號僅限本人使用，請勿通過自動化手段批量註冊，也不得出租、出借、轉讓或出售帳號。</li>
+            <li>你可以隨時在應用內的賬戶中心停用帳號。停用後，該帳號將無法繼續登入並會註銷全部當前會話，但不會影響你設備本地的書庫以及你自備存儲中的資料。</li>
+          </ul>
+
+          <h2>四、你的內容與責任</h2>
+          <ul>
+            <li>你通過 Libzora 匯入、閱讀、批註、同步或傳輸的書籍及其他內容，其所有權及知識產權始終歸你或原權利人所有。我們不對這些內容主張任何權利，也不會主動接收、存儲或審查它們。</li>
+            <li>你應確保對所匯入和處理的書籍及其他檔案擁有合法的持有與使用權利，並嚴格遵守適用的著作權法律法規及內容來源方的許可條款。</li>
+            <li>Libzora 不提供任何書籍內容，亦不提供用於規避數字版權保護措施（DRM）的功能。請勿利用本服務侵害任何第三方的知識產權或其他合法權益。</li>
+            <li>你的書籍、閱讀記錄與批註儲存在你自己的設備或你自行指定的存儲服務中。請妥善做好備份；因設備故障、誤操作或存儲服務問題導致的本地或同步資料丟失，我們無法爲你恢復。</li>
+            <li><strong>同步密鑰僅儲存於你的設備本地，我們不持有也無法找回。</strong>一旦遺失同步密鑰，已加密的同步資料及備份檔案將無法解密。</li>
+          </ul>
+
+          <h2>五、第三方服務</h2>
+          <p>本服務的部分功能需配合第三方服務使用，包括但不限於你自備的 S3 兼容存儲、WebDAV 服務、iCloud、你自行配置的 AI 服務商、外掛所訪問的站點、Amazon 的 Kindle 相關服務以及 GitHub 等。上述服務均由各自獨立的第三方運營；你在使用時應遵守其各自的服務條款與隱私政策，並自行承擔由此產生的存儲、流量或調用費用。我們不對第三方服務的可用性、安全性及其資料處理方式承擔責任。</p>
+          <p>外掛由其各自作者開發並提供。請僅安裝你信任的外掛，並在授權前仔細留意其請求的權限範圍。</p>
+
+          <h2>六、AI 功能</h2>
+          <p>AI 閱讀助手、翻譯等功能所生成的內容來自你自行配置的 AI 服務或本地模型，可能存在不準確、不完整或已過時的情況，僅供參考，不構成任何專業建議。請自行審慎判斷並核實重要資訊。</p>
+
+          <h2>七、付費權益</h2>
+          <p>本服務的基礎功能免費提供。如我們推出付費權益，其具體服務內容、價格、有效期及開通方式以購買頁面當時的說明為準，已開通的權益將綁定至購買時所使用的對應區域帳號。通過第三方應用商店購買時，訂閱管理與退款亦受相應平臺規則約束；適用法律賦予你的法定退款等權利，我們將依法保障。在付費權益正式上線前，相關入口會明確標註爲暫未上線。</p>
+
+          <h2>八、使用規範</h2>
+          <p>在使用本服務過程中，你應遵守適用的法律法規，並不得實施以下行爲：</p>
+          <ul>
+            <li>上傳、傳播或處理違法內容，或侵害他人的知識產權、隱私權等合法權益；</li>
+            <li>攻擊、幹擾或破壞帳號服務及官網的正常運行，或試圖未經授權訪問其系統與資料；</li>
+            <li>採取技術手段繞過帳號服務的設備數量限制、權益校驗或註冊限制等安全措施；</li>
+            <li>冒用他人身份、提供虛假註冊資訊，或利用自動化手段批量註冊帳號。</li>
+          </ul>
+
+          <h2>九、服務的變更、中斷與終止</h2>
+          <p>我們可能隨產品演進新增、調整或下線部分功能，並儘量提前在應用內或官網說明。帳號服務可能因系統維護、故障、上遊服務異常或不可抗力而暫時中斷。客戶端的本地閱讀與書庫管理功能不依賴帳號服務，在線服務的中斷或終止不會影響你儲存在本地設備或自備存儲中的資料。</p>
+          <p>如你嚴重違反本協議或實施危害服務安全的行爲，我們有權限制或停用你的帳號。你也可以隨時停止使用本服務並自行停用帳號。</p>
+
+          <h2>十、免責聲明與責任限制</h2>
+          <p>在適用法律允許的最大範圍內，本服務按「現狀」和「現有」狀態提供，我們不作任何明示或默示的保證，包括但不限於適銷性、特定用途適用性、不侵權以及不間斷或無差錯運行的保證。</p>
+          <p>在適用法律允許的最大範圍內，對於因使用或無法使用本服務而產生的任何間接性、附帶性或後果性損失（包括但不限於資料丟失、閱讀記錄或批註丟失、因遺失同步密鑰導致加密資料無法解密、第三方服務故障或設備損壞），我們不承擔責任。適用法律規定不得排除或限制的責任不受本條影響。</p>
+
+          <h2>十一、協議的修改</h2>
+          <p>我們可能適時更新本協議。更新後的版本將在本頁面公布並更新生效日期；涉及重大變更時，我們會在應用內或官網以顯著方式提示。變更生效後你繼續使用本服務，即表示你接受更新後的協議；如你不同意，請停止使用本服務。</p>
+
+          <h2>十二、適用法律與爭議解決</h2>
+          <p>因本協議或使用本服務產生的爭議，雙方應首先通過友好協商解決；協商不成的，任何一方均可向有管轄權的法院提起訴訟。本協議的訂立、履行與解釋適用相關可適用法律；本條不影響你所在國家或地區法律賦予你的強制性消費者權利。</p>
+
+          <h2>十三、聯繫我們</h2>
+          <p>如對本協議有任何疑問或建議，歡迎在 <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> 留言，或加入 QQ 使用者羣 1109898894 與我們聯繫。</p>
+        </article>
+      
+        <article data-legal="de-DE" lang="de-DE"><h1>Nutzungsbedingungen</h1>
+          <p class="legal-meta">Datum des Inkrafttretens: 24. November 2026</p>
+          <div class="legal-summary">
+            Libzora ist ein Local-First-, quelloffener E-Book-Reader und Bibliotheksverwalter, dessen zentrale Lese- und Bibliotheksfunktionen kostenlos nutzbar sind. Sie sind dafür verantwortlich, sicherzustellen, dass Sie das Recht haben, die von Ihnen importierten Inhalte zu verwenden, für alle von Ihnen konfigurierten Dienste Dritter und dafür, Ihren Synchronisierungsschlüssel sicher aufzubewahren. Die Software wird „wie besehen“ bereitgestellt.
+          </div>
+
+          <h2>1. Annahme</h2>
+          <p>Diese Nutzungsbedingungen („Bedingungen“) bilden eine Vereinbarung zwischen Ihnen und kingstacker, dem Entwickler von Libzora („wir“, „uns“), die Ihren Download, Ihre Installation und Ihre Nutzung der Libzora-Apps (Desktop und Mobil), der Website (libzora.stacker.beauty) und des Kontodienstes (zusammen der „Dienst“) regelt. Durch das Herunterladen, Installieren, Aufrufen oder Nutzen des Dienstes oder durch das Erstellen eines Kontos bestätigen Sie, dass Sie diese Bedingungen und die <a href="privacy.html" data-keep-lang>Datenschutzerklärung</a> gelesen, verstanden und akzeptiert haben. Wenn Sie nicht zustimmen, nutzen Sie den Dienst nicht oder stellen Sie die Nutzung unverzüglich ein.</p>
+
+          <h2>2. Softwarelizenz</h2>
+          <p>Der Quellcode von Libzora wird unter der <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU General Public License, Version 3 (GPL-3.0)</a> veröffentlicht. Nichts in diesen Bedingungen schränkt die Ihnen durch GPL-3.0 gewährten Rechte ein, den Quellcode der Software zu nutzen, zu kopieren, zu ändern und weiterzuverbreiten; soweit die beiden hinsichtlich der Software selbst voneinander abweichen, gilt GPL-3.0. Für in der Software enthaltene Komponenten Dritter gelten deren eigene Lizenzbedingungen, die in den Hinweisen zu Drittanbietern in der App und im Repository aufgeführt sind.</p>
+          <p>Der Name „Libzora“, das Logo und die Symbole kennzeichnen offizielle Builds dieses Projekts. Wenn Sie eine geänderte Version verbreiten, müssen Sie diese klar unterscheiden, damit andere nicht fälschlich annehmen, es handele sich um einen offiziellen Build oder um eine von uns unterstützte Version.</p>
+
+          <h2>3. Konten</h2>
+          <ul>
+            <li>Die zentralen lokalen Lesefunktionen und Funktionen zur Bibliotheksverwaltung erfordern kein Konto. Sobald Konten verfügbar sind, ist die Erstellung eines Kontos optional.</li>
+            <li>Geben Sie bei der Registrierung eine echte, funktionierende E-Mail-Adresse an, die Sie kontrollieren, und bewahren Sie Ihr Passwort und Ihre Zugangsdaten sicher auf. Sie sind für die Aktivitäten unter Ihrem Konto verantwortlich; wenn Sie den Verdacht auf unbefugten Zugriff haben, ändern Sie unverzüglich Ihr Passwort und entfernen Sie nicht erkannte Geräte.</li>
+            <li>Der Kontodienst kann in getrennten Serverregionen betrieben werden. Konten, Berechtigungen und zugehörige Daten in jeder Region sind unabhängig und können nicht zwischen Regionen übertragen, zusammengeführt oder geteilt werden.</li>
+            <li>Zum Schutz der Kontosicherheit und der Dienststabilität kann jedes Konto, wie in der App angezeigt, gleichzeitig auf einer begrenzten Anzahl von Geräten angemeldet sein.</li>
+            <li>Konten sind nur für die persönliche Nutzung bestimmt; registrieren Sie keine Konten in großem Umfang mit automatisierten Mitteln und vermieten, verleihen, übertragen oder verkaufen Sie keine Konten.</li>
+            <li>Sie können Ihr Konto jederzeit im Kontocenter deaktivieren. Die Deaktivierung widerruft alle aktiven Sitzungen und verhindert eine weitere Anmeldung, ohne die Bibliothek auf Ihren Geräten oder die Daten in Ihrem eigenen Speicher zu beeinträchtigen.</li>
+          </ul>
+
+          <h2>4. Ihre Inhalte und Verantwortlichkeiten</h2>
+          <ul>
+            <li>Die Bücher und sonstigen Inhalte, die Sie importieren, lesen, mit Anmerkungen versehen, synchronisieren oder übertragen, verbleiben bei Ihnen oder den jeweiligen Rechteinhabern. Wir erheben keine Rechte an diesen Inhalten und erhalten oder prüfen sie auch nicht.</li>
+            <li>Sie müssen sicherstellen, dass Sie das Recht haben, die von Ihnen importierten Bücher und Dateien zu besitzen und zu nutzen, und die geltenden Urheberrechtsgesetze sowie die Bedingungen der Quellen, aus denen Sie sie bezogen haben, einhalten.</li>
+            <li>Libzora stellt keine Buchinhalte bereit und bietet keine Funktionen zur Umgehung von digitalem Rechtemanagement (DRM). Nutzen Sie den Dienst nicht, um geistiges Eigentum oder andere gesetzliche Rechte anderer zu verletzen.</li>
+            <li>Ihre Bücher, Leseaufzeichnungen und Anmerkungen befinden sich auf Ihren eigenen Geräten oder in einem von Ihnen gewählten Speicher. Bitte erstellen Sie Ihre eigenen Sicherungen; wir können verlorene lokale oder synchronisierte Daten nicht wiederherstellen.</li>
+            <li><strong>Ihr Synchronisierungsschlüssel wird ausschließlich auf Ihren Geräten gespeichert. Wir halten ihn nicht und können ihn nicht wiederherstellen.</strong> Wenn er verloren geht, können verschlüsselte Synchronisierungsdaten und Sicherungen nicht entschlüsselt werden.</li>
+          </ul>
+
+          <h2>5. Dienste Dritter</h2>
+          <p>Einige Funktionen arbeiten mit Diensten Dritter zusammen, darunter Ihr eigener S3-kompatibler Speicher, WebDAV-Dienste, iCloud, die von Ihnen konfigurierten KI-Anbieter, von Plugins aufgerufene Websites, die Kindle-Dienste von Amazon und GitHub. Diese Dienste werden von unabhängigen Dritten betrieben. Wenn Sie sie nutzen, müssen Sie deren Bedingungen und Datenschutzrichtlinien einhalten, und Sie tragen alle damit verbundenen Speicher-, Datenverkehrs- oder Nutzungsentgelte. Wir sind nicht verantwortlich für die Verfügbarkeit, die Sicherheit oder die Datenverarbeitungspraktiken von Diensten Dritter.</p>
+          <p>Plugins werden von ihren jeweiligen Autoren bereitgestellt. Installieren Sie nur Plugins, denen Sie vertrauen, und prüfen Sie die von ihnen angeforderten Berechtigungen sorgfältig.</p>
+
+          <h2>6. KI-Funktionen</h2>
+          <p>Inhalte, die vom KI-Leseassistenten, von der Übersetzung und ähnlichen Funktionen generiert werden, stammen von dem KI-Dienst oder den lokalen Modellen, die Sie konfiguriert haben. Sie können ungenau, unvollständig oder veraltet sein, dienen nur als Referenz und stellen keine professionelle Beratung dar. Urteilen Sie selbst und überprüfen Sie wichtige Informationen.</p>
+
+          <h2>7. Kostenpflichtige Berechtigungen</h2>
+          <p>Die zentralen Funktionen des Dienstes sind kostenlos. Wenn wir kostenpflichtige Berechtigungen anbieten, entsprechen deren Inhalt, Preis, Laufzeit und Aktivierungsmethode der zum jeweiligen Zeitpunkt auf der Kaufsseite beschriebenen Darstellung, und Berechtigungen sind an das beim Kauf verwendete regionale Konto gebunden. Käufe über App-Stores Dritter unterliegen zudem den Abonnement- und Erstattungsregeln dieser Plattformen; soweit geltendes Recht Ihnen gesetzliche Erstattungs- oder Verbraucherrechte gewährt, werden wir diese einhalten. Bis kostenpflichtige Berechtigungen eingeführt werden, sind die zugehörigen Einstiegspunkte klar als noch nicht verfügbar gekennzeichnet.</p>
+
+          <h2>8. Zulässige Nutzung</h2>
+          <p>Bei der Nutzung des Dienstes müssen Sie geltende Gesetze einhalten und dürfen nicht:</p>
+          <ul>
+            <li>rechtswidrige Inhalte hochladen, verbreiten oder verarbeiten oder geistiges Eigentum, die Privatsphäre oder andere Rechte anderer verletzen;</li>
+            <li>den Kontodienst oder die Website angreifen, stören oder beschädigen oder versuchen, sich unbefugten Zugriff auf deren Systeme oder Daten zu verschaffen;</li>
+            <li>die Sicherheitsmaßnahmen des Kontodienstes wie Gerätelimits, Berechtigungsprüfungen oder Registrierungslimits umgehen;</li>
+            <li>sich als andere ausgeben, falsche Registrierungsdaten angeben oder automatisierte Mittel verwenden, um Konten in großem Umfang zu registrieren.</li>
+          </ul>
+
+          <h2>9. Änderungen, Unterbrechungen und Kündigung</h2>
+          <p>Wir können Funktionen im Zuge der Produktentwicklung hinzufügen, ändern oder einstellen und werden versuchen, solche Änderungen vorab in der App oder auf der Website zu erläutern. Der Kontodienst kann durch Wartungsarbeiten, Fehler, Probleme bei vorgelagerten Anbietern oder Ereignisse außerhalb unserer Kontrolle unterbrochen werden. Lokale Lesefunktionen und Bibliotheksfunktionen sind nicht vom Kontodienst abhängig, sodass eine Unterbrechung oder Beendigung keine Auswirkungen auf Daten hat, die auf Ihren Geräten oder in Ihrem eigenen Speicher gespeichert sind.</p>
+          <p>Wenn Sie in schwerwiegender Weise gegen diese Bedingungen verstoßen oder die Dienstsicherheit bedrohen, können wir Ihr Konto einschränken oder deaktivieren. Sie können die Nutzung des Dienstes jederzeit beenden und Ihr Konto deaktivieren.</p>
+
+          <h2>10. Haftungsausschluss und Haftungsbeschränkung</h2>
+          <p>Im größtmöglichen nach geltendem Recht zulässigen Umfang wird der Dienst „wie besehen“ und „wie verfügbar“ bereitgestellt, ohne jegliche ausdrückliche oder stillschweigende Gewährleistung, einschließlich Gewährleistungen der Marktgängigkeit, der Eignung für einen bestimmten Zweck, der Nichtverletzung von Rechten Dritter oder eines ununterbrochenen oder fehlerfreien Betriebs.</p>
+          <p>Im größtmöglichen nach geltendem Recht zulässigen Umfang haften wir nicht für indirekte, zufällige oder Folgeschäden, die aus Ihrer Nutzung des Dienstes oder Ihrer Unfähigkeit, ihn zu nutzen, entstehen, einschließlich Datenverlust, Verlust von Leseaufzeichnungen oder Anmerkungen, Daten, die aufgrund eines verlorenen Synchronisierungsschlüssels nicht entschlüsselt werden können, Ausfällen von Diensten Dritter oder Schäden an Geräten. Nichts in diesem Abschnitt schließt eine Haftung aus oder beschränkt sie, die nach dem Gesetz nicht ausgeschlossen oder beschränkt werden kann.</p>
+
+          <h2>11. Änderungen dieser Bedingungen</h2>
+          <p>Wir können diese Bedingungen von Zeit zu Zeit aktualisieren. Die aktualisierte Version wird mit einem neuen Datum des Inkrafttretens auf dieser Seite veröffentlicht; bei wesentlichen Änderungen geben wir einen deutlichen Hinweis in der App oder auf der Website. Wenn Sie den Dienst nach dem Inkrafttreten einer Änderung weiterhin nutzen, bedeutet dies, dass Sie die aktualisierten Bedingungen akzeptieren; wenn Sie nicht zustimmen, stellen Sie bitte die Nutzung des Dienstes ein.</p>
+
+          <h2>12. Anwendbares Recht und Streitigkeiten</h2>
+          <p>Streitigkeiten, die sich aus oder im Zusammenhang mit diesen Bedingungen oder dem Dienst ergeben, sollten zunächst durch Verhandlungen in gutem Glauben beigelegt werden; wenn die Verhandlungen scheitern, kann jede Partei die Streitigkeit einem zuständigen Gericht vorlegen. Diese Bedingungen unterliegen dem geltenden Recht, ohne Ihre zwingenden Verbraucherrechte nach dem Recht des Landes oder der Region, in dem bzw. der Sie leben, zu beeinträchtigen.</p>
+
+          <h2>13. Kontakt</h2>
+          <p>Wenn Sie Fragen oder Feedback zu diesen Bedingungen haben, eröffnen Sie ein Issue auf <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> oder erreichen Sie uns über die QQ-Benutzergruppe 1109898894.</p></article>
+      
+        <article data-legal="fr-FR" lang="fr-FR"><h1>Conditions d’utilisation</h1>
+          <p class="legal-meta">Date d’entrée en vigueur : 24 novembre 2026</p>
+          <div class="legal-summary">
+            Libzora est un lecteur de livres numériques et un gestionnaire de bibliothèque open source, axé sur le traitement local, dont les fonctions essentielles de lecture et de gestion de bibliothèque sont gratuites. Il vous appartient de vous assurer que vous disposez du droit légal d’utiliser le contenu que vous importez, des services tiers que vous configurez, et de conserver votre clé de synchronisation en lieu sûr. Le logiciel est fourni « en l’état ».
+          </div>
+
+          <h2>1. Acceptation</h2>
+          <p>Les présentes Conditions d’utilisation (« Conditions ») constituent un accord entre vous et kingstacker, le développeur de Libzora (« nous »), régissant votre téléchargement, votre installation et votre utilisation des applications Libzora (ordinateur de bureau et mobile), du site web (libzora.stacker.beauty) et du service de compte (ensemble, le « Service »). En téléchargeant, installant, accédant au Service ou en l’utilisant, ou en créant un compte, vous confirmez avoir lu et compris les présentes Conditions ainsi que la <a href="privacy.html" data-keep-lang>Politique de confidentialité</a>, et y consentir. Si vous n’acceptez pas ces Conditions, n’utilisez pas le Service ou cessez immédiatement de l’utiliser.</p>
+
+          <h2>2. Licence logicielle</h2>
+          <p>Le code source de Libzora est publié sous la <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU General Public License, version 3 (GPL-3.0)</a>. Aucune disposition des présentes Conditions ne limite les droits qui vous sont accordés par la GPL-3.0 pour utiliser, copier, modifier et redistribuer le code source du logiciel ; en cas de divergence entre les deux concernant le logiciel lui-même, la GPL-3.0 prévaut. Les composants tiers inclus dans le logiciel sont soumis à leurs propres conditions de licence, qui sont énumérées dans les mentions relatives aux tiers de l’application et du dépôt.</p>
+          <p>Le nom « Libzora », le logo et les icônes identifient les versions officielles de ce projet. Si vous distribuez une version modifiée, vous devez la distinguer clairement afin que d’autres ne soient pas induits en erreur en croyant qu’il s’agit d’une version officielle ou qu’elle est approuvée par nous.</p>
+
+          <h2>3. Comptes</h2>
+          <ul>
+            <li>Les fonctions essentielles de lecture locale et de gestion de bibliothèque ne nécessitent aucun compte. Lorsque les comptes seront disponibles, leur création sera facultative.</li>
+            <li>Fournissez une adresse e-mail réelle et fonctionnelle dont vous avez le contrôle lors de l’inscription, et conservez votre mot de passe et vos identifiants en lieu sûr. Vous êtes responsable de l’activité effectuée sous votre compte ; si vous soupçonnez un accès non autorisé, changez immédiatement votre mot de passe et retirez tout appareil non reconnu.</li>
+            <li>Le service de compte peut fonctionner dans des régions de serveurs distinctes. Les comptes, les droits et les données associées de chaque région sont indépendants et ne peuvent être transférés, fusionnés ou partagés entre régions.</li>
+            <li>Afin de protéger la sécurité des comptes et la stabilité du service, chaque compte peut être connecté simultanément sur un nombre limité d’appareils, tel qu’indiqué dans l’application.</li>
+            <li>Les comptes sont réservés à un usage personnel ; ne créez pas de comptes en masse par des moyens automatisés, et ne les louez, ne les prêtez, ne les transférez ni ne les vendez pas.</li>
+            <li>Vous pouvez désactiver votre compte à tout moment dans le centre de compte. La désactivation révoque toutes les sessions actives et empêche toute connexion ultérieure, sans affecter la bibliothèque de vos appareils ni les données de votre propre stockage.</li>
+          </ul>
+
+          <h2>4. Votre contenu et vos responsabilités</h2>
+          <ul>
+            <li>Les livres et autres contenus que vous importez, lisez, annotez, synchronisez ou transférez restent votre propriété ou celle des titulaires de droits concernés. Nous ne revendiquons aucun droit sur ce contenu et nous ne le recevons ni ne l’examinons.</li>
+            <li>Vous devez vous assurer que vous disposez du droit légal de détenir et d’utiliser les livres et fichiers que vous importez, et respecter les lois applicables en matière de droit d’auteur ainsi que les conditions des sources auprès desquelles vous les avez obtenus.</li>
+            <li>Libzora ne fournit pas de contenu de livres et ne propose pas de fonctions permettant de contourner la gestion des droits numériques (DRM). N’utilisez pas le Service pour porter atteinte à la propriété intellectuelle ou aux autres droits légaux de quiconque.</li>
+            <li>Vos livres, vos historiques de lecture et vos annotations résident sur vos propres appareils ou dans le stockage que vous choisissez. Veuillez conserver vos propres sauvegardes ; nous ne pouvons pas restaurer des données locales ou synchronisées perdues.</li>
+            <li><strong>Votre clé de synchronisation est stockée uniquement sur vos appareils. Nous ne la détenons pas et ne pouvons pas la récupérer.</strong> Si elle est perdue, les données de synchronisation chiffrées et les sauvegardes ne peuvent pas être déchiffrées.</li>
+          </ul>
+
+          <h2>5. Services tiers</h2>
+          <p>Certaines fonctions interagissent avec des services tiers, notamment votre propre stockage compatible S3, des services WebDAV, iCloud, les fournisseurs d’IA que vous configurez, les sites consultés par les plugins, les services Kindle d’Amazon et GitHub. Ces services sont exploités par des tiers indépendants. Lorsque vous les utilisez, vous devez respecter leurs conditions et politiques de confidentialité, et vous assumez les frais de stockage, de trafic ou d’utilisation qu’ils impliquent. Nous ne sommes pas responsables de la disponibilité, de la sécurité ou des pratiques de traitement des données des services tiers.</p>
+          <p>Les plugins sont fournis par leurs auteurs respectifs. N’installez que des plugins auxquels vous faites confiance et examinez attentivement les autorisations qu’ils demandent.</p>
+
+          <h2>6. Fonctions d’IA</h2>
+          <p>Le contenu généré par l’assistant de lecture IA, la traduction et les fonctions similaires provient du service d’IA ou des modèles locaux que vous configurez. Il peut être inexact, incomplet ou obsolète, est fourni à titre de référence uniquement et ne constitue pas un avis professionnel. Faites preuve de votre propre jugement et vérifiez les informations importantes.</p>
+
+          <h2>7. Droits payants</h2>
+          <p>Les fonctions essentielles du Service sont gratuites. Si nous proposons des droits payants, leur contenu, leur prix, leur durée et leur mode d’activation sont tels que décrits sur la page d’achat au moment de l’achat, et les droits sont liés au compte régional utilisé lors de l’achat. Les achats effectués via les boutiques d’applications tierces sont également soumis aux règles d’abonnement et de remboursement de ces plateformes ; lorsque la loi applicable vous accorde des droits légaux de remboursement ou des droits de consommation, nous les respecterons. Jusqu’au lancement des droits payants, les points d’entrée associés sont clairement indiqués comme non encore disponibles.</p>
+
+          <h2>8. Utilisation acceptable</h2>
+          <p>Lorsque vous utilisez le Service, vous devez respecter les lois applicables et vous ne devez pas :</p>
+          <ul>
+            <li>téléverser, distribuer ou traiter des contenus illicites, ni porter atteinte à la propriété intellectuelle, à la vie privée ou aux autres droits d’autrui ;</li>
+            <li>attaquer, perturber ou endommager le service de compte ou le site web, ni tenter d’accéder sans autorisation à leurs systèmes ou données ;</li>
+            <li>contourner les mesures de sécurité du service de compte, telles que les limites d’appareils, les vérifications de droits ou les limites d’inscription ;</li>
+            <li>usurper l’identité d’autrui, fournir de faux renseignements d’inscription ou utiliser des moyens automatisés pour créer des comptes en masse.</li>
+          </ul>
+
+          <h2>9. Modifications, interruptions et résiliation</h2>
+          <p>Nous pouvons ajouter, modifier ou supprimer des fonctions au fur et à mesure de l’évolution du produit et nous nous efforcerons d’expliquer ces changements à l’avance dans l’application ou sur le site web. Le service de compte peut être interrompu par des opérations de maintenance, des pannes, des problèmes en amont ou des événements échappant à notre contrôle. Les fonctions de lecture locale et de gestion de bibliothèque ne dépendent pas du service de compte ; une interruption ou une résiliation n’affecte donc pas les données stockées sur vos appareils ou dans votre propre stockage.</p>
+          <p>Si vous enfreignez gravement les présentes Conditions ou menacez la sécurité du service, nous pouvons restreindre ou désactiver votre compte. Vous pouvez cesser d’utiliser le Service et désactiver votre compte à tout moment.</p>
+
+          <h2>10. Exclusion de garanties et limitation de responsabilité</h2>
+          <p>Dans toute la mesure permise par la loi applicable, le Service est fourni « en l’état » et « selon disponibilité », sans garantie d’aucune sorte, expresse ou implicite, y compris les garanties de qualité marchande, d’adéquation à un usage particulier, d’absence de contrefaçon, ou de fonctionnement ininterrompu ou exempt d’erreurs.</p>
+          <p>Dans toute la mesure permise par la loi applicable, nous ne sommes pas responsables des pertes indirectes, accessoires ou consécutives découlant de votre utilisation du Service ou de votre impossibilité de l’utiliser, y compris la perte de données, la perte d’historiques de lecture ou d’annotations, les données qui ne peuvent pas être déchiffrées parce qu’une clé de synchronisation a été perdue, les défaillances de services tiers ou les dommages causés aux appareils. Aucune disposition de la présente section n’exclut ni ne limite une responsabilité qui ne peut être exclue ou limitée par la loi.</p>
+
+          <h2>11. Modifications des présentes conditions</h2>
+          <p>Nous pouvons mettre à jour les présentes Conditions de temps à autre. La version mise à jour sera publiée sur cette page avec une nouvelle date d’entrée en vigueur ; pour les modifications importantes, nous vous en informerons de manière visible dans l’application ou sur le site web. Le fait de continuer à utiliser le Service après l’entrée en vigueur d’une modification signifie que vous acceptez les Conditions mises à jour ; si vous n’êtes pas d’accord, veuillez cesser d’utiliser le Service.</p>
+
+          <h2>12. Droit applicable et litiges</h2>
+          <p>Tout litige découlant des présentes Conditions ou du Service, ou s’y rapportant, doit d’abord être résolu par une négociation de bonne foi ; si la négociation échoue, l’une ou l’autre partie peut porter le litige devant un tribunal compétent. Les présentes Conditions sont régies par la loi applicable, sans affecter les droits impératifs des consommateurs dont vous bénéficiez en vertu des lois du pays ou de la région où vous résidez.</p>
+
+          <h2>13. Contact</h2>
+          <p>Si vous avez des questions ou des commentaires au sujet des présentes Conditions, ouvrez un ticket sur <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> ou contactez-nous via le groupe d’utilisateurs QQ 1109898894.</p></article>
+      
+        <article data-legal="es-ES" lang="es-ES"><h1>Términos del servicio</h1>
+          <p class="legal-meta">Fecha de entrada en vigor: 24 de noviembre de 2026</p>
+          <div class="legal-summary">
+            Libzora es un lector de libros electrónicos y gestor de biblioteca de código abierto y con enfoque local, cuyas funciones principales de lectura y biblioteca son gratuitas. Usted es responsable de asegurarse de tener el derecho legal de usar el contenido que importa, de los servicios de terceros que configure y de mantener segura su clave de sincronización. El software se proporciona “tal cual”.
+          </div>
+
+          <h2>1. Aceptación</h2>
+          <p>Estos Términos del servicio (los “Términos”) constituyen un acuerdo entre usted y kingstacker, el desarrollador de Libzora (“nosotros”), y rigen la descarga, instalación y uso de las aplicaciones de Libzora (de escritorio y móviles), el sitio web (libzora.stacker.beauty) y el servicio de cuenta (en conjunto, el “Servicio”). Al descargar, instalar, acceder o usar el Servicio, o al crear una cuenta, usted confirma que ha leído y comprendido estos Términos y la <a href="privacy.html" data-keep-lang>Política de privacidad</a>, y que los acepta. Si no está de acuerdo, no use el Servicio o deje de usarlo de inmediato.</p>
+
+          <h2>2. Licencia del software</h2>
+          <p>El código fuente de Libzora se publica bajo la <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">Licencia Pública General de GNU, versión 3 (GPL-3.0)</a>. Nada en estos Términos limita los derechos que le otorga la GPL-3.0 para usar, copiar, modificar y redistribuir el código fuente del software; cuando ambas difieran respecto al software en sí, prevalecerá la GPL-3.0. Los componentes de terceros incluidos en el software están sujetos a sus propios términos de licencia, que se enumeran en los avisos de terceros de la aplicación y del repositorio.</p>
+          <p>El nombre, el logotipo y los iconos de “Libzora” identifican las compilaciones oficiales de este proyecto. Si distribuye una versión modificada, debe distinguirla claramente para que otras personas no sean inducidas a creer que se trata de una compilación oficial o que cuenta con nuestro respaldo.</p>
+
+          <h2>3. Cuentas</h2>
+          <ul>
+            <li>Las funciones principales de lectura local y gestión de biblioteca no requieren una cuenta. Cuando las cuentas estén disponibles, crearlas será opcional.</li>
+            <li>Al registrarse, proporcione una dirección de correo electrónico real y operativa bajo su control, y mantenga seguros su contraseña y sus credenciales. Usted es responsable de la actividad realizada con su cuenta; si sospecha de un acceso no autorizado, cambie su contraseña de inmediato y elimine los dispositivos que no reconozca.</li>
+            <li>El servicio de cuenta puede operar en regiones de servidor separadas. Las cuentas, los derechos y los datos relacionados de cada región son independientes y no pueden transferirse, fusionarse ni compartirse entre regiones.</li>
+            <li>Para proteger la seguridad de las cuentas y la estabilidad del servicio, cada cuenta puede iniciar sesión en un número limitado de dispositivos a la vez, según se muestra en la aplicación.</li>
+            <li>Las cuentas son solo para uso personal; no registre cuentas de forma masiva por medios automatizados, ni las alquile, preste, transfiera o venda.</li>
+            <li>Puede desactivar su cuenta en cualquier momento desde el centro de cuentas. La desactivación revoca todas las sesiones activas e impide inicios de sesión posteriores, sin afectar a la biblioteca de sus dispositivos ni a los datos de su propio almacenamiento.</li>
+          </ul>
+
+          <h2>4. Su contenido y sus responsabilidades</h2>
+          <ul>
+            <li>Los libros y demás contenido que importe, lea, anote, sincronice o transfiera siguen siendo suyos o de sus respectivos titulares de derechos. No reclamamos ningún derecho sobre ese contenido y no lo recibimos ni lo revisamos.</li>
+            <li>Debe asegurarse de tener el derecho legal de conservar y usar los libros y archivos que importa, y cumplir las leyes de derechos de autor aplicables y los términos de las fuentes de las que los obtuvo.</li>
+            <li>Libzora no suministra contenido de libros ni ofrece funciones para eludir la gestión de derechos digitales (DRM). No use el Servicio para infringir la propiedad intelectual ni otros derechos legales de terceros.</li>
+            <li>Sus libros, registros de lectura y anotaciones residen en sus propios dispositivos o en el almacenamiento que usted elija. Conserve sus propias copias de seguridad; no podemos restaurar datos locales o sincronizados que se hayan perdido.</li>
+            <li><strong>Su clave de sincronización se almacena únicamente en sus dispositivos. Nosotros no la poseemos y no podemos recuperarla.</strong> Si se pierde, los datos de sincronización cifrados y las copias de seguridad no podrán descifrarse.</li>
+          </ul>
+
+          <h2>5. Servicios de terceros</h2>
+          <p>Algunas funciones operan junto con servicios de terceros, incluidos su propio almacenamiento compatible con S3, servicios WebDAV, iCloud, los proveedores de IA que configure, los sitios a los que acceden los complementos, los servicios Kindle de Amazon y GitHub. Estos servicios son operados por terceros independientes. Cuando los use, deberá cumplir sus términos y políticas de privacidad, y asumirá cualquier cargo por almacenamiento, tráfico o uso que conlleven. No somos responsables de la disponibilidad, la seguridad ni las prácticas de tratamiento de datos de los servicios de terceros.</p>
+          <p>Los complementos son proporcionados por sus respectivos autores. Instale únicamente complementos de su confianza y revise con atención los permisos que solicitan.</p>
+
+          <h2>6. Funciones de IA</h2>
+          <p>El contenido generado por el asistente de lectura con IA, la traducción y funciones similares proviene del servicio de IA o de los modelos locales que usted configure. Puede ser inexacto, incompleto o estar desactualizado, se ofrece solo a modo de referencia y no constituye asesoramiento profesional. Use su propio criterio y verifique la información importante.</p>
+
+          <h2>7. Derechos de pago</h2>
+          <p>Las funciones principales del Servicio son gratuitas. Si ofrecemos derechos de pago, su contenido, precio, duración y método de activación serán los descritos en la página de compra en ese momento, y los derechos estarán vinculados a la cuenta regional utilizada en la compra. Las compras realizadas a través de tiendas de aplicaciones de terceros también están sujetas a las normas de suscripción y reembolso de dichas plataformas; cuando la ley aplicable le conceda derechos legales de reembolso o derechos del consumidor, los respetaremos. Hasta que se lancen los derechos de pago, los puntos de acceso correspondientes se marcarán claramente como aún no disponibles.</p>
+
+          <h2>8. Uso aceptable</h2>
+          <p>Al usar el Servicio debe cumplir las leyes aplicables y no debe:</p>
+          <ul>
+            <li>cargar, distribuir o procesar contenido ilícito, ni infringir la propiedad intelectual, la privacidad u otros derechos de terceros;</li>
+            <li>atacar, interrumpir o dañar el servicio de cuenta o el sitio web, ni intentar obtener acceso no autorizado a sus sistemas o datos;</li>
+            <li>eludir las medidas de seguridad del servicio de cuenta, como los límites de dispositivos, las comprobaciones de derechos o los límites de registro;</li>
+            <li>suplantar a otras personas, proporcionar datos de registro falsos o usar medios automatizados para registrar cuentas de forma masiva.</li>
+          </ul>
+
+          <h2>9. Cambios, interrupciones y terminación</h2>
+          <p>Podemos añadir, cambiar o retirar funciones a medida que el producto evoluciona, y trataremos de explicar dichos cambios con antelación en la aplicación o en el sitio web. El servicio de cuenta puede verse interrumpido por mantenimiento, fallos, problemas de terceros proveedores o acontecimientos ajenos a nuestro control. Las funciones de lectura local y de biblioteca no dependen del servicio de cuenta, por lo que una interrupción o terminación no afecta a los datos almacenados en sus dispositivos ni en su propio almacenamiento.</p>
+          <p>Si infringe gravemente estos Términos o amenaza la seguridad del servicio, podemos restringir o desactivar su cuenta. Puede dejar de usar el Servicio y desactivar su cuenta en cualquier momento.</p>
+
+          <h2>10. Exención de garantías y limitación de responsabilidad</h2>
+          <p>En la máxima medida permitida por la ley aplicable, el Servicio se proporciona “tal cual” y “según disponibilidad”, sin garantías de ningún tipo, expresas o implícitas, incluidas las garantías de comerciabilidad, idoneidad para un fin concreto, no infracción, o funcionamiento ininterrumpido o libre de errores.</p>
+          <p>En la máxima medida permitida por la ley aplicable, no somos responsables de ninguna pérdida indirecta, incidental o consecuente derivada del uso o de la imposibilidad de usar el Servicio, incluida la pérdida de datos, la pérdida de registros de lectura o anotaciones, los datos que no puedan descifrarse por la pérdida de una clave de sincronización, los fallos de servicios de terceros o los daños a los dispositivos. Nada en esta sección excluye ni limita la responsabilidad que la ley no permita excluir o limitar.</p>
+
+          <h2>11. Cambios en estos términos</h2>
+          <p>Podemos actualizar estos Términos ocasionalmente. La versión actualizada se publicará en esta página con una nueva fecha de entrada en vigor; para los cambios importantes daremos un aviso destacado en la aplicación o en el sitio web. Si continúa usando el Servicio después de que un cambio entre en vigor, se entenderá que acepta los Términos actualizados; si no está de acuerdo, deje de usar el Servicio.</p>
+
+          <h2>12. Ley aplicable y disputas</h2>
+          <p>Cualquier disputa que surja de estos Términos o del Servicio, o que guarde relación con ellos, deberá resolverse primero mediante negociación de buena fe; si la negociación fracasa, cualquiera de las partes podrá someter la disputa a un tribunal de jurisdicción competente. Estos Términos se rigen por la ley aplicable, sin afectar a los derechos obligatorios del consumidor que le correspondan según las leyes del país o región donde resida.</p>
+
+          <h2>13. Contacto</h2>
+          <p>Si tiene preguntas o comentarios sobre estos Términos, abra un issue en <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> o póngase en contacto con nosotros a través del grupo de usuarios de QQ 1109898894.</p></article>
+      
+        <article data-legal="it-IT" lang="it-IT"><h1>Termini di servizio</h1>
+          <p class="legal-meta">Data di entrata in vigore: 24 novembre 2026</p>
+          <div class="legal-summary">
+            Libzora è un lettore di ebook e gestore di libreria open source e local-first, le cui funzionalità principali di lettura e gestione della libreria sono gratuite. Sei responsabile di assicurarti di avere il diritto legale di utilizzare i contenuti che importi, dei servizi di terze parti che configuri e di mantenere al sicuro la tua chiave di sincronizzazione. Il software viene fornito “così com'è”.
+          </div>
+
+          <h2>1. Accettazione</h2>
+          <p>I presenti Termini di servizio (“Termini”) costituiscono un accordo tra te e kingstacker, lo sviluppatore di Libzora (“noi”), che disciplina il download, l'installazione e l'utilizzo delle app Libzora (desktop e mobile), del sito web (libzora.stacker.beauty) e del servizio account (insieme, il “Servizio”). Scaricando, installando, accedendo o utilizzando il Servizio, oppure creando un account, confermi di aver letto, compreso e accettato i presenti Termini e l'<a href="privacy.html" data-keep-lang>Informativa sulla privacy</a>. Se non sei d'accordo, non utilizzare o interrompi immediatamente l'utilizzo del Servizio.</p>
+
+          <h2>2. Licenza del software</h2>
+          <p>Il codice sorgente di Libzora è rilasciato sotto la <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU General Public License, versione 3 (GPL-3.0)</a>. Nessuna disposizione dei presenti Termini limita i diritti concessi ai sensi della GPL-3.0 di utilizzare, copiare, modificare e ridistribuire il codice sorgente del software; ove le due discipline differiscano per quanto riguarda il software stesso, prevale la GPL-3.0. I componenti di terze parti inclusi nel software sono soggetti alle rispettive condizioni di licenza, elencate nelle note di terze parti nell'app e nel repository.</p>
+          <p>Il nome, il logo e le icone “Libzora” identificano le build ufficiali di questo progetto. Se distribuisci una versione modificata, devi distinguerla chiaramente affinché altri non siano indotti a credere che si tratti di una build ufficiale o approvata da noi.</p>
+
+          <h2>3. Account</h2>
+          <ul>
+            <li>Le funzionalità principali di lettura e gestione della libreria locale non richiedono un account. Una volta disponibili gli account, crearne uno è facoltativo.</li>
+            <li>Fornisci un indirizzo e-mail reale e funzionante sotto il tuo controllo al momento della registrazione e mantieni al sicuro la password e le credenziali. Sei responsabile dell'attività svolta con il tuo account; se sospetti un accesso non autorizzato, cambia immediatamente la password e rimuovi eventuali dispositivi non riconosciuti.</li>
+            <li>Il servizio account può operare in regioni server separate. Gli account, i diritti e i dati correlati in ciascuna regione sono indipendenti e non possono essere trasferiti, uniti o condivisi tra regioni.</li>
+            <li>Per proteggere la sicurezza degli account e la stabilità del servizio, ogni account può essere connesso contemporaneamente su un numero limitato di dispositivi, come mostrato nell'app.</li>
+            <li>Gli account sono solo per uso personale; non registrare account in massa con mezzi automatizzati, né affittarli, prestarli, trasferirli o venderli.</li>
+            <li>Puoi disattivare il tuo account in qualsiasi momento dal centro account. La disattivazione revoca tutte le sessioni attive e impedisce ulteriori accessi, senza influire sulla libreria sui tuoi dispositivi o sui dati nel tuo spazio di archiviazione.</li>
+          </ul>
+
+          <h2>4. I tuoi contenuti e le tue responsabilità</h2>
+          <ul>
+            <li>I libri e gli altri contenuti che importi, leggi, annoti, sincronizzi o trasferisci restano tuoi o dei rispettivi titolari dei diritti. Non rivendichiamo alcun diritto su tali contenuti e non li riceviamo né li esaminiamo.</li>
+            <li>Devi assicurarti di avere il diritto legale di possedere e utilizzare i libri e i file che importi e rispettare le leggi sul diritto d'autore applicabili e i termini delle fonti da cui li hai ottenuti.</li>
+            <li>Libzora non fornisce contenuti di libri né offre funzionalità per aggirare la gestione dei diritti digitali (DRM). Non utilizzare il Servizio per violare la proprietà intellettuale o altri diritti legali di chiunque.</li>
+            <li>I tuoi libri, le tue schede di lettura e le tue annotazioni risiedono sui tuoi dispositivi o nello spazio di archiviazione che scegli. Conserva i tuoi backup; non possiamo ripristinare dati locali o sincronizzati andati persi.</li>
+            <li><strong>La tua chiave di sincronizzazione è memorizzata solo sui tuoi dispositivi. Non la possediamo e non possiamo recuperarla.</strong> Se viene persa, i dati sincronizzati crittografati e i backup non possono essere decifrati.</li>
+          </ul>
+
+          <h2>5. Servizi di terze parti</h2>
+          <p>Alcune funzionalità operano insieme a servizi di terze parti, tra cui il tuo spazio di archiviazione compatibile con S3, i servizi WebDAV, iCloud, i fornitori di AI che configuri, i siti accessibili tramite plugin, i servizi Kindle di Amazon e GitHub. Questi servizi sono gestiti da terze parti indipendenti. Quando li utilizzi devi rispettare i loro termini e le loro informative sulla privacy, e ti fai carico di eventuali costi di archiviazione, traffico o utilizzo che comportano. Non siamo responsabili della disponibilità, della sicurezza o delle pratiche di gestione dei dati dei servizi di terze parti.</p>
+          <p>I plugin sono forniti dai rispettivi autori. Installa solo plugin di cui ti fidi e rivedi attentamente le autorizzazioni che richiedono.</p>
+
+          <h2>6. Funzionalità AI</h2>
+          <p>I contenuti generati dall'assistente di lettura AI, dalla traduzione e da funzionalità simili provengono dal servizio AI o dai modelli locali che configuri. Possono essere imprecisi, incompleti o obsoleti, sono forniti solo a scopo di riferimento e non costituiscono consulenza professionale. Usa il tuo giudizio e verifica le informazioni importanti.</p>
+
+          <h2>7. Diritti a pagamento</h2>
+          <p>Le funzionalità principali del Servizio sono gratuite. Se offriamo diritti a pagamento, il loro contenuto, prezzo, durata e modalità di attivazione sono quelli descritti nella pagina di acquisto al momento dell'acquisto, e i diritti sono legati all'account regionale utilizzato per l'acquisto. Gli acquisti effettuati tramite gli app store di terze parti sono inoltre soggetti alle regole di abbonamento e rimborso di tali piattaforme; ove la legge applicabile ti riconosca diritti legali di rimborso o diritti dei consumatori, li rispetteremo. Fino al lancio dei diritti a pagamento, i relativi punti di accesso sono chiaramente contrassegnati come non ancora disponibili.</p>
+
+          <h2>8. Uso accettabile</h2>
+          <p>Quando utilizzi il Servizio devi rispettare le leggi applicabili e non devi:</p>
+          <ul>
+            <li>caricare, distribuire o trattare contenuti illeciti, o violare la proprietà intellettuale, la privacy o altri diritti altrui;</li>
+            <li>attaccare, interrompere o danneggiare il servizio account o il sito web, o tentare di ottenere un accesso non autorizzato ai loro sistemi o dati;</li>
+            <li>aggirare le misure di sicurezza del servizio account, come i limiti di dispositivi, i controlli sui diritti o i limiti di registrazione;</li>
+            <li>impersonare altri, fornire dati di registrazione falsi o utilizzare mezzi automatizzati per registrare account in massa.</li>
+          </ul>
+
+          <h2>9. Modifiche, interruzioni e cessazione</h2>
+          <p>Possiamo aggiungere, modificare o interrompere funzionalità con l'evoluzione del prodotto e cercheremo di spiegare tali modifiche in anticipo nell'app o sul sito web. Il servizio account può essere interrotto da manutenzione, guasti, problemi a monte o eventi al di fuori del nostro controllo. Le funzionalità di lettura e gestione della libreria locale non dipendono dal servizio account, pertanto un'interruzione o cessazione non influisce sui dati memorizzati sui tuoi dispositivi o nel tuo spazio di archiviazione.</p>
+          <p>Se violi gravemente i presenti Termini o minacci la sicurezza del servizio, possiamo limitare o disattivare il tuo account. Puoi smettere di utilizzare il Servizio e disattivare il tuo account in qualsiasi momento.</p>
+
+          <h2>10. Esclusione di garanzie e limitazione di responsabilità</h2>
+          <p>Nella massima misura consentita dalla legge applicabile, il Servizio è fornito “così com'è” e “come disponibile”, senza garanzie di alcun tipo, esplicite o implicite, comprese le garanzie di commerciabilità, idoneità a uno scopo particolare, non violazione o funzionamento ininterrotto o privo di errori.</p>
+          <p>Nella massima misura consentita dalla legge applicabile, non siamo responsabili per alcuna perdita indiretta, incidentale o consequenziale derivante dall'uso o dall'impossibilità di utilizzare il Servizio, inclusa la perdita di dati, la perdita di schede di lettura o annotazioni, dati che non possono essere decifrati a causa della perdita di una chiave di sincronizzazione, malfunzionamenti di servizi di terze parti o danni ai dispositivi. Nessuna disposizione della presente sezione esclude o limita responsabilità che non può essere esclusa o limitata per legge.</p>
+
+          <h2>11. Modifiche ai presenti termini</h2>
+          <p>Possiamo aggiornare periodicamente i presenti Termini. La versione aggiornata sarà pubblicata su questa pagina con una nuova data di entrata in vigore; per modifiche sostanziali forniremo un avviso ben visibile nell'app o sul sito web. Continuare a utilizzare il Servizio dopo l'entrata in vigore di una modifica significa accettare i Termini aggiornati; se non sei d'accordo, ti preghiamo di smettere di utilizzare il Servizio.</p>
+
+          <h2>12. Legge applicabile e controversie</h2>
+          <p>Qualsiasi controversia derivante da o relativa ai presenti Termini o al Servizio dovrebbe essere risolta innanzitutto tramite negoziazione in buona fede; se la negoziazione fallisce, ciascuna parte può sottoporre la controversia a un tribunale competente. I presenti Termini sono disciplinati dalla legge applicabile, senza pregiudizio per i diritti obbligatori dei consumatori che ti spettano ai sensi delle leggi del paese o della regione in cui risiedi.</p>
+
+          <h2>13. Contatti</h2>
+          <p>Se hai domande o feedback sui presenti Termini, apri una segnalazione su <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> o contattaci tramite il gruppo utenti QQ 1109898894.</p></article>
+      
+        <article data-legal="pt-BR" lang="pt-BR"><h1>Termos de Serviço</h1>
+          <p class="legal-meta">Data de vigência: 24 de novembro de 2026</p>
+          <div class="legal-summary">
+            O Libzora é um leitor de ebooks e gerenciador de biblioteca de código aberto com foco local, cujos recursos essenciais de leitura e de biblioteca são gratuitos. Você é responsável por garantir que tem o direito legal de usar o conteúdo que importa, por quaisquer serviços de terceiros que configurar e por manter sua chave de sincronização em segurança. O software é fornecido “no estado em que se encontra”.
+          </div>
+
+          <h2>1. Aceitação</h2>
+          <p>Estes Termos de Serviço (“Termos”) constituem um acordo entre você e kingstacker, o desenvolvedor do Libzora (“nós”), que rege o seu download, a instalação e o uso dos aplicativos Libzora (desktop e móvel), do site (libzora.stacker.beauty) e do serviço de conta (em conjunto, o “Serviço”). Ao baixar, instalar, acessar ou usar o Serviço, ou ao criar uma conta, você confirma que leu, compreendeu e concorda com estes Termos e com a <a href="privacy.html" data-keep-lang>Política de Privacidade</a>. Se você não concordar, não use ou interrompa imediatamente o uso do Serviço.</p>
+
+          <h2>2. Licença do software</h2>
+          <p>O código-fonte do Libzora é distribuído sob a <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">Licença Pública Geral GNU, versão 3 (GPL-3.0)</a>. Nada nestes Termos limita os direitos que lhe são concedidos pela GPL-3.0 de usar, copiar, modificar e redistribuir o código-fonte do software; quando os dois divergirem em relação ao próprio software, a GPL-3.0 prevalece. Os componentes de terceiros incluídos no software estão sujeitos aos seus próprios termos de licença, que estão listados nos avisos de terceiros no aplicativo e no repositório.</p>
+          <p>O nome, o logotipo e os ícones “Libzora” identificam as compilações oficiais deste projeto. Se você distribuir uma versão modificada, deverá distingui-la claramente para que outros não sejam induzidos a acreditar que se trata de uma compilação oficial ou endossada por nós.</p>
+
+          <h2>3. Contas</h2>
+          <ul>
+            <li>Os recursos essenciais de leitura local e de gerenciamento de biblioteca não exigem conta. Quando as contas estiverem disponíveis, criar uma será opcional.</li>
+            <li>Forneça um endereço de e-mail real e funcional sob seu controle ao se registrar e mantenha sua senha e credenciais em segurança. Você é responsável pela atividade em sua conta; se suspeitar de acesso não autorizado, altere sua senha imediatamente e remova quaisquer dispositivos não reconhecidos.</li>
+            <li>O serviço de conta pode operar em regiões de servidor separadas. As contas, os direitos e os dados relacionados em cada região são independentes e não podem ser transferidos, mesclados ou compartilhados entre regiões.</li>
+            <li>Para proteger a segurança da conta e a estabilidade do serviço, cada conta pode ter sessão iniciada em um número limitado de dispositivos ao mesmo tempo, conforme exibido no aplicativo.</li>
+            <li>As contas destinam-se apenas ao uso pessoal; não registre contas em massa por meios automatizados nem as alugue, empreste, transfira ou venda.</li>
+            <li>Você pode desativar sua conta a qualquer momento na central de contas. A desativação revoga todas as sessões ativas e impede novos inícios de sessão, sem afetar a biblioteca em seus dispositivos ou os dados no seu próprio armazenamento.</li>
+          </ul>
+
+          <h2>4. Seu conteúdo e suas responsabilidades</h2>
+          <ul>
+            <li>Os livros e demais conteúdos que você importa, lê, anota, sincroniza ou transfere permanecem seus ou dos respectivos titulares de direitos. Não reivindicamos nenhum direito sobre esse conteúdo e não o recebemos nem o revisamos.</li>
+            <li>Você deve garantir que tem o direito legal de possuir e usar os livros e arquivos que importa e cumprir as leis de direitos autorais aplicáveis e os termos das fontes das quais os obteve.</li>
+            <li>O Libzora não fornece conteúdo de livros nem oferece recursos para contornar a gestão de direitos digitais (DRM). Não use o Serviço para infringir a propriedade intelectual ou outros direitos legais de qualquer pessoa.</li>
+            <li>Seus livros, registros de leitura e anotações ficam em seus próprios dispositivos ou no armazenamento que você escolher. Mantenha seus próprios backups; não podemos restaurar dados locais ou sincronizados perdidos.</li>
+            <li><strong>Sua chave de sincronização é armazenada apenas em seus dispositivos. Não a detemos e não podemos recuperá-la.</strong> Se ela for perdida, os dados de sincronização criptografados e os backups não poderão ser descriptografados.</li>
+          </ul>
+
+          <h2>5. Serviços de terceiros</h2>
+          <p>Alguns recursos funcionam em conjunto com serviços de terceiros, incluindo seu próprio armazenamento compatível com S3, serviços WebDAV, iCloud, os provedores de IA que você configurar, sites acessados por plugins, os serviços Kindle da Amazon e o GitHub. Esses serviços são operados por terceiros independentes. Ao usá-los, você deve seguir seus termos e políticas de privacidade e arcar com quaisquer cobranças de armazenamento, tráfego ou uso que eles envolvam. Não somos responsáveis pela disponibilidade, segurança ou práticas de tratamento de dados dos serviços de terceiros.</p>
+          <p>Os plugins são fornecidos por seus respectivos autores. Instale apenas plugins em que confia e revise cuidadosamente as permissões que eles solicitam.</p>
+
+          <h2>6. Recursos de IA</h2>
+          <p>O conteúdo gerado pelo assistente de leitura com IA, pela tradução e por recursos semelhantes provém do serviço de IA ou dos modelos locais que você configurar. Ele pode ser impreciso, incompleto ou desatualizado, é fornecido apenas para referência e não constitui aconselhamento profissional. Use seu próprio julgamento e verifique as informações importantes.</p>
+
+          <h2>7. Direitos pagos</h2>
+          <p>Os recursos essenciais do Serviço são gratuitos. Se oferecermos direitos pagos, seu conteúdo, preço, duração e método de ativação serão conforme descrito na página de compra no momento, e os direitos estarão vinculados à conta regional usada na compra. As compras feitas por meio de lojas de aplicativos de terceiros também estão sujeitas às regras de assinatura e reembolso dessas plataformas; quando a lei aplicável lhe conceder direitos legais de reembolso ou direitos do consumidor, nós os respeitaremos. Até o lançamento dos direitos pagos, os pontos de entrada relacionados serão claramente marcados como ainda não disponíveis.</p>
+
+          <h2>8. Uso aceitável</h2>
+          <p>Ao usar o Serviço, você deve cumprir as leis aplicáveis e não deve:</p>
+          <ul>
+            <li>enviar, distribuir ou processar conteúdo ilícito, ou infringir a propriedade intelectual, a privacidade ou outros direitos de terceiros;</li>
+            <li>atacar, interromper ou danificar o serviço de conta ou o site, ou tentar obter acesso não autorizado aos seus sistemas ou dados;</li>
+            <li>contornar as medidas de segurança do serviço de conta, como limites de dispositivos, verificações de direitos ou limites de registro;</li>
+            <li>se passar por outra pessoa, fornecer dados de registro falsos ou usar meios automatizados para registrar contas em massa.</li>
+          </ul>
+
+          <h2>9. Alterações, interrupções e rescisão</h2>
+          <p>Podemos adicionar, alterar ou descontinuar recursos à medida que o produto evolui e procuraremos explicar tais alterações com antecedência no aplicativo ou no site. O serviço de conta pode ser interrompido por manutenção, falhas, problemas de fornecedores ou eventos fora do nosso controle. Os recursos de leitura local e de biblioteca não dependem do serviço de conta, portanto uma interrupção ou rescisão não afeta os dados armazenados em seus dispositivos ou no seu próprio armazenamento.</p>
+          <p>Se você violar gravemente estes Termos ou ameaçar a segurança do serviço, poderemos restringir ou desativar sua conta. Você pode parar de usar o Serviço e desativar sua conta a qualquer momento.</p>
+
+          <h2>10. Isenção de garantias e limitação de responsabilidade</h2>
+          <p>Na máxima extensão permitida pela lei aplicável, o Serviço é fornecido “no estado em que se encontra” e “conforme disponível”, sem garantias de qualquer tipo, expressas ou implícitas, incluindo garantias de comercialização, adequação a uma finalidade específica, não violação, ou operação ininterrupta ou livre de erros.</p>
+          <p>Na máxima extensão permitida pela lei aplicável, não somos responsáveis por qualquer perda indireta, incidental ou consequencial decorrente do seu uso ou da sua incapacidade de usar o Serviço, incluindo perda de dados, perda de registros de leitura ou anotações, dados que não possam ser descriptografados porque uma chave de sincronização foi perdida, falhas de serviços de terceiros ou danos a dispositivos. Nada nesta seção exclui ou limita a responsabilidade que não possa ser excluída ou limitada por lei.</p>
+
+          <h2>11. Alterações destes termos</h2>
+          <p>Podemos atualizar estes Termos periodicamente. A versão atualizada será publicada nesta página com uma nova data de vigência; para alterações relevantes, daremos aviso destacado no aplicativo ou no site. Continuar a usar o Serviço após a entrada em vigor de uma alteração significa que você aceita os Termos atualizados; se não concordar, pare de usar o Serviço.</p>
+
+          <h2>12. Lei aplicável e disputas</h2>
+          <p>Qualquer disputa decorrente destes Termos ou do Serviço ou relacionada a eles deve ser primeiro resolvida por meio de negociação de boa-fé; se a negociação falhar, qualquer das partes poderá levar a disputa a um tribunal de jurisdição competente. Estes Termos são regidos pela lei aplicável, sem afetar quaisquer direitos obrigatórios do consumidor que você tenha sob as leis do país ou região onde reside.</p>
+
+          <h2>13. Contato</h2>
+          <p>Se você tiver dúvidas ou comentários sobre estes Termos, abra uma issue no <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> ou fale conosco pelo grupo de usuários do QQ 1109898894.</p></article>
+      
+        <article data-legal="ja-JP" lang="ja-JP"><h1>サービス利用規約</h1>
+          <p class="legal-meta">発効日：2026年11月24日</p>
+          <div class="legal-summary">
+            Libzora はローカルファーストのオープンソース電子書籍リーダー兼ライブラリ管理ソフトウェアであり、中核となる読書機能とライブラリ機能は無料でご利用いただけます。取り込むコンテンツを合法的に使用する権利があること、設定する第三者サービス、および同期キーを安全に保管することについては、お客様ご自身の責任となります。本ソフトウェアは「現状のまま」提供されます。
+          </div>
+
+          <h2>1. 同意</h2>
+          <p>本サービス利用規約（以下「本規約」）は、お客様と Libzora の開発者である kingstacker（以下「当方」）との間で、Libzora アプリ（デスクトップ版およびモバイル版）、ウェブサイト（libzora.stacker.beauty）ならびにアカウントサービス（以下総称して「本サービス」）のダウンロード、インストールおよび利用について締結される契約です。本サービスをダウンロード、インストール、アクセスまたは利用すること、あるいはアカウントを作成することにより、お客様は本規約および<a href="privacy.html" data-keep-lang>プライバシーポリシー</a>を読み、理解し、これらに同意したものとみなされます。同意いただけない場合は、本サービスを利用しないでください、または直ちに利用を中止してください。</p>
+
+          <h2>2. ソフトウェアライセンス</h2>
+          <p>Libzora のソースコードは、<a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU General Public License 第3版（GPL-3.0）</a>に基づいて公開されています。本規約のいかなる規定も、GPL-3.0 に基づきお客様に付与されるソースコードの使用、複製、改変および再配布の権利を制限するものではありません。ソフトウェア自体に関して両者が異なる場合には、GPL-3.0 が優先します。本ソフトウェアに含まれる第三者コンポーネントには、それぞれ独自のライセンス条件が適用され、それらはアプリおよびリポジトリ内の第三者に関する通知に記載されています。</p>
+          <p>「Libzora」という名称、ロゴおよびアイコンは、本プロジェクトの公式ビルドを識別するものです。改変版を配布する場合には、それが公式ビルドであると誤認させたり、当方が承認したと誤解させたりしないよう、明確に区別しなければなりません。</p>
+
+          <h2>3. アカウント</h2>
+          <ul>
+            <li>中核となるローカルでの読書機能およびライブラリ管理機能にはアカウントは不要です。アカウントが利用可能になった後も、作成は任意です。</li>
+            <li>登録時には、お客様が管理する実際に使用可能なメールアドレスを提供し、パスワードおよび認証情報を安全に保管してください。お客様のアカウント下での活動についてはお客様が責任を負います。不正アクセスが疑われる場合は、直ちにパスワードを変更し、身に覚えのないデバイスを削除してください。</li>
+            <li>アカウントサービスは、複数のサーバーリージョンで運営される場合があります。各リージョンにおけるアカウント、権利および関連データは独立しており、リージョンをまたいで移転、統合または共有することはできません。</li>
+            <li>アカウントのセキュリティおよびサービスの安定性を保護するため、各アカウントはアプリに表示されるとおり、同時に限られた台数のデバイスでサインインできます。</li>
+            <li>アカウントは個人利用のみを目的としています。自動化された手段によるアカウントの一括登録や、アカウントの貸与、貸し出し、譲渡または販売を行わないでください。</li>
+            <li>アカウントセンターからいつでもアカウントを無効化できます。無効化するとすべての有効なセッションが失効し、以降のサインインができなくなりますが、お客様のデバイス上のライブラリやお客様自身のストレージ内のデータには影響しません。</li>
+          </ul>
+
+          <h2>4. お客様のコンテンツと責任</h2>
+          <ul>
+            <li>お客様が取り込み、閲覧し、注釈を付け、同期または転送する書籍その他のコンテンツは、お客様またはそれぞれの権利者に帰属します。当方はそのコンテンツに関するいかなる権利も主張せず、またそれを受領もレビューも行いません。</li>
+            <li>お客様は、取り込む書籍およびファイルを保有し使用する法的権利があることを確保し、適用される著作権法および取得元の利用条件を遵守しなければなりません。</li>
+            <li>Libzora は書籍コンテンツを提供せず、デジタル著作権管理（DRM）を回避する機能も提供しません。本サービスを、他者の知的財産権その他の法的権利を侵害する目的で使用しないでください。</li>
+            <li>お客様の書籍、読書記録および注釈は、お客様自身のデバイス上またはお客様が選択したストレージ内に存在します。ご自身でバックアップを保管してください。失われたローカルデータや同期データを当方が復元することはできません。</li>
+            <li><strong>お客様の同期キーはお客様のデバイス上にのみ保存されます。当方はこれを保有せず、復元することもできません。</strong>紛失した場合、暗号化された同期データおよびバックアップを復号することはできません。</li>
+          </ul>
+
+          <h2>5. 第三者サービス</h2>
+          <p>一部の機能は、お客様自身の S3 互換ストレージ、WebDAV サービス、iCloud、お客様が設定する AI プロバイダー、プラグインがアクセスするサイト、Amazon の Kindle サービスおよび GitHub を含む第三者サービスと連携して動作します。これらのサービスは独立した第三者によって運営されています。これらを利用する場合、お客様はそれぞれの利用規約およびプライバシーポリシーに従う必要があり、それらに伴うストレージ、通信量または利用に関する料金はお客様の負担となります。当方は、第三者サービスの可用性、セキュリティまたはデータ取扱い慣行について責任を負いません。</p>
+          <p>プラグインはそれぞれの作者によって提供されます。信頼できるプラグインのみをインストールし、要求される権限を注意深く確認してください。</p>
+
+          <h2>6. AI 機能</h2>
+          <p>AI 読書アシスタント、翻訳および類似の機能によって生成されるコンテンツは、お客様が設定した AI サービスまたはローカルモデルに由来します。それは不正確、不完全または古い可能性があり、参考目的でのみ提供され、専門的助言ではありません。ご自身の判断を用い、重要な情報については確認してください。</p>
+
+          <h2>7. 有料の権利</h2>
+          <p>本サービスの中核機能は無料です。当方が有料の権利を提供する場合、その内容、価格、期間および有効化方法は、その時点で購入ページに記載されるとおりであり、権利は購入時に使用したリージョンのアカウントに紐付けられます。第三者アプリストアを通じた購入には、それらプラットフォームのサブスクリプションおよび返金に関する規則も適用されます。適用法がお客様に法定の返金または消費者としての権利を認める場合、当方はそれらを尊重します。有料の権利が開始されるまでの間、関連する導線には未提供であることが明確に表示されます。</p>
+
+          <h2>8. 許容される利用</h2>
+          <p>本サービスを利用する際には、適用される法律を遵守しなければならず、また以下を行ってはなりません：</p>
+          <ul>
+            <li>違法なコンテンツをアップロード、配布または処理すること、または他者の知的財産権、プライバシーその他の権利を侵害すること。</li>
+            <li>アカウントサービスまたはウェブサイトを攻撃、妨害または損壊すること、あるいはそれらのシステムまたはデータへの不正アクセスを試みること。</li>
+            <li>デバイス数制限、権利確認または登録数制限など、アカウントサービスのセキュリティ対策を回避すること。</li>
+            <li>他者になりすますこと、虚偽の登録情報を提供すること、または自動化された手段を用いてアカウントを一括登録すること。</li>
+          </ul>
+
+          <h2>9. 変更、中断および終了</h2>
+          <p>当方は、製品の進化に伴い機能を追加、変更または廃止することがあり、そのような変更についてはアプリ内またはウェブサイト上で事前に説明するよう努めます。アカウントサービスは、メンテナンス、故障、上流の問題または当方の制御を超えた事象により中断される場合があります。ローカルでの読書機能およびライブラリ機能はアカウントサービスに依存しないため、中断または終了によって、お客様のデバイス上またはお客様自身のストレージ内に保存されたデータが影響を受けることはありません。</p>
+          <p>お客様が本規約に重大に違反した場合、またはサービスのセキュリティを脅かした場合、当方はお客様のアカウントを制限または無効化することがあります。お客様はいつでも本サービスの利用を中止し、アカウントを無効化することができます。</p>
+
+          <h2>10. 免責および責任の制限</h2>
+          <p>適用法で認められる最大限の範囲において、本サービスは「現状のまま」かつ「提供可能な範囲で」提供され、明示または黙示を問わずいかなる保証も行いません。これには、商品性、特定目的への適合性、非侵害、または中断やエラーのない動作に関する保証が含まれます。</p>
+          <p>適用法で認められる最大限の範囲において、当方は、お客様による本サービスの利用または利用不能に起因する間接的、付随的または結果的な損失について責任を負いません。これには、データの喪失、読書記録または注釈の喪失、同期キーの紛失により復号できないデータ、第三者サービスの障害、またはデバイスの損傷が含まれます。本条のいかなる規定も、法律により排除または制限できない責任を排除または制限するものではありません。</p>
+
+          <h2>11. 本規約の変更</h2>
+          <p>当方は本規約を随時更新することがあります。更新版は新しい発効日とともに本ページに公開されます。重要な変更については、アプリ内またはウェブサイト上で目立つように通知します。変更の発効後も本サービスの利用を継続することは、更新された本規約に同意したことを意味します。同意いただけない場合は、本サービスの利用を中止してください。</p>
+
+          <h2>12. 準拠法および紛争</h2>
+          <p>本規約または本サービスに起因し、または関連するあらゆる紛争は、まず誠実な交渉によって解決するものとします。交渉が不調に終わった場合、いずれの当事者も管轄権を有する裁判所に紛争を持ち込むことができます。本規約は、お客様が居住する国または地域の法律に基づきお客様が有する強行的な消費者の権利に影響を与えることなく、適用法に準拠します。</p>
+
+          <h2>13. お問い合わせ</h2>
+          <p>本規約についてご質問やご意見がある場合は、<a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a> で issue を作成するか、QQ ユーザーグループ 1109898894 を通じて当方にご連絡ください。</p></article>
+      
+        <article data-legal="ko-KR" lang="ko-KR"><h1>서비스 약관</h1>
+          <p class="legal-meta">시행일: 2026년 11월 24일</p>
+          <div class="legal-summary">
+            Libzora는 로컬 우선(local-first) 오픈소스 전자책 리더이자 서재 관리 프로그램으로, 핵심 읽기 및 서재 기능은 무료로 사용할 수 있습니다. 귀하는 가져온 콘텐츠를 사용할 법적 권리가 있는지, 구성한 제3자 서비스, 그리고 동기화 키를 안전하게 보관하는 책임이 있습니다. 소프트웨어는 “있는 그대로” 제공됩니다.
+          </div>
+
+          <h2>1. 수락</h2>
+          <p>본 서비스 약관(“약관”)은 Libzora의 개발자인 kingstacker(“당사”)와 귀하 사이에 체결되는 계약으로, 귀하의 Libzora 앱(데스크톱 및 모바일), 웹사이트(libzora.stacker.beauty) 및 계정 서비스(이하 통칭하여 “서비스”)의 다운로드, 설치 및 사용에 적용됩니다. 서비스를 다운로드, 설치, 접속 또는 사용하거나 계정을 생성함으로써 귀하는 본 약관과 <a href="privacy.html" data-keep-lang>개인정보 처리방침</a>을 읽고 이해했으며 이에 동의함을 확인합니다. 동의하지 않는 경우 서비스를 사용하지 않거나 즉시 사용을 중단하십시오.</p>
+
+          <h2>2. 소프트웨어 라이선스</h2>
+          <p>Libzora의 소스 코드는 <a href="https://github.com/kingstacker/Libzora/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU 일반 공중 사용 허가서 제3판(GPL-3.0)</a>에 따라 공개됩니다. 본 약관의 어떠한 내용도 GPL-3.0에 따라 귀하에게 부여된 소프트웨어 소스 코드의 사용, 복제, 수정 및 재배포 권리를 제한하지 않으며, 소프트웨어 자체에 관하여 양자가 상충하는 경우 GPL-3.0이 우선합니다. 소프트웨어에 포함된 제3자 구성 요소에는 해당 라이선스 조건이 적용되며, 이는 앱과 저장소의 제3자 고지에 기재되어 있습니다.</p>
+          <p>“Libzora” 명칭, 로고 및 아이콘은 이 프로젝트의 공식 빌드를 나타냅니다. 수정된 버전을 배포하는 경우, 다른 사람이 이를 공식 빌드로 오인하거나 당사의 승인을 받은 것으로 믿지 않도록 명확히 구분해야 합니다.</p>
+
+          <h2>3. 계정</h2>
+          <ul>
+            <li>핵심 로컬 읽기 및 서재 관리 기능은 계정이 필요하지 않습니다. 계정이 제공되면 계정 생성은 선택 사항입니다.</li>
+            <li>등록 시 귀하가 관리하는 실제 사용 가능한 이메일 주소를 제공하고 비밀번호와 자격 증명을 안전하게 보관하십시오. 귀하는 계정에서 발생하는 활동에 대한 책임이 있으며, 무단 접근이 의심되는 경우 즉시 비밀번호를 변경하고 인식할 수 없는 기기를 제거하십시오.</li>
+            <li>계정 서비스는 별도의 서버 지역에서 운영될 수 있습니다. 각 지역의 계정, 이용 권한 및 관련 데이터는 독립적이며 지역 간에 이전, 병합 또는 공유될 수 없습니다.</li>
+            <li>계정 보안과 서비스 안정성을 보호하기 위해 각 계정은 앱에 표시된 대로 동시에 제한된 수의 기기에서 로그인할 수 있습니다.</li>
+            <li>계정은 개인적 사용만을 위한 것입니다. 자동화된 수단으로 계정을 대량 등록하거나 계정을 임대, 대여, 양도 또는 판매하지 마십시오.</li>
+            <li>계정 센터에서 언제든지 계정을 비활성화할 수 있습니다. 비활성화하면 모든 활성 세션이 해지되고 추가 로그인이 차단되지만, 기기의 서재나 귀하가 소유한 스토리지의 데이터에는 영향을 미치지 않습니다.</li>
+          </ul>
+
+          <h2>4. 귀하의 콘텐츠와 책임</h2>
+          <ul>
+            <li>귀하가 가져오고, 읽고, 주석을 달고, 동기화하거나 전송하는 책과 기타 콘텐츠는 귀하 또는 해당 권리자의 소유입니다. 당사는 해당 콘텐츠에 대해 어떠한 권리도 주장하지 않으며, 이를 수신하거나 검토하지 않습니다.</li>
+            <li>귀하는 가져오는 책과 파일을 보유하고 사용할 법적 권리가 있음을 보장하고, 관련 저작권법과 해당 파일을 입수한 출처의 약관을 준수해야 합니다.</li>
+            <li>Libzora는 도서 콘텐츠를 제공하지 않으며 디지털 권리 관리(DRM)를 우회하는 기능을 제공하지 않습니다. 서비스를 이용하여 타인의 지식재산권이나 기타 법적 권리를 침해하지 마십시오.</li>
+            <li>귀하의 책, 독서 기록 및 주석은 귀하의 기기 또는 귀하가 선택한 스토리지에 저장됩니다. 직접 백업을 유지하십시오. 당사는 손실된 로컬 또는 동기화된 데이터를 복구할 수 없습니다.</li>
+            <li><strong>귀하의 동기화 키는 귀하의 기기에만 저장됩니다. 당사는 이를 보관하지 않으며 복구할 수 없습니다.</strong> 키를 분실하면 암호화된 동기화 데이터와 백업을 복호화할 수 없습니다.</li>
+          </ul>
+
+          <h2>5. 제3자 서비스</h2>
+          <p>일부 기능은 귀하가 소유한 S3 호환 스토리지, WebDAV 서비스, iCloud, 귀하가 구성한 AI 제공업체, 플러그인이 접속하는 사이트, Amazon의 Kindle 서비스 및 GitHub 등 제3자 서비스와 함께 작동합니다. 이러한 서비스는 독립적인 제3자가 운영합니다. 이를 사용할 때는 해당 서비스의 약관과 개인정보 처리방침을 준수해야 하며, 이와 관련된 스토리지, 트래픽 또는 사용 요금은 귀하가 부담합니다. 당사는 제3자 서비스의 가용성, 보안 또는 데이터 처리 관행에 대해 책임지지 않습니다.</p>
+          <p>플러그인은 각 작성자가 제공합니다. 신뢰하는 플러그인만 설치하고 요청하는 권한을 주의 깊게 검토하십시오.</p>
+
+          <h2>6. AI 기능</h2>
+          <p>AI 읽기 도우미, 번역 및 유사 기능이 생성한 콘텐츠는 귀하가 구성한 AI 서비스 또는 로컬 모델에서 제공됩니다. 이는 부정확하거나 불완전하거나 오래된 정보일 수 있으며 참고용으로만 제공되고 전문적인 조언이 아닙니다. 스스로 판단하고 중요한 정보는 확인하십시오.</p>
+
+          <h2>7. 유료 이용 권한</h2>
+          <p>서비스의 핵심 기능은 무료입니다. 당사가 유료 이용 권한을 제공하는 경우, 그 내용, 가격, 기간 및 활성화 방법은 당시 구매 페이지에 설명된 바와 같으며, 이용 권한은 구매 시 사용한 지역 계정에 연결됩니다. 제3자 앱 스토어를 통한 구매에는 해당 플랫폼의 구독 및 환불 규칙도 적용됩니다. 관련 법률이 귀하에게 법정 환불 또는 소비자 권리를 부여하는 경우 당사는 이를 존중합니다. 유료 이용 권한이 출시되기 전까지 관련 진입점은 사용할 수 없음으로 명확히 표시됩니다.</p>
+
+          <h2>8. 허용되는 사용</h2>
+          <p>서비스를 사용할 때 관련 법률을 준수해야 하며 다음 행위를 해서는 안 됩니다:</p>
+          <ul>
+            <li>불법 콘텐츠를 업로드, 배포 또는 처리하거나 타인의 지식재산권, 개인정보 또는 기타 권리를 침해하는 행위;</li>
+            <li>계정 서비스나 웹사이트를 공격, 방해 또는 손상시키거나 해당 시스템이나 데이터에 무단으로 접근하려는 행위;</li>
+            <li>기기 제한, 이용 권한 확인 또는 등록 제한과 같은 계정 서비스의 보안 조치를 우회하는 행위;</li>
+            <li>타인을 사칭하거나 허위 등록 정보를 제공하거나 자동화된 수단으로 계정을 대량 등록하는 행위.</li>
+          </ul>
+
+          <h2>9. 변경, 중단 및 해지</h2>
+          <p>당사는 제품 발전에 따라 기능을 추가, 변경 또는 중단할 수 있으며, 앱이나 웹사이트에서 이러한 변경을 사전에 설명하기 위해 노력합니다. 계정 서비스는 유지보수, 장애, 상위 시스템 문제 또는 당사의 통제를 벗어난 사건으로 인해 중단될 수 있습니다. 로컬 읽기 및 서재 기능은 계정 서비스에 의존하지 않으므로, 중단 또는 해지가 귀하의 기기나 귀하가 소유한 스토리지에 저장된 데이터에 영향을 미치지 않습니다.</p>
+          <p>귀하가 본 약관을 중대하게 위반하거나 서비스 보안을 위협하는 경우, 당사는 귀하의 계정을 제한하거나 비활성화할 수 있습니다. 귀하는 언제든지 서비스 사용을 중단하고 계정을 비활성화할 수 있습니다.</p>
+
+          <h2>10. 면책 및 책임 제한</h2>
+          <p>관련 법률이 허용하는 최대 범위에서, 서비스는 명시적이든 묵시적이든 어떠한 종류의 보증도 없이 “있는 그대로” 그리고 “이용 가능한 대로” 제공되며, 여기에는 상품성, 특정 목적 적합성, 비침해성 또는 중단 없는 오류 없는 운영에 대한 보증이 포함되지 않습니다.</p>
+          <p>관련 법률이 허용하는 최대 범위에서, 당사는 귀하의 서비스 사용 또는 사용 불능으로 인해 발생하는 간접적, 부수적 또는 결과적 손실에 대해 책임지지 않으며, 여기에는 데이터 손실, 독서 기록 또는 주석 손실, 동기화 키 분실로 복호화할 수 없는 데이터, 제3자 서비스의 장애 또는 기기 손상이 포함됩니다. 본 조의 어떠한 내용도 법률상 배제하거나 제한할 수 없는 책임을 배제하거나 제한하지 않습니다.</p>
+
+          <h2>11. 약관의 변경</h2>
+          <p>당사는 본 약관을 수시로 업데이트할 수 있습니다. 업데이트된 버전은 새로운 시행일과 함께 이 페이지에 게시되며, 중대한 변경의 경우 앱이나 웹사이트에서 눈에 띄게 고지합니다. 변경이 시행된 후 서비스를 계속 사용하면 업데이트된 약관을 수락한 것으로 간주됩니다. 동의하지 않는 경우 서비스 사용을 중단하십시오.</p>
+
+          <h2>12. 준거법 및 분쟁</h2>
+          <p>본 약관 또는 서비스와 관련하여 발생하는 모든 분쟁은 먼저 선의의 협상을 통해 해결되어야 하며, 협상이 결렬되면 어느 당사자든 관할 법원에 분쟁을 제기할 수 있습니다. 본 약관은 관련 법률에 의해 규율되며, 귀하가 거주하는 국가 또는 지역의 법률에 따라 귀하가 가지는 강행적 소비자 권리에는 영향을 미치지 않습니다.</p>
+
+          <h2>13. 문의</h2>
+          <p>본 약관에 관한 질문이나 의견이 있으면 <a href="https://github.com/kingstacker/Libzora/issues" target="_blank" rel="noreferrer">GitHub Issues</a>에 이슈를 열거나 QQ 사용자 그룹 1109898894를 통해 문의하십시오.</p></article>
       </div>
     </main>
 
@@ -180,15 +746,15 @@
         <div class="footer-inner">
           <div class="footer-brand"><strong>Libzora</strong></div>
           <div class="footer-links">
-            <a href="index.html" data-keep-lang><span data-legal="zh">返回首页</span><span data-legal="en">Home</span></a>
-            <a href="privacy.html" data-keep-lang><span data-legal="zh">隐私政策</span><span data-legal="en">Privacy Policy</span></a>
-            <a href="terms.html" data-keep-lang><span data-legal="zh">用户协议</span><span data-legal="en">Terms of Service</span></a>
+            <a href="index.html" data-keep-lang><span data-legal-label="home">返回首页</span></a>
+            <a href="privacy.html" data-keep-lang><span data-legal-label="privacy">隐私政策</span></a>
+            <a href="terms.html" data-keep-lang><span data-legal-label="terms">用户协议</span></a>
             <a href="https://github.com/kingstacker/Libzora" target="_blank" rel="noreferrer">GitHub</a>
           </div>
         </div>
       </div>
     </footer>
 
-    <script src="legal.js?v=20261123" defer></script>
+    <script src="legal.js?v=20261129" defer></script>
   </body>
 </html>

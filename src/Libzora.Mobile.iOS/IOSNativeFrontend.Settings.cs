@@ -237,6 +237,13 @@ internal sealed partial class IOSNativeFrontend
                 if (_reader is { } activeReader)
                     await activeReader.NativeReloadSpeechSettingsAsync();
                 break;
+            case "settings.speech.voice":
+                var speechForVoice = await modules.Reader.TtsSettings.LoadAsync(token);
+                speechForVoice.Voice = Text(args, "voice", speechForVoice.Voice);
+                await modules.Reader.TtsSettings.SaveAsync(speechForVoice, token);
+                if (_reader is { } readerForVoice)
+                    await readerForVoice.NativeReloadSpeechSettingsAsync();
+                break;
             default: throw new InvalidOperationException(UiText.Get("未知设置操作：{0}", command));
         }
         return Data();

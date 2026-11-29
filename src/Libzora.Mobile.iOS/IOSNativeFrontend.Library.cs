@@ -100,7 +100,8 @@ internal sealed partial class IOSNativeFrontend
                 if (!Enum.IsDefined(period)) throw new InvalidOperationException(UiText.Get("无效的阅读周期。"));
                 var today = DateOnly.FromDateTime(DateTime.UtcNow);
                 var range = ReadingPeriodRange.Create(period, today);
-                var dashboard = await _shell.Modules.Reader.Data.GetReadingDashboardAsync(100, token, 366, today);
+                var dashboard = ResolveDashboardCovers(
+                    await _shell.Modules.Reader.Data.GetReadingDashboardAsync(100, token, 366, today));
                 return Data(("dashboard", dashboard), ("medals", ReadingMedalCatalog.Build(dashboard).ToArray()),
                     ("streak", Math.Max(dashboard.StreakDays, ReadingMedalCatalog.ComputeStreakDays(dashboard.DailyReading))),
                     ("period", (int)period), ("today", today.ToString("yyyy-MM-dd")),
@@ -254,18 +255,52 @@ internal sealed partial class IOSNativeFrontend
         _shell.ShowToast(UiText.Get("已发送到 {0}", settings.KindleEmailAddress));
     }
 
+    private string? ResolveExistingCoverPath(string? coverPath)
+    {
+        if (string.IsNullOrWhiteSpace(coverPath)) return null;
+        var fullPath = Path.IsPathRooted(coverPath)
+            ? coverPath
+            : Path.Combine(_shell.Modules.Paths.Data, coverPath);
+        return File.Exists(fullPath) ? fullPath : null;
+    }
+
+    private ReadingDashboard ResolveDashboardCovers(ReadingDashboard dashboard)
+    {
+        ReadingDashboardBook[] Map(IReadOnlyList<ReadingDashboardBook> items) =>
+            items.Select(item => item with { CoverPath = ResolveExistingCoverPath(item.CoverPath) }).ToArray();
+        return dashboard with
+        {
+            RecentBooks = Map(dashboard.RecentBooks),
+            Books = Map(dashboard.Books),
+            MostReadBooks = Map(dashboard.MostReadBooks)
+        };
+    }
+
     private async Task<object> GetMaterialsAsync(CancellationToken token)
     {
         var entries = new List<NativeMaterial>();
         var books = await _shell.Modules.Library.Books.SearchAsync(cancellationToken: token);
         var booksById = books.ToDictionary(book => book.Id);
-        foreach (var reflection in await _shell.Modules.Reader.Reflections.GetAllAsync(token))
+        var reflections = (await _shell.Modules.Reader.Reflections.GetAllAsync(token))
+            .Where(reflection => !string.IsNullOrWhiteSpace(reflection.Content))
+            .ToArray();
+        var missingIds = reflections
+            .Select(reflection => reflection.BookId)
+            .Where(id => !booksById.ContainsKey(id))
+            .Distinct()
+            .ToArray();
+        var retainedInfos = missingIds.Length > 0
+            ? await _shell.Modules.Library.Books.GetBookDisplayInfosAsync(missingIds, token)
+            : null;
+        foreach (var reflection in reflections)
         {
-            if (string.IsNullOrWhiteSpace(reflection.Content)) continue;
             var normalized = BookReflectionMarkdown.NormalizeMarkdown(reflection.Content);
             if (string.IsNullOrWhiteSpace(normalized)) continue;
             var book = booksById.GetValueOrDefault(reflection.BookId);
-            var title = book?.Title ?? UiText.Get("已删除的本地书籍");
+            var retained = book is null ? retainedInfos?.GetValueOrDefault(reflection.BookId) : null;
+            var title = book?.Title
+                ?? (!string.IsNullOrWhiteSpace(retained?.Title) ? retained!.Title : UiText.Get("已删除的本地书籍"));
+            var coverPath = ResolveExistingCoverPath(book?.CoverPath ?? retained?.CoverPath);
             var fileId = book?.Files.FirstOrDefault()?.Id ?? Guid.Empty;
             entries.Add(new NativeMaterial(
                 $"reflection:{reflection.BookId:D}",
@@ -276,7 +311,8 @@ internal sealed partial class IOSNativeFrontend
                 normalized,
                 $"{reflection.UpdatedAt.LocalDateTime:yyyy/MM/dd}",
                 reflection.UpdatedAt,
-                new ReaderProgressRow(reflection.BookId, fileId, string.Empty, null, 0, 0, 0, 1, reflection.UpdatedAt))
+                new ReaderProgressRow(reflection.BookId, fileId, string.Empty, null, 0, 0, 0, 1, reflection.UpdatedAt),
+                BookCoverPath: coverPath)
             { ExportLocation = UiText.Get("书籍级") });
         }
         foreach (var book in books)

@@ -124,6 +124,29 @@ struct NativeLibraryLogicTests {
               "AI sidebar width clamps at the readable minimum")
         check(NativeAdaptiveLayout.assistantSidebarWidth(contentWidth: 1180, preferredWidth: 800) == 600,
               "AI sidebar width leaves room for the reading surface")
+        check(NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: false, isPdfOrManga: false, isRegularWidth: false,
+                safeTopInset: 62, bodyInset: 24) == 38,
+              "iPhone portrait paged prose subtracts internal page margin from safe top so Dynamic Island gap is not double-padded")
+        check(NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: false, isPdfOrManga: false, isRegularWidth: false,
+                safeTopInset: 0, bodyInset: 24) == 0,
+              "iPhone landscape paged prose keeps no extra top host inset")
+        check(NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: false, isPdfOrManga: true, isRegularWidth: false,
+                safeTopInset: 62, bodyInset: 24) == 62,
+              "PDF and Manga keep full safe top inset on iPhone because they have no internal text top margin")
+        check(NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: true, isPdfOrManga: false, isRegularWidth: false,
+                safeTopInset: 62, bodyInset: 24) == 0,
+              "Continuous scroll reads edge-to-edge under the top safe area")
+        check(NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: false, isPdfOrManga: false, isRegularWidth: true,
+                safeTopInset: 0, bodyInset: 24) == 0
+              && NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: false, isPdfOrManga: false, isRegularWidth: true,
+                safeTopInset: 24, bodyInset: 16) == 8,
+              "iPad top inset matches legacy 24pt floor minus internal page margin")
     }
 
     static func main() {

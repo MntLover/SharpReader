@@ -20,6 +20,7 @@ public partial class MainWindow
 
     private async Task DeleteReadingMaterialsAsync(Stage3ReadingMaterialViewModel[] selected)
     {
+        selected = ExpandReadingMaterialSources(selected);
         if (selected.Any(item => !CanDeleteReadingMaterial(item)))
         {
             SetReadingMaterialsStatus(T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
@@ -92,7 +93,7 @@ public partial class MainWindow
             SetReadingMaterialsStatus(T("请先勾选要导出的记录，或点击“全选”。"));
             return;
         }
-        var records = selected.Select(item => item.ToRecord()).ToArray();
+        var records = ExpandReadingMaterialSources(selected).Select(item => item.ToRecord()).ToArray();
         if (records.Length == 0)
         {
             SetReadingMaterialsStatus(T("当前筛选结果没有可导出的记录。"));

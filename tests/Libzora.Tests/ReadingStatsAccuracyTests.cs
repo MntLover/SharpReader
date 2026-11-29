@@ -118,4 +118,45 @@ public sealed class ReadingStatsAccuracyTests
         }
         finally { SqliteConnection.ClearAllPools(); TestHelpers.TryDelete(root); }
     }
+
+    [Fact]
+    public async Task RemovedBookRetainsCoverPathInReadingDashboard()
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var paths = new AppPaths(root);
+            var library = new SqliteBookLibraryService(paths, new BookMetadataService());
+            await library.InitializeAsync();
+            var reader = new ReaderDataService(paths);
+            await reader.InitializeAsync();
+
+            var source = Path.Combine(root, "sample.txt");
+            await File.WriteAllTextAsync(source, "第一章\n正文内容。");
+            var coverSource = Path.Combine(root, "cover.png");
+            await File.WriteAllBytesAsync(coverSource, [137, 80, 78, 71, 13, 10, 26, 10]);
+
+            var import = await library.ImportAsync([source]);
+            var book = Assert.Single(await library.SearchAsync());
+            var storedCoverDir = Path.Combine(paths.Covers);
+            Directory.CreateDirectory(storedCoverDir);
+            var storedCover = Path.Combine(storedCoverDir, book.Id.ToString("N") + ".png");
+            File.Copy(coverSource, storedCover, overwrite: true);
+            book.CoverPath = Path.GetRelativePath(paths.Data, storedCover);
+            await library.UpdateMetadataAsync(book);
+
+            var fileId = book.Files[0].Id;
+            await reader.AddReadingTimeAsync(book.Id, fileId, 600, 42, 1, 5);
+            await library.DeleteAsync(book.Id);
+
+            var dashboard = await reader.GetReadingDashboardAsync();
+            var mostRead = Assert.Single(dashboard.MostReadBooks);
+            Assert.False(mostRead.IsInLibrary);
+            Assert.Equal(book.Title, mostRead.Title);
+            Assert.False(string.IsNullOrWhiteSpace(mostRead.CoverPath));
+            Assert.True(File.Exists(Path.Combine(paths.Data, mostRead.CoverPath!)));
+            _ = import;
+        }
+        finally { SqliteConnection.ClearAllPools(); TestHelpers.TryDelete(root); }
+    }
 }

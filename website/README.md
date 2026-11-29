@@ -40,8 +40,9 @@ python3 -I scripts/test_optimize_website_assets.py
 ## 目录
 
 - `index.html` — 首页（展示 Windows、macOS、Linux、Android 和 iOS 的下载状态）
+- `i18n/<语言>.json` — 每种语言一个文案文件，`app.js` 按当前语言加载；法律页的 `<article data-legal="<语言>">` 也按语言分块
 - `assets/` — 截图与优化后的图片变体
-- `privacy.html` / `terms.html` — 隐私政策与用户协议（中英双语同页，`legal.js` 切换语言；应用打包时从这两个文件读取正文，供“关于”页离线展示）
+- `privacy.html` / `terms.html` — 隐私政策与用户协议（10 种语言同页，`legal.js` 切换语言；应用打包时从这两个文件读取对应语言的正文，供“关于”页离线展示）
 - `dev/` — 本地检查用页面（`noindex`，构建产物中排除）
 - `styles.css` / `app.js` — 样式与交互
 

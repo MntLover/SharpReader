@@ -32,7 +32,6 @@ private final class NativeLaunchBrandOverlayView: UIView {
     private let iconContainer = UIView()
     private let iconImageView = UIImageView()
     private let titleLabel = UILabel()
-    private let progressIndicator = UIActivityIndicatorView(style: .medium)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -79,10 +78,6 @@ private final class NativeLaunchBrandOverlayView: UIView {
 
         stack.addArrangedSubview(titleLabel)
 
-        progressIndicator.hidesWhenStopped = true
-        progressIndicator.isHidden = true
-        stack.addArrangedSubview(progressIndicator)
-
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: centerXAnchor),
@@ -110,17 +105,7 @@ private final class NativeLaunchBrandOverlayView: UIView {
                 .foregroundColor: Self.inkColor,
             ]
         )
-        progressIndicator.color = Self.inkColor
         updateBorderColor()
-    }
-
-    func setShowProgress(_ visible: Bool) {
-        progressIndicator.isHidden = !visible
-        if visible {
-            progressIndicator.startAnimating()
-        } else {
-            progressIndicator.stopAnimating()
-        }
     }
 
     private func updateBorderColor() {
@@ -156,8 +141,6 @@ extension NativeStore {
         )
         if useBrandCover {
             beginLaunchBrandCover(resetTimer: false)
-            widgetTabTransition = createLaunchBrandSlideTransition()
-            widgetTabTransition?.beginOutgoingSlide(duration: NativeReaderPresentationPolicy.widgetOutgoingDuration)
             requestedTab = tab
             restoringReader = false
             dismissReaderForTab()
@@ -202,8 +185,7 @@ extension NativeStore {
         activeWidgetTabTransition = nil
         readerEntryTransition?.finish()
         readerEntryTransition = nil
-        finishWidgetBookSlideTransition()
-        if let closing = closingBookTransition { finishClosingBookTransition(id: closing.id) }
+        clearClosingBookTransition()
         requestedTab = nil
         return revision
     }
@@ -278,7 +260,6 @@ extension NativeStore {
                 paper: window.backgroundColor ?? .systemBackground
             )
         }
-        widgetTabTransition?.beginOutgoingSlide(duration: NativeReaderPresentationPolicy.widgetOutgoingDuration)
         CATransaction.flush()
     }
 
@@ -372,11 +353,6 @@ extension NativeStore {
         overlay.refreshAppearance()
     }
 
-    func setLaunchBrandProgressVisible(_ visible: Bool) {
-        guard let overlay = launchBrandOverlay as? NativeLaunchBrandOverlayView else { return }
-        overlay.setShowProgress(visible)
-    }
-
     private func applyBrandOverlayStyle(_ view: UIView) {
         switch preferences.themeMode {
         case 1: view.overrideUserInterfaceStyle = .light
@@ -407,11 +383,6 @@ extension NativeStore {
     }
 
     func waitForMinimumLaunchBrandHold() async {
-        // Widget links wait for real content, never an artificial icon-page hold.
-        guard NativeWidgetNavigationPolicy.shouldWaitMinimumBrandHold(
-            hasWidgetIntent: widgetNavigationIntent.destination != nil,
-            widgetPresented: widgetNavigationIntent.hasPresentedCurrent
-        ) else { return }
         guard launchBrandActive,
               !UIAccessibility.isReduceMotionEnabled,
               !preferences.isPowerSaving(systemLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),

@@ -3,14 +3,17 @@ import UIKit
 
 @MainActor
 extension NativeStore {
-    /// Latest-intent widget opens retain their destination while the old page
-    /// moves out immediately, before refresh/open/teardown work can delay it.
+    /// A widget can deep-link into a book before the shelf has loaded, or
+    /// while another book is open. Keep the request until a fresh library
+    /// snapshot can resolve it and the reader is free.
     func openRequestedBook(_ bookId: String, source: NativeBookOpenSource) {
         let duplicate = NativeReaderOpenPolicy.isDuplicate(
             bookId: bookId, openingBookId: openingReaderBookId, openingGeneration: openingReaderGeneration,
             currentGeneration: readerOpenGeneration, readerBookId: readerBook?.id,
             closing: closingReader, hasPending: pendingOpenBookId != nil || queuedReaderOpen.pending != nil
         )
+        // Repeated taps on the same active book should not cut its current
+        // entry flight, but a pending tab intent still has to be superseded.
         if duplicate, widgetNavigationIntent.destination == .book(bookId),
            requestedTab == nil, (widgetTabTask == nil || awaitingWidgetBookForeground) { return }
         let revision = beginWidgetNavigation(.book(bookId))
@@ -26,10 +29,6 @@ extension NativeStore {
             beginLaunchBrandCover(resetTimer: false)
             pendingWidgetReaderSnapshot = nil
             restoringReader = true
-            if source == .widget {
-                widgetBookTransition = createLaunchBrandSlideTransition()
-                widgetBookTransition?.beginOutgoingSlide(duration: NativeReaderPresentationPolicy.widgetOutgoingDuration)
-            }
         } else if !useBrandCover {
             dismissLaunchBrandCover()
             pendingWidgetReaderSnapshot = nil
@@ -41,60 +40,36 @@ extension NativeStore {
         pendingOpenSource = source
         pendingBookRequiredRevision = libraryRefreshRevision > appliedLibraryRevision
             ? libraryRefreshRevision : libraryRefreshRevision + 1
-        if source == .widget && !useBrandCover && canOpenReader {
-            if openingReader { readerOpenGeneration += 1 }
-            awaitingWidgetBookForeground = true
-            widgetTabTask = Task { @MainActor [weak self] in
-                guard let self else { return }
-                defer {
-                    if self.widgetNavigationIntent.isCurrent(revision) {
-                        self.widgetTabTask = nil
-                        self.awaitingWidgetBookForeground = false
-                    }
-                }
-                await self.waitForWidgetForegroundCommit()
-                guard !Task.isCancelled, self.widgetNavigationIntent.isCurrent(revision) else { return }
-                await self.beginWidgetBookSlideTransition(revision: revision)
-                guard !Task.isCancelled, self.widgetNavigationIntent.isCurrent(revision) else { return }
-                self.awaitingWidgetBookForeground = false
-                self.openPendingReaderIfNeeded()
-            }
-            return
-        }
         if preparingLibrary || (source == .widget && !libraryLoaded) {
             restoringReader = true
         } else if openingReader {
             readerOpenGeneration += 1
         } else if libraryLoaded {
-            openPendingReaderIfNeeded()
+            if NativeWidgetNavigationPolicy.shouldAwaitForegroundBeforeBookOpen(
+                isWidgetSource: source == .widget,
+                useBrandCover: useBrandCover,
+                isApplicationActive: UIApplication.shared.applicationState == .active
+            ) {
+                awaitingWidgetBookForeground = true
+                widgetTabTask = Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    defer {
+                        if self.widgetNavigationIntent.isCurrent(revision) {
+                            self.widgetTabTask = nil
+                            self.awaitingWidgetBookForeground = false
+                        }
+                    }
+                    await self.waitForWidgetForegroundCommit()
+                    guard !Task.isCancelled, self.widgetNavigationIntent.isCurrent(revision) else { return }
+                    self.awaitingWidgetBookForeground = false
+                    self.openPendingReaderIfNeeded()
+                }
+            } else {
+                openPendingReaderIfNeeded()
+            }
         } else {
             perform { try await self.refreshLibrary() }
         }
-    }
-
-    func beginWidgetBookSlideTransition(revision: Int) async {
-        guard !Task.isCancelled, widgetNavigationIntent.isCurrent(revision),
-              !UIAccessibility.isReduceMotionEnabled,
-              !preferences.isPowerSaving(systemLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
-              let window = navigationWindow else { return }
-        let oldView = readerBook != nil
-            ? await captureReaderPresentationSnapshot() : window.snapshotView(afterScreenUpdates: false)
-        guard !Task.isCancelled, widgetNavigationIntent.isCurrent(revision) else { return }
-        widgetBookTransition = NativePageSlideTransition(window: window, oldPageView: oldView,
-            paper: window.backgroundColor ?? .systemBackground)
-        widgetBookTransition?.beginOutgoingSlide(duration: NativeReaderPresentationPolicy.widgetOutgoingDuration)
-        CATransaction.flush()
-    }
-
-    func takeWidgetBookSlideTransition() -> NativePageSlideTransition? {
-        let transition = widgetBookTransition
-        widgetBookTransition = nil
-        return transition
-    }
-
-    func finishWidgetBookSlideTransition() {
-        widgetBookTransition?.finish()
-        widgetBookTransition = nil
     }
 
     func readerPresentationAppeared(for sessionId: String) {
@@ -127,7 +102,7 @@ extension NativeStore {
               !awaitingWidgetBookForeground, txtReview == nil, !txtPresentationActive,
               !openingReader, !closingReader, !restartRequired else { return }
         if readerBook == nil && pendingOpenSource == .widget && !launchBrandActive
-            && widgetEntrySnapshotCover == nil && widgetBookTransition == nil {
+            && widgetEntrySnapshotCover == nil {
             beginWidgetEntrySnapshotCover()
         }
         if readerBook != nil {
@@ -153,7 +128,6 @@ extension NativeStore {
                         pendingOpenBookId = nil
                         dismissLaunchBrandCover()
                         dismissWidgetEntrySnapshotCover()
-                        finishWidgetBookSlideTransition()
                         restoringReader = false
                         if !Task.isCancelled { failure = error.localizedDescription }
                     }
@@ -167,7 +141,6 @@ extension NativeStore {
             pendingOpenBookId = nil
             dismissLaunchBrandCover()
             dismissWidgetEntrySnapshotCover()
-            finishWidgetBookSlideTransition()
             restoringReader = false
             showToast(L("书籍已不存在。"))
         case .open:

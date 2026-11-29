@@ -64,6 +64,7 @@ struct MobilePreferences: Codable, Equatable {
     var readerPowerSavingMode = 1
     var readerHighlightStyle = "solid"
     var readerHighlightColor = "#000000"
+    var preferencesSchemaVersion: Int? = 1
     var onboardingAccepted = false
 
     func isPowerSaving(systemLowPower: Bool) -> Bool {
@@ -270,7 +271,6 @@ final class NativeStore: ObservableObject {
     var widgetNavigationTask: Task<Void, Never>?
     var activeWidgetTabTransition: NativePageSlideTransition?
     var readerEntryTransition: NativePageSlideTransition?
-    var widgetBookTransition: NativePageSlideTransition?
     var widgetTabTransition: NativePageSlideTransition?
     var widgetTabTask: Task<Void, Never>?
     var awaitingWidgetBookForeground = false
@@ -280,6 +280,7 @@ final class NativeStore: ObservableObject {
     var launchBrandStartedNs: UInt64?
     var pendingWidgetReaderSnapshot: UIImage?
     @Published var closingReader = false
+    @Published var readerChromeVisible = false
     @Published var readerCloseRevision = 0
     var openingReaderBookId: String?
     var openingReaderGeneration: Int?
@@ -476,7 +477,13 @@ final class NativeStore: ObservableObject {
         guard let event = try? JSONDecoder().decode(NativeEvent.self, from: Data(json.utf8)) else { return }
         if event.type.hasPrefix("reader"), event.sessionId != session.appearanceSessionId { return }
         switch event.type {
-        case "reader": if let reader = event.reader, reader != session.state { session.state = reader }
+        case "reader":
+            if let reader = event.reader, reader != session.state {
+                session.state = reader
+                if readerChromeVisible != reader.chromeVisible {
+                    readerChromeVisible = reader.chromeVisible
+                }
+            }
         case "preferences": if let value = event.preferences { receivePreferences(value) }
         case "language":
             // An older save may still be returning while the user makes a
@@ -743,6 +750,11 @@ final class NativeStore: ObservableObject {
 
     func updateSafeInsets(_ insets: EdgeInsets) {
         windowSafeAreaInsets = insets
+        guard openingBookTransition != nil else { return }
+        refreshOpeningBookTransitionFrame()
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshOpeningBookTransitionFrame()
+        }
     }
 
     func perform(_ work: @escaping @MainActor () async throws -> Void) {

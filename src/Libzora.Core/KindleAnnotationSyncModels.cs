@@ -117,6 +117,18 @@ public sealed record KindleAnnotationSyncBookSummary(
 
 public sealed record KindleAnnotationSkippedBook(string Title, bool IsPdf = false);
 
+/// <summary>A proven display-only correspondence; neither underlying record is changed.</summary>
+public sealed record KindleReadingMaterialMatch(
+    Guid LocalBookId, Guid LocalRecordId, KindleClippingType Type, string DeviceClippingId);
+
+public enum KindleClippingTextFailure
+{
+    None,
+    MissingEdition,
+    BookUnreadable,
+    InvalidPosition
+}
+
 public sealed record KindleAnnotationSyncPreview(
     bool HasChanges,
     string Signature,

@@ -116,4 +116,31 @@ public sealed class NativePersistenceRegressionTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void LegacyAvoidWidowsDefaultMigratesToOffOnceAndPreservesExplicitChoice()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "libzora-widow-migration-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var paths = new AppPaths(root);
+            File.WriteAllText(
+                Path.Combine(paths.Root, "mobile-preferences.json"),
+                """{"ReaderAvoidWidowsAndOrphans":true,"ReaderFontScale":1.4}""");
+
+            var migrated = new MobilePreferencesStore(paths);
+            migrated.Load();
+            Assert.False(migrated.Current.ReaderAvoidWidowsAndOrphans);
+            Assert.Equal(MobilePreferences.CurrentPreferencesSchemaVersion, migrated.Current.PreferencesSchemaVersion);
+            Assert.Equal(1.4, migrated.Current.ReaderFontScale);
+
+            migrated.UpdateAndSave(value => value with { ReaderAvoidWidowsAndOrphans = true });
+            var reloaded = new MobilePreferencesStore(paths);
+            reloaded.Load();
+            Assert.True(reloaded.Current.ReaderAvoidWidowsAndOrphans);
+            Assert.Equal(MobilePreferences.CurrentPreferencesSchemaVersion, reloaded.Current.PreferencesSchemaVersion);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }

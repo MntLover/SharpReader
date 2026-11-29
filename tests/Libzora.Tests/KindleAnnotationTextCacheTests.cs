@@ -152,9 +152,13 @@ public sealed partial class KindleAnnotationSyncServiceTests
             clip.SourceBook = new("missing", "foreign", "foreign:12345678");
             await s.Sync.ResolveClippingTextAsync(s.Device, [s.DeviceBook], [clip], fake);
             Assert.False(clip.IsTextResolved);
+            Assert.Equal(KindleClippingTextFailure.MissingEdition, clip.TextResolutionFailure);
+            Assert.Equal(KindleAnnotationClippingTextResolver.GetFailureText(KindleClippingTextFailure.MissingEdition), clip.Content);
             Assert.False(KindleAnnotationClippingTextResolver.NeedsResolution(clip));
             var saved = JsonSerializer.Deserialize<KindleClipping>(JsonSerializer.Serialize(clip))!;
             await KindleAnnotationClippingTextResolver.ResolveAsync(s.Device, [s.DeviceBook], [saved], fake);
+            Assert.Equal(KindleClippingTextFailure.MissingEdition, saved.TextResolutionFailure);
+            Assert.Equal(clip.Content, saved.Content);
             Assert.Equal(1, fake.ExportCount);
             s.DeviceBook.ModifiedAt = s.DeviceBook.ModifiedAt!.Value.AddMinutes(1);
             await s.Sync.ResolveClippingTextAsync(s.Device, [s.DeviceBook], [saved], fake);
@@ -200,11 +204,52 @@ public sealed partial class KindleAnnotationSyncServiceTests
             var clip = DisplayClipping(s);
             await s.Sync.ResolveClippingTextAsync(s.Device, [s.DeviceBook], [clip], fake);
             Assert.Null(clip.TextResolutionStamp);
+            Assert.Equal(KindleClippingTextFailure.BookUnreadable, clip.TextResolutionFailure);
             Assert.True(KindleAnnotationClippingTextResolver.NeedsResolution(clip));
             fake.ExportFailure = null;
             await s.Sync.ResolveClippingTextAsync(s.Device, [s.DeviceBook], [clip], fake);
             Assert.True(clip.IsTextResolved);
             Assert.Equal(2, fake.ExportCount);
+        }
+        finally { TestHelpers.TryDelete(root); }
+    }
+
+    [Fact]
+    public async Task InvalidPositionIsNotReportedAsAMissingOrUnsupportedBook()
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var s = await Setup(root);
+            VersionDeviceBook(s);
+            var clip = DisplayClipping(s);
+            clip.StartPosition = s.Raw.Text.LongLength + 1;
+            clip.EndPosition = s.Raw.Text.LongLength + 10;
+            await s.Sync.ResolveClippingTextAsync(s.Device, [s.DeviceBook], [clip], Fake(s, []));
+            Assert.False(clip.IsTextResolved);
+            Assert.Equal(KindleClippingTextFailure.InvalidPosition, clip.TextResolutionFailure);
+            Assert.Equal(KindleAnnotationClippingTextResolver.GetFailureText(KindleClippingTextFailure.InvalidPosition), clip.Content);
+        }
+        finally { TestHelpers.TryDelete(root); }
+    }
+
+    [Fact]
+    public async Task OldAmbiguousFailureMessageIsReplacedOnRefresh()
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var s = await Setup(root);
+            VersionDeviceBook(s);
+            var clip = DisplayClipping(s);
+            clip.SourceBook = new("missing", "foreign", "foreign:12345678");
+            clip.Content = "无法读取划线原文（书籍不可用或格式不支持）";
+            clip.TextResolutionVersion = 3;
+            clip.TextResolutionStamp = "library:old-version";
+            await s.Sync.ResolveClippingTextAsync(s.Device, [s.DeviceBook], [clip], Fake(s, []));
+            Assert.Equal(KindleClippingTextFailure.MissingEdition, clip.TextResolutionFailure);
+            Assert.Equal(KindleAnnotationClippingTextResolver.GetFailureText(KindleClippingTextFailure.MissingEdition), clip.Content);
+            Assert.DoesNotContain("格式不支持", clip.Content);
         }
         finally { TestHelpers.TryDelete(root); }
     }

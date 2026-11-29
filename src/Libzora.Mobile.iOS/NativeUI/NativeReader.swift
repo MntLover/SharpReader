@@ -258,11 +258,16 @@ struct NativeReaderPage: View {
             let readingViewportWidth = max(1, contentWidth - layoutSidebarWidth)
             let openTransition = activeOpenTransition
             let bodyInset = min(64, max(16, store.preferences.readerBodyPadding))
-            // Continuous prose scrolling reads edge to edge at the top: the
-            // former blank safe-area band is reading space, not a mask.
-            let surfaceTopInset: CGFloat = isContinuousScrollMode ? 0 : (horizontalSizeClass == .regular
-                ? max(0, 24 - CGFloat(bodyInset))
-                : max(safeInsets.top, isLandscape ? 0 : (cachedTopInsetByOrientation[false] ?? store.readerInitialTopSafeInset)))
+            let compactSafeTop = isLandscape
+                ? 0
+                : max(safeInsets.top, cachedTopInsetByOrientation[false] ?? store.readerInitialTopSafeInset)
+            let surfaceTopInset = NativeAdaptiveLayout.readerSurfaceTopInset(
+                isContinuousScroll: isContinuousScrollMode,
+                isPdfOrManga: reader.isPdf || reader.isManga,
+                isRegularWidth: horizontalSizeClass == .regular,
+                safeTopInset: horizontalSizeClass == .regular ? safeInsets.top : compactSafeTop,
+                bodyInset: CGFloat(bodyInset)
+            )
             let readingViewportHeight = max(1, fullSize.height - surfaceTopInset - safeInsets.bottom - readerBottomInset)
             let isLandscapeSpread = NativeAdaptiveLayout.isLandscapeSpread(
                 viewportSize: CGSize(width: readingViewportWidth, height: readingViewportHeight),
@@ -302,6 +307,15 @@ struct NativeReaderPage: View {
                     // group so it spans the entire turning page, even before
                     // the first rendered frame is visible.
                     ambientOverlay(size: fullSize)
+                    if session.footnote != nil, panel == nil,
+                       !showingSearchResults, reader.selectedText == nil {
+                        Color.black.opacity(0.03)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { dismissFootnote() }
+                            .accessibilityHidden(true)
+                    }
                     readerContent()
                         .frame(width: readingWidth)
                         .frame(width: readingViewportWidth)
@@ -312,7 +326,11 @@ struct NativeReaderPage: View {
                         .allowsHitTesting(openTransition == nil && !showingSearchResults && !jumpingToSearch)
                         .accessibilityHidden(showingSearchResults)
                     if showingSearchResults {
-                        Button(action: dismissSearchResults) { Color.black.opacity(0.08) }
+                        Button(action: dismissSearchResults) {
+                            Color.black.opacity(0.08)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .ignoresSafeArea()
+                        }
                             .buttonStyle(.plain).accessibilityLabel(L("收起搜索结果"))
                             .accessibilityIdentifier("reader.search.dismiss")
                     }
@@ -398,6 +416,7 @@ struct NativeReaderPage: View {
             NativeReaderOpenDiagnostics.mark(reader.error == nil ? "first-frame" : "error-frame", sessionId: appearanceSessionId)
             await NativeDisplayFrame.waitForCommit()
             guard !Task.isCancelled, store.openingBookTransition?.id == transition.id else { return }
+            store.refreshOpeningBookTransitionFrame()
             let duration = transition.isCentered
                 ? NativeBookOpenTransitionPolicy.openFromCenterDuration
                 : NativeBookOpenTransitionPolicy.openFromCoverDuration
@@ -419,7 +438,8 @@ struct NativeReaderPage: View {
         .statusBarHidden(
             NativeBookOpenTransitionPolicy.shouldHideReaderStatusBar(
                 chromeVisible: reader.chromeVisible,
-                hasOpenTransition: activeOpenTransition != nil
+                hasOpenTransition: activeOpenTransition != nil,
+                keepsStatusBarDuringCoverOpen: UIDevice.current.userInterfaceIdiom == .pad
             )
         )
         .preferredColorScheme(readerColorScheme)
@@ -714,7 +734,7 @@ struct NativeReaderPage: View {
                    !showingSearchResults, reader.selectedText == nil {
                     ZStack {
                         Button(action: dismissFootnote) {
-                            Color.black.opacity(0.03).ignoresSafeArea()
+                            Color.clear.contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(L("关闭注释"))
@@ -1274,8 +1294,10 @@ struct NativeReaderPage: View {
     ) -> some View {
         if let term = dictionaryTerm {
             let bottomPad = keyboardHeight > 0 ? keyboardHeight + 12 : CGFloat(0)
-            ZStack(alignment: keyboardHeight > 0 ? .bottom : .center) {
-                Color.black.opacity(0.08).ignoresSafeArea()
+            ZStack(alignment: .topLeading) {
+                Color.black.opacity(0.08)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea()
                     .onTapGesture { dismissDictionaryCard() }
                 NativeFloatingDictionaryCard(store: store, initialTerm: term) {
                     dismissDictionaryCard()
@@ -1283,17 +1305,20 @@ struct NativeReaderPage: View {
                 .frame(width: min(440, NativeAdaptiveLayout.noteWidth(viewportWidth: readingViewportWidth)))
                 .padding(.horizontal, chromeSideInset)
                 .padding(.bottom, bottomPad)
+                .frame(width: readingViewportWidth)
+                .frame(maxHeight: .infinity, alignment: keyboardHeight > 0 ? .bottom : .center)
+                .padding(.top, safeInsets.top)
+                .padding(.bottom, safeInsets.bottom)
+                .padding(.leading, safeInsets.leading)
             }
-            .frame(width: readingViewportWidth)
-            .frame(maxHeight: .infinity)
-            .padding(.top, safeInsets.top)
-            .padding(.bottom, safeInsets.bottom)
-            .padding(.leading, safeInsets.leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.easeOut(duration: 0.22), value: keyboardHeight)
             .transition(.opacity)
         } else if let request = noteRequest {
-            ZStack(alignment: .bottom) {
-                Color.black.opacity(0.06).ignoresSafeArea()
+            ZStack(alignment: .topLeading) {
+                Color.black.opacity(0.06)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ignoresSafeArea()
                     .onTapGesture { dismissNoteEditor() }
                 NativeFloatingNoteEditor(store: store, request: request) {
                     dismissNoteEditor()
@@ -1303,12 +1328,13 @@ struct NativeReaderPage: View {
                 .frame(width: NativeAdaptiveLayout.noteWidth(viewportWidth: readingViewportWidth))
                 .padding(.horizontal, chromeSideInset)
                 .padding(.bottom, keyboardHeight + 12)
+                .frame(width: readingViewportWidth)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.top, safeInsets.top)
+                .padding(.bottom, safeInsets.bottom)
+                .padding(.leading, safeInsets.leading)
             }
-            .frame(width: readingViewportWidth)
-            .frame(maxHeight: .infinity)
-            .padding(.top, safeInsets.top)
-            .padding(.bottom, safeInsets.bottom)
-            .padding(.leading, safeInsets.leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.easeOut(duration: 0.22), value: keyboardHeight)
         }
     }
@@ -2392,15 +2418,15 @@ struct NativeSpeechSettings: View {
                     Text(detectedLanguage == "en" ? L("系统默认（英文）") : L("系统默认（中文）")).tag("zh-CN-XiaoxiaoNeural")
                     if !zhVoices.isEmpty {
                         Section(L("中文语音")) {
-                            ForEach(zhVoices) { item in
-                                Text(voiceDisplayLabel(item)).tag(item.id)
+                                ForEach(zhVoices) { item in
+                                Text(item.displayLabel).tag(item.id)
                             }
                         }
                     }
                     if !enVoices.isEmpty {
                         Section(L("英文语音")) {
                             ForEach(enVoices) { item in
-                                Text(voiceDisplayLabel(item)).tag(item.id)
+                                Text(item.displayLabel).tag(item.id)
                             }
                         }
                     }
@@ -2416,13 +2442,22 @@ struct NativeSpeechSettings: View {
             } footer: {
                 Text(L("保存后从下一句起立即生效，并支持锁屏/后台持续听书。")).font(NativeTheme.font(12, relativeTo: .caption)).foregroundStyle(NativeTheme.secondary)
             }
-            Section {
+        }
+        .disabled(!ready || busy)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
                 Button(L("保存")) {
                     busy = true
-                    store.perform { defer { busy = false }; try await store.command("settings.speech.save", ["voice": voice, "speed": speed, "autoAdvance": autoAdvance]); close() }
+                    store.perform {
+                        defer { busy = false }
+                        try await store.command("settings.speech.save", ["voice": voice, "speed": speed, "autoAdvance": autoAdvance])
+                        close()
+                    }
                 }
+                .disabled(!ready || busy)
             }
-        }.disabled(!ready || busy).task {
+        }
+        .task {
             do {
                 let value: SpeechSnapshot = try await store.request("settings.speech.get")
                 voices = value.voices
@@ -2442,19 +2477,6 @@ struct NativeSpeechSettings: View {
 
     private var enVoices: [SpeechVoice] {
         voices.filter { ($0.culture ?? "").lowercased().hasPrefix("en") }
-    }
-
-    private func voiceDisplayLabel(_ item: SpeechVoice) -> String {
-        var label = item.name
-        if (item.qualityTier ?? 0) >= 2 {
-            label += " · \(L("超清"))"
-        } else if (item.qualityTier ?? 0) == 1 {
-            label += " · \(L("高品质"))"
-        }
-        if let culture = item.culture, !culture.isEmpty {
-            label += " · \(culture)"
-        }
-        return label
     }
 }
 

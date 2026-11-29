@@ -709,6 +709,8 @@ public partial class ReaderPage
         _turning = true;
         try
         {
+            _tts?.NotifyManualNavigation();
+            PauseSpeechForManualNavigation();
             await GoToChapterAsync(
                 host,
                 nextChapter,
@@ -716,11 +718,13 @@ public partial class ReaderPage
                 direction,
                 carryOffset: direction > 0 ? carryOffset : 0,
                 carryUpDelta: direction < 0 ? carryUpDelta : 0);
+            ScheduleSpeechRestartAfterNavigation();
         }
         finally
         {
             _turning = false;
             if (!_disposed && ReferenceEquals(host, _readerHost)) host.ContinueContinuousScrollAfterNavigation();
+            ResumePendingSpeechRestartIfIdle();
         }
     }
 }

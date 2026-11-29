@@ -70,7 +70,7 @@ enum NativeBookOpenTransitionPolicy {
 
     static let coverAspectRatio: CGFloat = 1.45
     static let readerLoadingChromeGraceSeconds: Double = 0.25
-    static let pageTransitionDuration: Double = 0.16
+    static let pageTransitionDuration: Double = 0.24
 
     /// Hide the leaf before the -104° hinge crosses 90°. A partially visible
     /// rear face projects left of the spine as a flat gray slab.
@@ -314,6 +314,28 @@ enum NativeBookOpenTransitionPolicy {
         return .centered(frame: centeredFrame(in: viewport))
     }
 
+    /// Re-queries the live UIView anchor after status-bar or safe-area changes
+    /// (for example on iPad, where hiding the status bar drops top safe area
+    /// from ~24pt to 0pt and shifts the underlying shelf upward) so the opening
+    /// cover never starts offset below its shelf slot.
+    static func liveOpenSourceFrame(
+        current: CGRect,
+        sourceKey: String?,
+        isCentered: Bool,
+        viewport: CGRect,
+        lookup: (String) -> CGRect?
+    ) -> CGRect {
+        guard !isCentered,
+              let key = sourceKey,
+              let live = lookup(key),
+              live.width > 4, live.height > 4,
+              live.origin.x.isFinite, live.origin.y.isFinite,
+              live.intersects(viewport) else {
+            return current
+        }
+        return live
+    }
+
     static func resolveCloseTarget(
         bookId: String,
         preferredKey: String?,
@@ -382,13 +404,24 @@ enum NativeBookOpenTransitionPolicy {
     /// reader modals. A pending widget book spans the old reader's dismissal,
     /// backend teardown and the new reader's presentation; window snapshots
     /// cannot cover the system status bar during that gap.
+    ///
+    /// When the user reveals reader chrome or starts a normal close back to the
+    /// library (without a pending widget book replacement), pre-align the shell
+    /// to show the status bar so UIKit's modal dismissal hands off visible ->
+    /// visible without blinking the battery/status bar.
     static func shouldHideShellStatusBar(
         openingReader: Bool,
         hasOpenTransition: Bool,
         readerPresented: Bool,
-        hasPendingWidgetBook: Bool
+        closingReader: Bool = false,
+        readerChromeVisible: Bool = false,
+        hasPendingWidgetBook: Bool,
+        keepsStatusBarDuringCoverOpen: Bool = false
     ) -> Bool {
-        openingReader || hasOpenTransition || readerPresented || hasPendingWidgetBook
+        if hasPendingWidgetBook { return true }
+        if openingReader || hasOpenTransition { return !keepsStatusBarDuringCoverOpen }
+        if closingReader || readerChromeVisible { return false }
+        return readerPresented
     }
 
     /// A cover opens only once its real reading surface is drawn at the
@@ -398,13 +431,15 @@ enum NativeBookOpenTransitionPolicy {
         hasError || (ready && frameReady && frameRevision > 0 && acknowledgedRevision == frameRevision)
     }
 
-    /// Hide from the start of entry, not after the cover animation finishes.
-    /// Ordinary reader chrome can reveal it again after the transition.
+    /// On iPad, keep the status bar through the cover flight so the shelf's
+    /// top safe area stays fixed while the cover leaves its slot.
     static func shouldHideReaderStatusBar(
         chromeVisible: Bool,
-        hasOpenTransition: Bool
+        hasOpenTransition: Bool,
+        keepsStatusBarDuringCoverOpen: Bool = false
     ) -> Bool {
-        hasOpenTransition || !chromeVisible
+        if hasOpenTransition { return !keepsStatusBarDuringCoverOpen }
+        return !chromeVisible
     }
 
     private static func libraryCandidateKeys(bookId: String, seriesFrontBookId: String?) -> [String] {

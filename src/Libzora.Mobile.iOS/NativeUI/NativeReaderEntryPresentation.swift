@@ -41,7 +41,7 @@ struct NativeReaderEntryPresentation: ViewModifier {
                 if !prepared && animation != .cover {
                     Group {
                         if store.launchBrandActive {
-                            NativeLaunchBrandView(showProgress: loadingFeedback)
+                            NativeLaunchBrandView()
                         } else {
                             ZStack {
                                 paper
@@ -78,19 +78,15 @@ struct NativeReaderEntryPresentation: ViewModifier {
                 }
             }
             .task {
-                guard animation != .cover else { return }
+                guard animation != .cover, !store.launchBrandActive else { return }
                 await NativeDisplayFrame.waitForCommit()
                 guard !Task.isCancelled else { return }
                 try? await Task.sleep(nanoseconds: NativeReaderPresentationPolicy.loadingFeedbackDelay)
-                guard !Task.isCancelled, !prepared else { return }
+                guard !Task.isCancelled, !prepared, !store.launchBrandActive else { return }
                 loadingFeedback = true
                 if store.session.appearanceSessionId == sessionId {
-                    if store.launchBrandActive {
-                        store.setLaunchBrandProgressVisible(true)
-                    } else {
-                        store.dismissWidgetEntrySnapshotCover()
-                        store.restoringReader = false
-                    }
+                    store.dismissWidgetEntrySnapshotCover()
+                    store.restoringReader = false
                 }
             }
             .task(id: key) {
@@ -134,9 +130,7 @@ struct NativeReaderEntryPresentation: ViewModifier {
         }
         let window = store.navigationWindow
         let handoff: NativePageSlideTransition?
-        if let earlyWidgetHandoff = store.takeWidgetBookSlideTransition() {
-            handoff = earlyWidgetHandoff
-        } else if store.launchBrandActive {
+        if store.launchBrandActive {
             let snapshot = store.captureLaunchBrandSnapshot() ?? store.readerEntrySnapshot
             let transitionPaper = animation.isPageAnimation ? (store.launchBrandPageColor ?? UIColor(paper)) : UIColor(paper)
             handoff = NativePageSlideTransition(window: window, snapshot: snapshot, paper: transitionPaper)

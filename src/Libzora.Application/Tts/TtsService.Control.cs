@@ -12,10 +12,39 @@ public sealed partial class TtsService : IDisposable
     public void UpdateSettings(TtsSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        var normalized = TtsSettings.Normalize(settings);
+        var restartActiveSegment = false;
         lock (_gate)
         {
             if (_disposed) return;
-            _settings = TtsSettings.Normalize(settings);
+            var previousOptions = BuildOptions(_settings);
+            var nextOptions = BuildOptions(normalized);
+            _settings = normalized;
+            if (!Equals(previousOptions, nextOptions)
+                && _loopTask is { IsCompleted: false }
+                && _currentSegments is { Count: > 0 }
+                && _currentSegmentIndex >= 0)
+            {
+                if (_state is TtsPlaybackState.Playing or TtsPlaybackState.Generating)
+                {
+                    _replayCurrentSegmentOnResume = false;
+                    _requestedSegmentIndex = _currentSegmentIndex;
+                    restartActiveSegment = true;
+                    try { _playbackCancellation?.Cancel(); }
+                    catch (ObjectDisposedException) { }
+                }
+                else if (_state == TtsPlaybackState.Paused)
+                {
+                    _replayCurrentSegmentOnResume = true;
+                }
+            }
+        }
+
+        if (restartActiveSegment)
+        {
+            CancelPendingNavigation();
+            try { _player?.Stop(); }
+            catch { }
         }
     }
 
@@ -62,6 +91,29 @@ public sealed partial class TtsService : IDisposable
         }
         else if (state == TtsPlaybackState.Paused)
         {
+            var replayCurrentSegment = false;
+            lock (_gate)
+            {
+                if (_replayCurrentSegmentOnResume
+                    && _currentSegments is { Count: > 0 }
+                    && _currentSegmentIndex >= 0)
+                {
+                    _replayCurrentSegmentOnResume = false;
+                    _requestedSegmentIndex = _currentSegmentIndex;
+                    replayCurrentSegment = true;
+                    try { _playbackCancellation?.Cancel(); }
+                    catch (ObjectDisposedException) { }
+                }
+            }
+
+            if (replayCurrentSegment)
+            {
+                CancelPendingNavigation();
+                try { _player.Stop(); }
+                catch { }
+                return;
+            }
+
             _player.Resume();
             SetState(
                 TtsPlaybackState.Playing,
@@ -90,6 +142,7 @@ public sealed partial class TtsService : IDisposable
                 0,
                 _currentSegments.Count - 1);
             if (target == _currentSegmentIndex) return Task.CompletedTask;
+            _replayCurrentSegmentOnResume = false;
             _requestedSegmentIndex = target;
             try { _playbackCancellation?.Cancel(); }
             catch (ObjectDisposedException) { }
@@ -120,6 +173,7 @@ public sealed partial class TtsService : IDisposable
             loop = _loopTask;
             _loopTask = null;
             _requestedSegmentIndex = -1;
+            _replayCurrentSegmentOnResume = false;
             stopGeneration = ++_generation;
             try { _playbackCancellation?.Cancel(); }
             catch (ObjectDisposedException) { }

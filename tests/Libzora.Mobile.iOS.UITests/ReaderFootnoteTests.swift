@@ -229,6 +229,10 @@ final class ReaderFootnoteTests: XCTestCase {
     }
 
     func testLibrary3DRepeatedOpenCloseReturnsToTheActualCover() {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCUIDevice.shared.orientation = .landscapeRight
+            XCTAssertTrue(waitUntil { self.app.windows.firstMatch.frame.width > self.app.windows.firstMatch.frame.height })
+        }
         let labels = ["跨文件多段", "普通链接", "跨文件多段"]
         checkpoint("3D收尾-真实多书封面基准")
         for (index, label) in labels.enumerated() {

@@ -873,6 +873,119 @@ public sealed class TtsTests
     }
 
     [Fact]
+    public async Task ServiceStartsFromVisiblePageOffsetWhenSentenceCrossesPage()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            const string text = "上一页前半句，下一页开头继续说完。下一句。";
+            var pageStart = text.IndexOf("下一页", StringComparison.Ordinal);
+            var secondSentenceStart = text.IndexOf("下一句", StringComparison.Ordinal);
+            var engine = new FakeEngine();
+            var player = new FakePlayer();
+            var highlights = new List<(int Start, int Length)>();
+            var document = new ReaderTtsDocument(
+                "book:chapter",
+                text,
+                pageStart,
+                (start, length) =>
+                {
+                    highlights.Add((start, length));
+                    return Task.CompletedTask;
+                },
+                () => { },
+                BookKey: "book",
+                ChapterKey: "chapter",
+                PageBreakOffsets: [pageStart]);
+            var stopped = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using var service = new TtsService(
+                engine,
+                new TtsCacheManager(root),
+                player,
+                () => document);
+            service.StateChanged += (_, args) =>
+            {
+                if (args.State == TtsPlaybackState.Stopped)
+                    stopped.TrySetResult(true);
+            };
+
+            await service.StartAsync(new TtsSettings
+            {
+                AutoAdvance = false,
+                PrefetchCount = 0,
+            });
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            Assert.Equal(
+                ["下一页开头继续说完。", "下一句。"],
+                engine.Requests.Select(request => request.Text));
+            Assert.Equal(
+                [(pageStart, secondSentenceStart - pageStart), (secondSentenceStart, text.Length - secondSentenceStart)],
+                highlights);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(root);
+        }
+    }
+
+    [Fact]
+    public async Task ServiceSkipsPunctuationOnlyRemainderAtPageStart()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            const string text = "上一页完整说完。”下一句开始。";
+            var pageStart = text.IndexOf("。”", StringComparison.Ordinal);
+            var nextSentenceStart = text.IndexOf("下一句", StringComparison.Ordinal);
+            var engine = new FakeEngine();
+            var player = new FakePlayer();
+            var highlights = new List<(int Start, int Length)>();
+            var document = new ReaderTtsDocument(
+                "book:chapter",
+                text,
+                pageStart,
+                (start, length) =>
+                {
+                    highlights.Add((start, length));
+                    return Task.CompletedTask;
+                },
+                () => { },
+                BookKey: "book",
+                ChapterKey: "chapter");
+            var stopped = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using var service = new TtsService(
+                engine,
+                new TtsCacheManager(root),
+                player,
+                () => document);
+            service.StateChanged += (_, args) =>
+            {
+                if (args.State == TtsPlaybackState.Stopped)
+                    stopped.TrySetResult(true);
+            };
+
+            await service.StartAsync(new TtsSettings
+            {
+                AutoAdvance = false,
+                PrefetchCount = 0,
+            });
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            Assert.Equal(["下一句开始。"], engine.Requests.Select(request => request.Text));
+            Assert.Equal([(nextSentenceStart, text.Length - nextSentenceStart)], highlights);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(root);
+        }
+    }
+
+    [Fact]
     public async Task ServiceSkipsImageOnlyDocumentsBeforeStartingPlayback()
     {
         var root = CreateTemporaryDirectory();
@@ -1196,6 +1309,69 @@ public sealed class TtsTests
         public void Pause() => IsPaused = true;
         public void Resume() => IsPaused = false;
         public void Stop() => _gate.TrySetCanceled();
+        public void Dispose() => Stop();
+    }
+
+    [Fact]
+    public async Task LiveSpeechSwitchesVoiceImmediatelyOnCurrentSegment()
+    {
+        var root = CreateTemporaryDirectory();
+        try
+        {
+            var engine = new FakeEngine();
+            var spoken = new List<(string Text, string Voice)>();
+            var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var player = new VoiceTrackingLivePlayer((text, options) =>
+            {
+                lock (spoken)
+                {
+                    spoken.Add((text, options.Voice));
+                    if (spoken.Count == 1) firstStarted.TrySetResult();
+                    if (spoken.Count == 2) secondStarted.TrySetResult();
+                }
+            });
+            var document = new ReaderTtsDocument("chapter", "第一句。第二句。", 0, (_, _) => Task.CompletedTask, () => { });
+            using var service = new TtsService(engine, new TtsCacheManager(root), player, () => document);
+            await service.StartAsync(new TtsSettings { Voice = "voice-a", AutoAdvance = false });
+            await firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            service.UpdateSettings(new TtsSettings { Voice = "voice-b", AutoAdvance = false });
+            await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            lock (spoken)
+            {
+                Assert.Equal(2, spoken.Count);
+                Assert.Equal(("第一句。", "voice-a"), spoken[0]);
+                Assert.Equal(("第一句。", "voice-b"), spoken[1]);
+            }
+            await service.StopAsync();
+        }
+        finally { DeleteTemporaryDirectory(root); }
+    }
+
+    private sealed class VoiceTrackingLivePlayer(Action<string, TtsOptions> onSpeak) : ITtsAudioPlayer, ITtsLiveSpeechPlayer
+    {
+        private readonly object _sync = new();
+        private TaskCompletionSource? _finished;
+        public bool IsAvailable => true;
+        public string? UnavailableReason => null;
+        public bool IsPaused { get; private set; }
+        public bool TryGetSpeechPosition(out int offset) { offset = -1; return false; }
+        public async Task SpeakAsync(string text, TtsOptions options, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            TaskCompletionSource finished;
+            lock (_sync) _finished = finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            onSpeak(text, options);
+            try { await finished.Task.WaitAsync(cancellationToken); }
+            finally { lock (_sync) if (ReferenceEquals(_finished, finished)) _finished = null; }
+        }
+        public Task PlayAsync(string audioPath, CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("Live speech must not play a cached file.");
+        public void Pause() { lock (_sync) IsPaused = true; }
+        public void Resume() { lock (_sync) IsPaused = false; }
+        public void Stop() { lock (_sync) _finished?.TrySetCanceled(); }
         public void Dispose() => Stop();
     }
 

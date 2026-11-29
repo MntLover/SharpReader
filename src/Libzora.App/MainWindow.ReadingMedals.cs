@@ -28,20 +28,20 @@ public partial class MainWindow
     private void PopulateReadingMedals(ReadingDashboard dashboard)
     {
         _readingMedalsDashboard = dashboard;
-        string L(string chinese, string english) => UiText.IsEnglish ? english : chinese;
+        string L(string chinese) => UiText.Get(chinese);
         var medals = ReadingMedalCatalog.Build(dashboard);
-        DashboardMedalsTitle.Text = L("阅读勋章", "Reading medals");
-        DashboardMedalsSummary.Text = L("已解锁", "Unlocked");
+        DashboardMedalsTitle.Text = L("阅读勋章");
+        DashboardMedalsSummary.Text = L("已解锁");
         DashboardUnlockedMedalsButton.Content = medals.Count(m => m.Value >= m.Target).ToString();
         DashboardAllMedalsButton.Content = medals.Count.ToString();
         DashboardUnlockedMedalsButton.Classes.Set("active", !_showUnearnedReadingMedals);
         DashboardAllMedalsButton.Classes.Set("active", _showUnearnedReadingMedals);
-        ToolTip.SetTip(DashboardUnlockedMedalsButton, L("只显示已解锁勋章", "Show unlocked medals only"));
-        ToolTip.SetTip(DashboardAllMedalsButton, L("显示全部勋章", "Show all medals"));
+        ToolTip.SetTip(DashboardUnlockedMedalsButton, L("只显示已解锁勋章"));
+        ToolTip.SetTip(DashboardAllMedalsButton, L("显示全部勋章"));
         Avalonia.Automation.AutomationProperties.SetName(DashboardUnlockedMedalsButton,
-            L($"显示 {DashboardUnlockedMedalsButton.Content} 枚已解锁勋章", $"Show {DashboardUnlockedMedalsButton.Content} unlocked medals"));
+            UiText.Get("显示 {0} 枚已解锁勋章", DashboardUnlockedMedalsButton.Content));
         Avalonia.Automation.AutomationProperties.SetName(DashboardAllMedalsButton,
-            L($"显示全部 {medals.Count} 枚勋章", $"Show all {medals.Count} medals"));
+            UiText.Get("显示全部 {0} 枚勋章", medals.Count));
         DashboardMedalsPanel.Children.Clear();
         var visibleMedals = medals
             .Where(m => m.Value >= m.Target || _showUnearnedReadingMedals)
@@ -118,7 +118,7 @@ public partial class MainWindow
             content.Children.Add(emblem);
             content.Children.Add(Label(medal.Name, 11, ink));
             var percent = fraction * 100;
-            var status = unlocked ? L("已解锁", "Unlocked") : L($"待解锁 · {percent:0}%", $"Locked · {percent:0}%");
+            var status = unlocked ? L("已解锁") : UiText.Get("待解锁 · {0:0}%", percent);
             var details = new StackPanel { Spacing = 4 };
             details.Children.Add(new TextBlock { Text = medal.Rule, FontSize = 12 });
             details.Children.Add(new TextBlock { Text = status, FontSize = 11 });

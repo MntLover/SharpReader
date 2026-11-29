@@ -45,3 +45,9 @@ AuthKey_*.p8
 # Production serves the same files from the font host.
 /src/Libzora.App/Assets/Fonts/catalog/**/*.ttf
 /src/Libzora.App/Assets/Fonts/catalog/**/*.otf
+
+# Intermediate machine-translation batches (merged into scripts/desktop-localization/Strings.*.json).
+scripts/desktop-localization/auto/
+
+# Accidental macOS home directory created by local tooling.
+/Library/

@@ -37,23 +37,12 @@ struct NativeReaderPresentationLogicTests {
             readerVisible: false, libraryReady: true, reduceMotion: true, powerSaving: false), "Tab navigation respects Reduce Motion")
         check(!NativeWidgetNavigationPolicy.shouldAnimateTab(currentTab: 0, targetTab: 2,
             readerVisible: false, libraryReady: false, reduceMotion: false, powerSaving: false), "A cold launch must not flash a shelf to animate it out")
-        check(NativeReaderPresentationPolicy.widgetOutgoingDuration > 0
-            && NativeReaderPresentationPolicy.widgetOutgoingDuration <= 0.07,
-            "The old widget page slides away within 70 ms without waiting for its destination")
-        check(NativeReaderPresentationPolicy.widgetOutgoingDuration + NativeReaderPresentationPolicy.widgetTransitionDuration <= 0.16,
-            "The two widget slide phases finish within 160 ms of animation time")
-        check(!NativeWidgetNavigationPolicy.shouldWaitMinimumBrandHold(hasWidgetIntent: true, widgetPresented: false),
-            "Pending widget destinations do not pay an artificial 380 ms icon hold")
-        check(NativeWidgetNavigationPolicy.shouldWaitMinimumBrandHold(hasWidgetIntent: false, widgetPresented: false),
-            "Ordinary cold launches retain their brand presentation")
         check(NativeReaderPresentationPolicy.widgetTransitionDuration > 0
-            && NativeReaderPresentationPolicy.widgetTransitionDuration <= 0.15,
-            "Widget slides finish within 150 ms without disabling animation")
+            && NativeReaderPresentationPolicy.widgetTransitionDuration <= 0.35,
+            "Widget navigation stays snappy")
         check(NativeBookOpenTransitionPolicy.pageTransitionDuration > 0
-            && NativeBookOpenTransitionPolicy.pageTransitionDuration <= 0.17,
-            "Ordinary iOS page slides finish within 170 ms")
-        check(NativeReaderPresentationPolicy.widgetTransitionDuration < NativeBookOpenTransitionPolicy.pageTransitionDuration,
-            "Widget navigation uses the faster page handoff")
+            && NativeBookOpenTransitionPolicy.pageTransitionDuration <= 0.35,
+            "Ordinary iOS page slides stay snappy")
         check(NativeWidgetNavigationPolicy.shouldUseLaunchBrandCover(
             preparingLibrary: true, libraryLoaded: false, restoringReader: false),
             "Cold widget launch enters through the icon brand cover")
@@ -120,6 +109,40 @@ struct NativeReaderPresentationLogicTests {
         check(!NativeBookOpenTransitionPolicy.shouldHideReaderStatusBar(
             chromeVisible: true, hasOpenTransition: false),
             "Visible reader chrome still owns and can reveal its status bar above the hidden shell")
+        check(!NativeBookOpenTransitionPolicy.shouldHideShellStatusBar(
+            openingReader: false, hasOpenTransition: false,
+            readerPresented: true, closingReader: false, readerChromeVisible: true,
+            hasPendingWidgetBook: false),
+            "Shell pre-aligns its status bar when reader chrome is visible so closing does not blink the battery bar")
+        check(!NativeBookOpenTransitionPolicy.shouldHideShellStatusBar(
+            openingReader: false, hasOpenTransition: false,
+            readerPresented: true, closingReader: true, readerChromeVisible: false,
+            hasPendingWidgetBook: false),
+            "Normal reader dismissal keeps the shell status bar visible while awaiting fullScreenCover onDismiss")
+        check(NativeBookOpenTransitionPolicy.shouldHideShellStatusBar(
+            openingReader: false, hasOpenTransition: false,
+            readerPresented: true, closingReader: true, readerChromeVisible: true,
+            hasPendingWidgetBook: true),
+            "Widget book replacement still hides the shell status bar even while closing from visible reader chrome")
+        check(NativeBookOpenTransitionPolicy.shouldHideShellStatusBar(
+            openingReader: true, hasOpenTransition: false,
+            readerPresented: false, closingReader: false, readerChromeVisible: true,
+            hasPendingWidgetBook: false),
+            "Opening a book normally hides the shell status bar regardless of stale chrome state")
+        check(!NativeBookOpenTransitionPolicy.shouldHideShellStatusBar(
+            openingReader: true, hasOpenTransition: false,
+            readerPresented: false, hasPendingWidgetBook: false, keepsStatusBarDuringCoverOpen: true),
+            "Keep the iPad shelf safe area stable before the cover flight mounts")
+        check(!NativeBookOpenTransitionPolicy.shouldHideShellStatusBar(
+            openingReader: false, hasOpenTransition: true,
+            readerPresented: true, hasPendingWidgetBook: false, keepsStatusBarDuringCoverOpen: true),
+            "Keep the iPad shelf safe area stable until the flight lands")
+        check(!NativeBookOpenTransitionPolicy.shouldHideReaderStatusBar(
+            chromeVisible: false, hasOpenTransition: true, keepsStatusBarDuringCoverOpen: true),
+            "The presented iPad reader preserves the status bar during the flight")
+        check(NativeBookOpenTransitionPolicy.shouldHideReaderStatusBar(
+            chromeVisible: false, hasOpenTransition: false, keepsStatusBarDuringCoverOpen: true),
+            "The iPad status bar hides once the cover flight finishes")
         print("Passed \(assertions) reader presentation and widget navigation assertions.")
     }
 }

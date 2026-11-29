@@ -4,12 +4,33 @@ import UIKit
 /// Coordinates source cover geometry and the Apple Books-style cover expand &
 /// 3D spine-flip transition when interactively opening or closing a book.
 struct NativeBookOpenTransition: Identifiable, Equatable {
-    let id = UUID()
+    let id: UUID
     let book: LibraryBook
     let sourceFrame: CGRect
     let sourceKey: String?
     let isCentered: Bool
     let coverImage: UIImage?
+
+    init(id: UUID = UUID(), book: LibraryBook, sourceFrame: CGRect, sourceKey: String?,
+         isCentered: Bool, coverImage: UIImage?) {
+        self.id = id
+        self.book = book
+        self.sourceFrame = sourceFrame
+        self.sourceKey = sourceKey
+        self.isCentered = isCentered
+        self.coverImage = coverImage
+    }
+
+    func updatingSourceFrame(_ frame: CGRect) -> NativeBookOpenTransition {
+        NativeBookOpenTransition(
+            id: id,
+            book: book,
+            sourceFrame: frame,
+            sourceKey: sourceKey,
+            isCentered: isCentered,
+            coverImage: coverImage
+        )
+    }
 
     static func == (lhs: NativeBookOpenTransition, rhs: NativeBookOpenTransition) -> Bool {
         lhs.id == rhs.id
@@ -461,6 +482,7 @@ private struct NativeBookOpenCardShadowLayer: View {
 /// instead of waiting for the flip to end.
 struct NativeBookOpenLiveCoverLayer: View {
     let transition: NativeBookOpenTransition
+    let sourceFrame: CGRect
     let containerFrame: CGRect
     let progress: Double
 
@@ -468,10 +490,10 @@ struct NativeBookOpenLiveCoverLayer: View {
         let targetW = max(1, containerFrame.width)
         let targetH = max(1, containerFrame.height)
         let localSource = CGRect(
-            x: transition.sourceFrame.minX - containerFrame.minX,
-            y: transition.sourceFrame.minY - containerFrame.minY,
-            width: max(28, transition.sourceFrame.width),
-            height: max(38, transition.sourceFrame.height)
+            x: sourceFrame.minX - containerFrame.minX,
+            y: sourceFrame.minY - containerFrame.minY,
+            width: max(28, sourceFrame.width),
+            height: max(38, sourceFrame.height)
         )
         let t = min(max(progress, 0), 1)
         let curW = lerp(localSource.width, targetW, t)
@@ -559,11 +581,20 @@ struct NativeBookOpenTransitionHost<Content: View>: View {
     var body: some View {
         let active = transition != nil
         let effectiveProgress = active ? driver.progress : 1.0
+        let resolvedSourceFrame: CGRect = transition.map { item in
+            NativeBookOpenTransitionPolicy.liveOpenSourceFrame(
+                current: item.sourceFrame,
+                sourceKey: item.sourceKey,
+                isCentered: item.isCentered,
+                viewport: containerFrame,
+                lookup: { NativeBookCoverFrames.get($0) }
+            )
+        } ?? containerFrame
         ZStack {
             if let transition {
                 NativeBookOpenDimmingLayer(progress: effectiveProgress)
                 NativeBookOpenCardShadowLayer(
-                    sourceFrame: transition.sourceFrame,
+                    sourceFrame: resolvedSourceFrame,
                     containerFrame: containerFrame,
                     isCentered: transition.isCentered,
                     colorScheme: colorScheme,
@@ -578,7 +609,7 @@ struct NativeBookOpenTransitionHost<Content: View>: View {
                 .modifier(
                     NativeBookOpenPageTransform(
                         active: active,
-                        sourceFrame: transition?.sourceFrame ?? containerFrame,
+                        sourceFrame: resolvedSourceFrame,
                         containerFrame: containerFrame,
                         isCentered: transition?.isCentered ?? false,
                         progress: effectiveProgress
@@ -588,6 +619,7 @@ struct NativeBookOpenTransitionHost<Content: View>: View {
             if let transition {
                 NativeBookOpenLiveCoverLayer(
                     transition: transition,
+                    sourceFrame: resolvedSourceFrame,
                     containerFrame: containerFrame,
                     progress: effectiveProgress
                 )

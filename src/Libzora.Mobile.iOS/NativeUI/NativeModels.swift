@@ -248,6 +248,7 @@ struct MaterialRecord: Decodable, Identifiable, Equatable {
     let location: JSONValue
     let highlightColor: String?
     let underlineStyle: String?
+    let bookCoverPath: String?
     var kindLabel: String {
         switch kind {
         case "note": return L("笔记")
@@ -267,6 +268,8 @@ struct DashboardBook: Decodable, Identifiable {
     let hasFinished: Bool?
     var isFinished: Bool { hasFinished ?? (progressPercent >= 99.5) }
     let isInLibrary: Bool
+    let coverPath: String?
+    let updatedAt: String?
     var id: String { bookId }
 }
 struct ReadingDay: Decodable, Identifiable {
@@ -319,6 +322,19 @@ struct SpeechVoice: Decodable, Identifiable {
     let name: String
     let culture: String?
     let qualityTier: Int?
+
+    var displayLabel: String {
+        var label = name
+        if (qualityTier ?? 0) >= 2 {
+            label += " · \(L("超清"))"
+        } else if (qualityTier ?? 0) == 1 {
+            label += " · \(L("高品质"))"
+        }
+        if let culture, !culture.isEmpty {
+            label += " · \(culture)"
+        }
+        return label
+    }
 }
 struct SpeechForm: Decodable { var voice: String; var speed: Double; var autoAdvance: Bool }
 struct SpeechSnapshot: Decodable { let settings: SpeechForm; let voices: [SpeechVoice]; let detectedLanguage: String? }

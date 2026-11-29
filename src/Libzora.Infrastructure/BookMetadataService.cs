@@ -73,7 +73,7 @@ public sealed class BookMetadataService : IMetadataService
             Title = title,
             Authors = authors,
             CoverBytes = coverBytes,
-            CoverExtension = ".jpg"
+            CoverExtension = coverBytes.AsSpan().StartsWith(PngSignature) ? ".png" : ".jpg"
         };
     }
 
@@ -210,7 +210,7 @@ public sealed class BookMetadataService : IMetadataService
 
         var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
         TryReadKindleTextMetadata(bytes, out var title, out var authors);
-        var cover = TryReadKindleCoverJpeg(bytes)
+        var cover = TryReadKindleCoverImage(bytes)
             ?? ReadLargestEmbeddedJpeg(bytes, cancellationToken);
         return (title, authors, cover);
     }
@@ -289,7 +289,9 @@ public sealed class BookMetadataService : IMetadataService
         return encoding.GetString(value).Trim('\0', ' ', '\r', '\n', '\t');
     }
 
-    private static byte[]? TryReadKindleCoverJpeg(ReadOnlySpan<byte> bytes)
+    private static ReadOnlySpan<byte> PngSignature => [137, 80, 78, 71, 13, 10, 26, 10];
+
+    private static byte[]? TryReadKindleCoverImage(ReadOnlySpan<byte> bytes)
     {
         if (!TryReadPalmDatabaseRecords(bytes, out var records)) return null;
         var firstRecord = bytes.Slice(records[0].Start, records[0].Length);
@@ -303,7 +305,8 @@ public sealed class BookMetadataService : IMetadataService
         if (coverRecordIndex >= (ulong)records.Count) return null;
 
         var coverRecord = records[(int)coverRecordIndex];
-        return ReadFirstEmbeddedJpeg(bytes.Slice(coverRecord.Start, coverRecord.Length));
+        var image = bytes.Slice(coverRecord.Start, coverRecord.Length);
+        return image.StartsWith(PngSignature) ? image.ToArray() : ReadFirstEmbeddedJpeg(image);
     }
 
     private static bool TryReadPalmDatabaseRecords(

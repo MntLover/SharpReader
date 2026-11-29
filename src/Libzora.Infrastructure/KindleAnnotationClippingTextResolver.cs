@@ -5,7 +5,7 @@ namespace Libzora.Infrastructure;
 /// <summary>Enriches the device list from the exact device book, without writing annotations.</summary>
 internal static class KindleAnnotationClippingTextResolver
 {
-    private const int ResolutionVersion = 3;
+    private const int ResolutionVersion = 4;
     public static bool NeedsResolution(KindleClipping clip) => clip.SourceBook is not null
         && clip.Type == KindleClippingType.Highlight
         && (clip.TextResolutionVersion != ResolutionVersion
@@ -31,7 +31,8 @@ internal static class KindleAnnotationClippingTextResolver
             {
                 clip.BookTitle = source.BookTitle;
                 clip.Author = source.Author;
-                clip.Content = source.IsTextResolved ? source.Content : UnavailableText();
+                clip.TextResolutionFailure = source.TextResolutionFailure;
+                clip.Content = source.IsTextResolved ? source.Content : GetFailureText(source.TextResolutionFailure);
                 clip.IsTextResolved = source.IsTextResolved;
                 clip.TextResolutionVersion = source.TextResolutionVersion;
                 clip.TextResolutionStamp = source.TextResolutionStamp;
@@ -41,6 +42,7 @@ internal static class KindleAnnotationClippingTextResolver
                 clip.IsTextResolved = false;
                 clip.TextResolutionVersion = 0;
                 clip.TextResolutionStamp = null;
+                clip.TextResolutionFailure = KindleClippingTextFailure.None;
             }
         }
     }
@@ -64,9 +66,19 @@ internal static class KindleAnnotationClippingTextResolver
     private static string? BookStamp(KindleDevice device, KindleBook book) =>
         KindleAnnotationBookTextCache.Stamp(device, book) is { } stamp ? "book:" + stamp : null;
 
-    private static string UnavailableText() => UiText.IsEnglish
-        ? "Highlight text unavailable (book missing or unsupported format)"
-        : "无法读取划线原文（书籍不可用或格式不支持）";
+    internal static string GetFailureText(KindleClippingTextFailure failure) => failure switch
+    {
+        KindleClippingTextFailure.MissingEdition => UiText.IsEnglish
+            ? "The book edition for this annotation was not found on the device"
+            : "未找到该批注对应版本的书籍",
+        KindleClippingTextFailure.BookUnreadable => UiText.IsEnglish
+            ? "The book could not be read. Check the device connection and try again"
+            : "书籍读取失败，请检查设备连接后重试",
+        KindleClippingTextFailure.InvalidPosition => UiText.IsEnglish
+            ? "The annotation position could not be located in this book"
+            : "无法在对应书籍中定位该批注的位置",
+        _ => UiText.IsEnglish ? "Highlight text is currently unavailable" : "暂时无法读取划线原文"
+    };
 
     public static async Task ResolveAsync(
         KindleDevice device, IReadOnlyList<KindleBook> deviceBooks,
@@ -89,6 +101,8 @@ internal static class KindleAnnotationClippingTextResolver
             .ThenByDescending(book => pending.Any(clip => string.Equals(clip.BookTitle, book.Title, StringComparison.OrdinalIgnoreCase)))
             .ThenBy(book => book.Size).ToArray();
         var conclusive = true;
+        var readFailed = false;
+        var matchedIdentities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var index = 0; index < candidates.Length && unresolved.Count > 0; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -100,11 +114,13 @@ internal static class KindleAnnotationClippingTextResolver
             if (result.Text is not { } raw)
             {
                 conclusive &= result.PermanentFailure;
+                readFailed = true;
                 continue;
             }
             foreach (var source in identities)
             {
                 if (!unresolved.Contains(source.BookId) || !raw.Matches(source)) continue;
+                matchedIdentities.Add(source.BookId);
                 foreach (var clip in clippings.Where(clip => string.Equals(clip.SourceBook?.BookId, source.BookId, StringComparison.OrdinalIgnoreCase)))
                 {
                     clip.BookTitle = raw.Title;
@@ -115,6 +131,7 @@ internal static class KindleAnnotationClippingTextResolver
                     if (string.IsNullOrWhiteSpace(quote)) continue;
                     clip.Content = quote;
                     clip.IsTextResolved = true;
+                    clip.TextResolutionFailure = KindleClippingTextFailure.None;
                     clip.TextResolutionVersion = ResolutionVersion;
                     // An unrelated library change must not invalidate successfully resolved text.
                     clip.TextResolutionStamp = BookStamp(device, book);
@@ -128,7 +145,10 @@ internal static class KindleAnnotationClippingTextResolver
             clip.TextResolutionVersion = ResolutionVersion;
             // Only cache an exhaustive, non-transient failure for a verifiable version.
             clip.TextResolutionStamp = conclusive ? stamp : null;
-            clip.Content = UnavailableText();
+            clip.TextResolutionFailure = matchedIdentities.Contains(clip.SourceBook!.BookId)
+                ? KindleClippingTextFailure.InvalidPosition
+                : readFailed ? KindleClippingTextFailure.BookUnreadable : KindleClippingTextFailure.MissingEdition;
+            clip.Content = GetFailureText(clip.TextResolutionFailure);
         }
         progress?.Report(new(KindleAnnotationSyncStage.ProcessingBooks, candidates.Length, candidates.Length));
     }

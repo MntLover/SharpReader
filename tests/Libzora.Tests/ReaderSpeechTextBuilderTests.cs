@@ -83,6 +83,46 @@ public sealed class ReaderSpeechTextBuilderTests
         finally { File.Delete(path); }
     }
 
+    [Fact]
+    public void SpeechHighlightCoversRunStartingWithOpeningPunctuation()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"libzora-speech-quote-{Guid.NewGuid():N}.xhtml");
+        try
+        {
+            const string line = "“你好世界。”";
+            File.WriteAllText(path, $"<html><body><p>{line}</p></body></html>");
+            var content = new XhtmlChapterLoader(false).Load(path);
+            using var engine = new TypesetEngine(new TypesetFontLibrary(FindBundledFont()));
+            var layout = engine.Compose(content, new TypesetLayoutOptions
+            {
+                WritingMode = TypesetWritingMode.HorizontalTb,
+                BaseFontSize = 18f,
+                LineHeight = 1.8f,
+                ViewportWidth = 420f,
+                ViewportHeight = 400f,
+                InsetHorizontal = 24f,
+                InsetVertical = 24f,
+            });
+            var speech = ReaderSpeechTextBuilder.Build(content, 0, layout);
+            Assert.NotNull(speech);
+            var segment = Assert.Single(TtsTextSegmenter.SplitPlainTextSentences(speech.Text));
+            var range = speech.MapToSource(segment.Start, segment.Length);
+            var band = Assert.Single(layout.GetOverlayRects(0, range.Start, range.Length));
+
+            var runs = layout.Pages[0].Runs;
+            Assert.NotEmpty(runs);
+            var first = runs[0];
+            var last = runs[^1];
+            var firstShift = first.InkShiftX is { Length: > 0 } shifts ? shifts[0] : 0f;
+            var expectedLeft = first.OriginX + firstShift;
+            var lastShift = last.InkShiftX is { Length: > 0 } lShifts ? lShifts[0] : 0f;
+            var expectedRight = last.OriginX + lastShift + last.FlowAdvance;
+            Assert.InRange(band.Left, expectedLeft - 0.05f, expectedLeft + 0.05f);
+            Assert.InRange(band.Right, expectedRight - 0.05f, expectedRight + 0.05f);
+        }
+        finally { File.Delete(path); }
+    }
+
     private static string FindBundledFont()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

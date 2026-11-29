@@ -42,6 +42,12 @@ Core → Layout → Infrastructure → Application → Reader → App → Deskto
   3. `src/Libzora.Mobile.iOS/NativeUI/NativeBridge.swift` (`struct MobilePreferences`)
   4. `src/Libzora.Mobile/Localization/Strings.en-US.json` (and `Strings.backend.en-US.json` for backend `UiText` keys)
   5. Run `python3 scripts/check-ios-localization.py` (must report `0 errors`) and `bash tests/Libzora.Mobile.iOS.LogicTests/run-tests.sh`.
+- **Adding or changing UI copy**:
+  1. Desktop source: `src/Libzora.App/Resources/Strings.zh-CN.axaml`; English: `Strings.en-US.axaml`.
+  2. Desktop-only translations: `scripts/desktop-localization/Strings.<language>.json`, then run `python3 scripts/generate-desktop-localization.py` (Traditional Chinese needs `pip install zhconv`; the generator keeps existing `Strings.zh-Hant.axaml` values if it is unavailable).
+  3. iOS/Android: `src/Libzora.Mobile/Localization/Strings.<language>.json`.
+  4. Website: `website/i18n/<language>.json`; legal pages use `<article data-legal="<language>">`.
+  5. Run `python3 scripts/check-ios-localization.py`, `python3 scripts/check-desktop-localization.py` and `python3 scripts/check-website-localization.py`.
 - **Editing `Libzora.Layout` (EPUB typesetting)**:
   - `ChapterContent.BodyText` offsets are the shared coordinate space for annotations, whole-book search, and TTS. Display-only transforms (casing, synthetic hyphens, list markers, ruby) must never shift source offsets.
   - Run `dotnet test tests/Libzora.Tests/Libzora.Tests.csproj` to verify pagination, selection, footnote, and typography regressions.
@@ -74,6 +80,15 @@ bash tests/Libzora.Mobile.iOS.LogicTests/run-tests.sh
 Known gotchas:
 - **MSBuild `MSB4166` worker crash** during parallel builds/tests: pass `-nodeReuse:false` (and `-p:UseSharedCompilation=false` for iOS builds).
 - **iOS simulator**: see [`docs/ios-native-frontend.md`](docs/ios-native-frontend.md). Use `iossimulator-arm64` on Apple Silicon and `iossimulator-x64` on Intel Macs. When updating an existing preview bundle without wiping books, use `tests/Libzora.Mobile.iOS.UITests/prepare-preview.py --preserve-data`.
+- **Simulator builds must ship a populated library**: every simulator build installed or opened for the maintainer must show the local book collection in `$HOME/Developer/books` and the dictionaries in `$HOME/Developer/词典` — never an empty shelf. Seed it through the app's own import pipeline after installing the build:
+
+  ```bash
+  python3 scripts/prepare-simulator-library.py \
+    --simulator "<booted simulator UUID>" \
+    --app src/Libzora.Mobile.iOS/bin/Debug/net10.0-ios/iossimulator-x64/Libzora.Mobile.iOS.app
+  ```
+
+  The script terminates the app, installs the build, imports missing books and dictionaries (identical books and same-name dictionaries are skipped, existing data is kept) and relaunches the app. Use `--no-install` to seed an already-installed build; repeat `--simulator` for several devices.
 - **iOS physical device builds**: see [`docs/ios-development.md`](docs/ios-development.md). Incremental `ios-arm64` builds can miss signing top-level `libpdfium.dylib`, causing launch crashes — clean `ios-arm64` `obj`/`bin` before release/device builds and run `codesign --verify --strict` on the `.app`, `libpdfium.dylib`, and `PlugIns/LibzoraWidgets.appex`.
 - **Windows self-contained debug builds**: publish with `--self-contained true` and sync into your test directory without deleting `data/` or `backups/`.
 - **PR AI review workflow**: `.github/workflows/review.yml` runs incremental PR reviews when the `ANTHROPIC_API_KEY` repository secret is configured.

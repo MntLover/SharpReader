@@ -547,6 +547,34 @@ struct NativeStateLogicTests {
                   chromeVisible: true, hasOpenTransition: false),
               "Status bar stays visible whenever reader chrome is visible")
 
+        let ipadViewport = CGRect(x: 0, y: 0, width: 834, height: 1194)
+        let preHideCover = CGRect(x: 500, y: 620, width: 132, height: 192)
+        let postHideCover = CGRect(x: 500, y: 596, width: 132, height: 192)
+        check(NativeBookOpenTransitionPolicy.liveOpenSourceFrame(
+                  current: preHideCover,
+                  sourceKey: "shelf:book-1",
+                  isCentered: false,
+                  viewport: ipadViewport,
+                  lookup: { $0 == "shelf:book-1" ? postHideCover : nil }
+              ) == postHideCover,
+              "Opening transition re-anchors to the live shelf frame after iPad status-bar hide shifts safe area")
+        check(NativeBookOpenTransitionPolicy.liveOpenSourceFrame(
+                  current: preHideCover,
+                  sourceKey: "shelf:book-1",
+                  isCentered: false,
+                  viewport: ipadViewport,
+                  lookup: { _ in nil }
+              ) == preHideCover,
+              "Opening transition falls back to its captured frame when the source view has already dismissed")
+        check(NativeBookOpenTransitionPolicy.liveOpenSourceFrame(
+                  current: preHideCover,
+                  sourceKey: "shelf:book-1",
+                  isCentered: true,
+                  viewport: ipadViewport,
+                  lookup: { _ in postHideCover }
+              ) == preHideCover,
+              "Centered open transitions never snap back to an off-center cover anchor")
+
         check(!NativeBookOpenTransitionPolicy.canStartReaderCoverOpen(
                   ready: true, frameReady: false, frameRevision: 4, acknowledgedRevision: 4, hasError: false),
               "The 3D cover must stay closed while the first page is still drawing")

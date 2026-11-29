@@ -1246,5 +1246,11 @@
   "已清理缓存": "Caché limpiada",
   "{0} 个文件": "{0} archivos",
   "暂无存储数据": "No hay datos de almacenamiento",
-  "仿真": "Pliegue"
+  "仿真": "Pliegue",
+  "代码": "Código",
+  "复制代码": "Copiar código",
+  "复制公式": "Copiar fórmula",
+  "超清": "Premium",
+  "高品质": "Mejorada",
+  "使用 Path-style 地址（多数 S3 兼容服务需要）": "Usar direccionamiento path-style (necesario en muchos servicios compatibles con S3)"
 }

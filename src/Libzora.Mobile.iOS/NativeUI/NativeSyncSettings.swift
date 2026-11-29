@@ -159,7 +159,7 @@ struct NativeSyncSettings: View {
         }
         Section {
             DisclosureGroup(L("高级选项"), isExpanded: $advanced) {
-                if form.provider == 0 { Toggle("Path Style", isOn: $form.pathStyle).tint(NativeTheme.systemSwitchTint) }
+                if form.provider == 0 { Toggle(L("使用 Path-style 地址（多数 S3 兼容服务需要）"), isOn: $form.pathStyle).tint(NativeTheme.systemSwitchTint) }
                 Toggle(L("同步时下载书籍文件"), isOn: $form.downloadBookFilesOnSync).tint(NativeTheme.systemSwitchTint)
                 if form.provider != 3 { Toggle(L("跳过 TLS 验证"), isOn: $form.skipTlsVerify).tint(NativeTheme.systemSwitchTint) }
             }

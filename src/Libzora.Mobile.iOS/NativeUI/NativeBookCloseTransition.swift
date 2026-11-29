@@ -16,6 +16,8 @@ final class NativeBookCloseTransition: UIView {
     private let shading = UIView()
     private let placeholder = UILabel()
     private let driver = NativeBookTransitionDriver(initialProgress: 1)
+    private let paper: UIColor
+    private let ambientOpacity: CGFloat
     private var transition: NativeBookOpenTransition?
     private var snapshotSize: CGSize
     private var progress = 1.0
@@ -34,6 +36,8 @@ final class NativeBookCloseTransition: UIView {
         } else {
             return nil
         }
+        self.paper = paper
+        self.ambientOpacity = ambientOpacity
         snapshotSize = window.bounds.size
         snapshot = UIView(frame: CGRect(origin: .zero, size: snapshotSize))
         chrome.frame = snapshot.bounds
@@ -50,13 +54,11 @@ final class NativeBookCloseTransition: UIView {
 
         dimming.backgroundColor = .black
         addSubview(dimming)
-        shadow.backgroundColor = paper
         shadow.layer.shadowColor = UIColor.black.cgColor
         if let ambientWash, ambientOpacity > 0 {
             shadowWash.image = ambientWash
             shadowWash.contentMode = .scaleToFill
             shadowWash.clipsToBounds = true
-            shadowWash.alpha = ambientOpacity
             shadow.addSubview(shadowWash)
         }
         addSubview(shadow)
@@ -74,6 +76,7 @@ final class NativeBookCloseTransition: UIView {
         addSubview(page)
         leaf.contentMode = .scaleAspectFill
         leaf.clipsToBounds = true
+        leaf.layer.cornerCurve = .continuous
         leaf.layer.anchorPoint = CGPoint(x: 0, y: 0.5)
         placeholder.textAlignment = .center
         placeholder.textColor = UIColor(NativeTheme.muted)
@@ -99,7 +102,7 @@ final class NativeBookCloseTransition: UIView {
         placeholder.text = String(transition.book.title.prefix(1))
         placeholder.isHidden = transition.coverImage != nil
         // A missing cover still closes into a stable card, not an empty hole.
-        leaf.backgroundColor = UIColor(NativeTheme.sunk)
+        leaf.backgroundColor = transition.coverImage == nil ? UIColor(NativeTheme.sunk) : .clear
         update(progress: 1)
     }
 
@@ -111,6 +114,17 @@ final class NativeBookCloseTransition: UIView {
         driver.start(id: transition.id, from: 1, to: 0, duration: duration,
                      onProgress: { [weak self] value in self?.update(progress: value) },
                      onComplete: onFinished)
+    }
+
+    func fadeLandedCover() async {
+        guard progress == 0, transition?.sourceKey != nil, window != nil else { return }
+        await withCheckedContinuation { continuation in
+            UIView.animate(withDuration: 0.08, delay: 0, options: .curveEaseOut) {
+                self.alpha = 0
+            } completion: { _ in
+                continuation.resume()
+            }
+        }
     }
 
     func finish() {
@@ -141,7 +155,10 @@ final class NativeBookCloseTransition: UIView {
         CATransaction.setDisableActions(true)
         dimming.frame = bounds
         dimming.alpha = NativeBookOpenTransitionPolicy.dimmingOpacity(progress: t)
+        let backingOpacity = NativeBookOpenTransitionPolicy.pageBackingOpacity(progress: t)
         let shadowInset = NativeBookOpenTransitionPolicy.shadowBackdropInset(progress: t)
+        // Keep the shadow path while fading the paper out from behind the cover.
+        shadow.backgroundColor = paper.withAlphaComponent(backingOpacity)
         shadow.bounds = CGRect(x: 0, y: 0, width: max(1, size.width - shadowInset),
                                height: max(1, size.height - shadowInset))
         shadow.center = center
@@ -149,6 +166,7 @@ final class NativeBookCloseTransition: UIView {
         if shadowWash.superview === shadow {
             shadowWash.frame = shadow.bounds
             shadowWash.layer.cornerRadius = cornerRadius
+            shadowWash.alpha = ambientOpacity * backingOpacity
         }
         shadow.layer.shadowOpacity = Float(flightShadow.opacity)
         shadow.layer.shadowRadius = flightShadow.radius
@@ -168,7 +186,7 @@ final class NativeBookCloseTransition: UIView {
         snapshot.center = CGPoint(x: size.width / 2, y: size.height / 2)
         page.transform = CGAffineTransform(scaleX: geometry.scale, y: geometry.scale)
         // Do not fade the actual reader to white while the cover is still open.
-        page.alpha = geometry.opacity * NativeBookOpenTransitionPolicy.pageBackingOpacity(progress: t)
+        page.alpha = geometry.opacity * backingOpacity
 
         leaf.bounds = CGRect(origin: .zero, size: size)
         leaf.layer.position = CGPoint(x: center.x - size.width / 2, y: center.y)

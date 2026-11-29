@@ -32,6 +32,33 @@ Dependency direction: `Core → Layout → Infrastructure → Application → Re
 `Application` must never reference Avalonia, `App`, or a desktop platform
 assembly; a regression test enforces this.
 
+## Localization
+
+Every shipped language has its own file; there is no shared multi-language blob.
+
+| Surface | Files |
+| --- | --- |
+| Shared desktop catalogs | `src/Libzora.App/Resources/Strings.<language>.axaml` — Simplified Chinese is the source, English is maintained by hand, and the other languages are generated. |
+| Shared text boundary | `src/Libzora.Core/UiText.cs` — supported language list, system detection, normalization, `Get`/`Localize`. `src/Libzora.App/Localization/UiLanguageService.cs` swaps the Avalonia resource dictionary. |
+| Desktop language pickers | `src/Libzora.App/MainWindow.Language.cs`, `MainWindow.axaml` (settings and onboarding). |
+| iOS / Android | `src/Libzora.Mobile/Localization/Strings.<language>.json` plus `MobileUiTextCatalog.cs`; the native Swift frontend also loads the shared `.axaml` catalogs. |
+| Website | `website/i18n/<language>.json`, loaded by `app.js`; `website/legal.js` switches the legal-page articles. |
+
+Regeneration and validation:
+
+```bash
+python3 scripts/generate-desktop-localization.py   # desktop-only; zh-Hant needs `pip install zhconv`
+python3 scripts/desktop-localization/auto-translate.py   # batched desktop translation; --merge-only writes maps
+python3 scripts/auto-translate-website.py          # batched website translation
+python3 scripts/auto-translate-legal.py --page privacy --language de-DE
+python3 scripts/check-ios-localization.py
+python3 scripts/check-desktop-localization.py
+python3 scripts/check-website-localization.py
+```
+
+`scripts/desktop-localization/Strings.<language>.json` holds desktop-only
+translations keyed by the Chinese source; edit those files, then regenerate.
+
 ## Desktop `MainWindow`
 
 `MainWindow` is one partial class spread across files grouped by feature. Name
@@ -79,7 +106,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.KindleAnnotationSync.cs` | Kindle USB highlights, notes and bookmarks sync UI. |
 | `MainWindow.KindleFullSync.cs` | Unified Kindle USB two-way sync, rechecking bookmarks/highlights/notes for newly shared books after transfer. |
 | `MainWindow.KindleDiffDetails.cs` | Per-book Kindle sync difference details overlay shown from annotation and two-way sync confirmation prompts. |
-| `MainWindow.Stage3ReadingMaterials.cs`, `MainWindow.Stage3ReadingMaterials.Actions.cs`, `MainWindow.Stage3ReadingMaterials.Kindle.cs` | Collected highlights, bookmarks and notes; type filtering, delete/export actions, coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. |
+| `MainWindow.Stage3ReadingMaterials.cs`, `.Actions.cs`, `.Kindle.cs`, `.Projection.cs` | Collected highlights, bookmarks and notes; source/type filtering, proven dual-source display merging with selectable underlying records and distinct source badges, delete/export actions, coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. |
 | `MainWindow.Stage3DeviceResources.cs` | Device fonts and dictionaries. |
 | `MainWindow.Stage3Dashboard.cs` | Reading dashboard, diagnostics, library trash. |
 | `MainWindow.Stage3ReaderAiSettings.cs` | Reader AI settings. |
@@ -144,7 +171,7 @@ Large services are split by responsibility so one change opens one file:
 | `EpubTranslationService.*.cs` | translate, retry, render, documents, text tools, cache, types |
 | `PinyinBookService.*.cs` | generate, annotate, AI review, documents, cache, types |
 | `TtsService.*.cs` | startup, control, run, pipeline, lifecycle |
-| `KindleAnnotationSyncService*.cs`, `KindleAnnotationBookTextCache.cs`, `KindleAnnotationClippingTextResolver.cs`, `KindleBookTextService*.cs` | annotation reconciliation, exact-ID/point bookmark merging and repair (`.Bookmarks.cs`, `.BookmarkPositions.cs`), paragraph-bounded/image-safe bookmark anchors, shared bounded/single-flight text cache and exact-edition display reuse; write plans always read fresh text |
+| `KindleAnnotationSyncService*.cs`, `KindleAnnotationBookTextCache.cs`, `KindleAnnotationClippingTextResolver.cs`, `KindleBookTextService*.cs` | annotation reconciliation, exact-ID/point bookmark merging and repair (`.Bookmarks.cs`, `.BookmarkPositions.cs`), read-only exact-position matching for reading-material cards (`.ReadingMaterials.cs`), paragraph-bounded/image-safe bookmark anchors, shared bounded/single-flight text cache and exact-edition display reuse; write plans always read fresh text |
 | `ReaderContentPosition*.cs` (Core), `ReaderContentPositionJson.cs` | page-independent text/image positions and backward-compatible original-text evidence, persisted without new database columns |
 | `MtpKindleDeviceService.*.cs` | books, resources, annotations, scan, session |
 | `LibzoraMcpTools.*.cs` + `McpResults.cs` | library, collections, content, devices, validation, projection, result records |

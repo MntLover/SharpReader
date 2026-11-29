@@ -350,6 +350,7 @@ public partial class ReaderPage
         _panning = false;
         _dragAttempted = false;
         if (clearTouches) ResetTouches();
+        ResumePendingSpeechRestartIfIdle();
     }
 
     /// <summary>
@@ -451,6 +452,11 @@ public partial class ReaderPage
             }
             else if (IsContinuousVerticalScroll)
             {
+                if (!wasPanning)
+                {
+                    _tts?.NotifyManualNavigation();
+                    PauseSpeechForManualNavigation();
+                }
                 // Catch up the recognition slop once, then retain every tiny
                 // signed increment. Dropping increments or multiplying them
                 // makes the touched word drift away from the held finger.
@@ -590,6 +596,8 @@ public partial class ReaderPage
                     _lastDragTicks = now;
                 }
                 StartScrollInertia(scrollHost);
+                if (_scrollInertiaVelocityY == 0 && _pressMoved)
+                    ScheduleSpeechRestartAfterNavigation();
             }
             return;
         }
@@ -650,6 +658,7 @@ public partial class ReaderPage
         {
             ConsumeSurfaceRelease(e);
         }
+        ResumePendingSpeechRestartIfIdle();
     }
 
     private async Task FinishInteractiveDragAsync(
@@ -660,6 +669,7 @@ public partial class ReaderPage
         {
             MarkNativeNavigation();
             _tts?.NotifyManualNavigation();
+            PauseSpeechForManualNavigation();
         }
 
         await CancelAndAwaitActiveTransitionAsync();
@@ -678,6 +688,8 @@ public partial class ReaderPage
         try
         {
             await task;
+            if (commit && !transitionCts.IsCancellationRequested)
+                ScheduleSpeechRestartAfterNavigation();
         }
         catch (OperationCanceledException)
         {
@@ -695,6 +707,7 @@ public partial class ReaderPage
                 _transitionCts = null;
                 transitionCts.Dispose();
             }
+            ResumePendingSpeechRestartIfIdle();
         }
     }
 

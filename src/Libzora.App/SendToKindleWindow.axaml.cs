@@ -580,7 +580,7 @@ public sealed class KindleWebRecentItem : ObservableObject
         var text = value?.Trim() ?? string.Empty;
         if (text.Equals("Just now", StringComparison.OrdinalIgnoreCase)
             || text.Equals("刚刚", StringComparison.Ordinal))
-            return UiText.IsEnglish ? "Just now" : "刚刚";
+            return UiText.Get("刚刚");
         return string.IsNullOrWhiteSpace(text) ? "—" : text;
     }
 
@@ -590,21 +590,21 @@ public sealed class KindleWebRecentItem : ObservableObject
         if (text.Contains("in library", StringComparison.OrdinalIgnoreCase)
             || text.Contains("在资料库", StringComparison.Ordinal)
             || text.Contains("已在资料库", StringComparison.Ordinal))
-            return UiText.IsEnglish ? "In library" : "在资料库";
+            return UiText.Get("在资料库");
         if (text.Contains("processing", StringComparison.OrdinalIgnoreCase)
             || text.Contains("pending", StringComparison.OrdinalIgnoreCase)
             || text.Contains("处理中", StringComparison.Ordinal))
-            return UiText.IsEnglish ? "Processing" : "处理中";
+            return UiText.Get("处理中");
         if (text.Contains("failed", StringComparison.OrdinalIgnoreCase)
             || text.Contains("error", StringComparison.OrdinalIgnoreCase)
             || text.Contains("失败", StringComparison.Ordinal))
-            return UiText.IsEnglish ? "Failed" : "失败";
+            return UiText.Get("失败");
         if (text.Contains("sent", StringComparison.OrdinalIgnoreCase)
             || text.Contains("success", StringComparison.OrdinalIgnoreCase)
             || text.Contains("已发送", StringComparison.Ordinal))
-            return UiText.IsEnglish ? "Sent" : "已发送";
+            return UiText.Get("已发送");
         return string.IsNullOrWhiteSpace(text)
-            ? UiText.IsEnglish ? "Unknown" : "未知"
+            ? UiText.Get("未知")
             : text;
     }
 

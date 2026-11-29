@@ -11,6 +11,23 @@ namespace Libzora.Core;
 /// </summary>
 public static class UiText
 {
+    public const string SimplifiedChinese = "zh-CN";
+    public const string TraditionalChinese = "zh-Hant";
+    public const string English = "en-US";
+    public const string Japanese = "ja-JP";
+    public const string German = "de-DE";
+    public const string French = "fr-FR";
+    public const string Korean = "ko-KR";
+    public const string Spanish = "es-ES";
+    public const string Italian = "it-IT";
+    public const string Portuguese = "pt-BR";
+
+    public static readonly IReadOnlyList<string> SupportedLanguages =
+    [
+        SimplifiedChinese, TraditionalChinese, English, Japanese, German,
+        French, Korean, Spanish, Italian, Portuguese
+    ];
+
     private static Func<string, string?>? _resolver;
     private static CultureInfo _culture = CultureInfo.GetCultureInfo(DetectSystemLanguage());
 
@@ -18,23 +35,53 @@ public static class UiText
 
     public static CultureInfo CurrentCulture => _culture;
 
-    public static bool IsEnglish => CurrentLanguage.Equals("en-US", StringComparison.Ordinal);
+    public static bool IsEnglish => CurrentLanguage.Equals(English, StringComparison.Ordinal);
 
     public static bool IsChinese => CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Languages that read CJK glyphs and expect CJK line-breaking rules.</summary>
+    public static bool IsCjk =>
+        CurrentLanguage is SimplifiedChinese or TraditionalChinese or Japanese or Korean;
 
     public static event EventHandler? LanguageChanged;
 
     /// <summary>
     /// Returns the closest supported UI language for the current operating
-    /// system. Desktop ships Simplified Chinese and English; other system
-    /// languages fall back to English.
+    /// system. Every shipped language is matched by its script or region;
+    /// unsupported systems fall back to English.
     /// </summary>
     public static string DetectSystemLanguage()
     {
         var cultures = new[] { CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture };
-        return cultures.Any(culture => culture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
-            ? "zh-CN"
-            : "en-US";
+        foreach (var culture in cultures)
+            if (MatchSupportedLanguage(culture.Name) is { } language)
+                return language;
+        return English;
+    }
+
+    private static string? MatchSupportedLanguage(string? language)
+    {
+        var code = language?.Trim().Replace('_', '-');
+        if (string.IsNullOrEmpty(code)) return null;
+        if (code.Equals("zh-Hant", StringComparison.OrdinalIgnoreCase)
+            || code.StartsWith("zh-Hant-", StringComparison.OrdinalIgnoreCase)
+            || code.Equals("zh-TW", StringComparison.OrdinalIgnoreCase)
+            || code.StartsWith("zh-TW-", StringComparison.OrdinalIgnoreCase)
+            || code.Equals("zh-HK", StringComparison.OrdinalIgnoreCase)
+            || code.StartsWith("zh-HK-", StringComparison.OrdinalIgnoreCase)
+            || code.Equals("zh-MO", StringComparison.OrdinalIgnoreCase)
+            || code.StartsWith("zh-MO-", StringComparison.OrdinalIgnoreCase))
+            return TraditionalChinese;
+        if (code.StartsWith("zh", StringComparison.OrdinalIgnoreCase)) return SimplifiedChinese;
+        if (code.StartsWith("en", StringComparison.OrdinalIgnoreCase)) return English;
+        if (code.StartsWith("ja", StringComparison.OrdinalIgnoreCase)) return Japanese;
+        if (code.StartsWith("de", StringComparison.OrdinalIgnoreCase)) return German;
+        if (code.StartsWith("fr", StringComparison.OrdinalIgnoreCase)) return French;
+        if (code.StartsWith("ko", StringComparison.OrdinalIgnoreCase)) return Korean;
+        if (code.StartsWith("es", StringComparison.OrdinalIgnoreCase)) return Spanish;
+        if (code.StartsWith("it", StringComparison.OrdinalIgnoreCase)) return Italian;
+        if (code.StartsWith("pt", StringComparison.OrdinalIgnoreCase)) return Portuguese;
+        return null;
     }
 
     public static void Configure(Func<string, string?> resolver, string? language = null, bool normalize = true)
@@ -47,11 +94,8 @@ public static class UiText
     public static string NormalizeLanguage(string? language)
     {
         var normalized = language?.Trim();
-        if (normalized?.StartsWith("en", StringComparison.OrdinalIgnoreCase) == true)
-            return "en-US";
-        if (normalized?.StartsWith("zh", StringComparison.OrdinalIgnoreCase) == true)
-            return "zh-CN";
-        return DetectSystemLanguage();
+        if (string.IsNullOrEmpty(normalized)) return DetectSystemLanguage();
+        return MatchSupportedLanguage(normalized) ?? DetectSystemLanguage();
     }
 
     public static void SetLanguage(string? language, bool normalize = true)

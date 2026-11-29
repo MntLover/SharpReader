@@ -521,7 +521,7 @@ public partial class MainWindow
 
     private static string GetLocalizedReleaseNotes(string? releaseNotes, string? releaseNotesEnglish)
     {
-        if (UiText.IsEnglish)
+        if (!UiText.IsChinese)
         {
             var english = ExtractReleaseNotesLanguage(releaseNotesEnglish, "en-US")
                 ?? ExtractReleaseNotesLanguage(releaseNotes, "en-US");

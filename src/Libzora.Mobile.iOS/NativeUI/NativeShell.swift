@@ -95,7 +95,10 @@ struct NativeShell: View {
             openingReader: store.openingReader,
             hasOpenTransition: store.openingBookTransition != nil,
             readerPresented: store.readerBook != nil || store.readerPresentationActive,
-            hasPendingWidgetBook: store.pendingOpenSource == .widget && store.pendingOpenBookId != nil
+            closingReader: store.closingReader,
+            readerChromeVisible: store.readerChromeVisible,
+            hasPendingWidgetBook: store.pendingOpenSource == .widget && store.pendingOpenBookId != nil,
+            keepsStatusBarDuringCoverOpen: UIDevice.current.userInterfaceIdiom == .pad && store.readerOpenAnimation == .cover
         ))
         .background(NativeAmbientBackground()).preferredColorScheme(store.preferences.colorScheme)
         .fullScreenCover(item: $store.readerPresentation, onDismiss: store.readerPresentationDismissed) { presentation in
@@ -230,16 +233,10 @@ struct NativeShell: View {
             }
             // Cold targets keep the icon page until their first content load
             // settles. Warm targets with retained content are already ready.
-            let readinessStarted = CACurrentMediaTime()
-            let readinessDeadline = readinessStarted + 10
-            var showedLoading = false
+            let readinessDeadline = CACurrentMediaTime() + 10
             while store.launchBrandActive, let tab = store.requestedTab, !store.isWidgetTabReady(tab),
                   !Task.isCancelled, store.widgetNavigationIntent.isCurrent(revision),
                   CACurrentMediaTime() < readinessDeadline {
-                if !showedLoading, CACurrentMediaTime() - readinessStarted >= 0.75 {
-                    store.setLaunchBrandProgressVisible(true)
-                    showedLoading = true
-                }
                 await NativeDisplayFrame.waitForCommit()
             }
             if store.launchBrandActive {
@@ -260,7 +257,7 @@ struct NativeShell: View {
             store.requestedTab = nil
             let handoff: NativePageSlideTransition?
             if store.launchBrandActive {
-                handoff = store.takeWidgetTabTransition() ?? store.createLaunchBrandSlideTransition()
+                handoff = store.createLaunchBrandSlideTransition()
                 store.dismissLaunchBrandCover()
             } else {
                 handoff = store.takeWidgetTabTransition()
@@ -280,7 +277,6 @@ struct NativeShell: View {
 }
 
 struct NativeLaunchBrandView: View {
-    var showProgress = false
     @Environment(\.locale) private var uiLocale
     @Environment(\.nativeUiFont) private var uiFont
 
@@ -318,10 +314,6 @@ struct NativeLaunchBrandView: View {
                 .tracking(2.5)
                 .foregroundStyle(NativeTheme.ink)
                 .accessibilityIdentifier("launch.brand")
-            if showProgress {
-                ProgressView()
-                    .padding(.top, 4)
-            }
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -484,29 +476,48 @@ enum NativeCoverCache {
 }
 
 struct BookCover: View {
-    let book: LibraryBook
+    let title: String
+    let coverPath: String?
+    let updatedAt: String
     var width: CGFloat = 62
     var height: CGFloat? = nil
     @Environment(\.colorScheme) private var scheme
     @State private var image: UIImage?
+
+    init(book: LibraryBook, width: CGFloat = 62, height: CGFloat? = nil) {
+        self.title = book.title
+        self.coverPath = book.coverPath
+        self.updatedAt = book.updatedAt
+        self.width = width
+        self.height = height
+    }
+
+    init(title: String, coverPath: String?, updatedAt: String = "", width: CGFloat = 62, height: CGFloat? = nil) {
+        self.title = title
+        self.coverPath = coverPath
+        self.updatedAt = updatedAt
+        self.width = width
+        self.height = height
+    }
+
     private var displayImage: UIImage? {
         if let image { return image }
-        guard let path = book.coverPath else { return nil }
-        return NativeCoverCache.cachedImage(path: path, version: book.updatedAt, pixels: Int(width * 3))
-            ?? NativeCoverCache.bestCachedImage(path: path, version: book.updatedAt)
+        guard let path = coverPath else { return nil }
+        return NativeCoverCache.cachedImage(path: path, version: updatedAt, pixels: Int(width * 3))
+            ?? NativeCoverCache.bestCachedImage(path: path, version: updatedAt)
     }
     var body: some View {
         Group {
             if let image = displayImage { Image(uiImage: image).resizable().scaledToFill() }
-            else { ZStack { NativeTheme.sunk; Text(String(book.title.prefix(1))).font(NativeTheme.font(width * 0.27)).foregroundStyle(NativeTheme.muted) } }
+            else { ZStack { NativeTheme.sunk; Text(String(title.prefix(1))).font(NativeTheme.font(width * 0.27)).foregroundStyle(NativeTheme.muted) } }
         }
         .frame(width: width, height: height ?? width * 1.45)
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.12), radius: 5, y: 2)
         .accessibilityHidden(true)
-        .task(id: "\(book.coverPath ?? ""):\(book.updatedAt):\(width)") {
-            guard let path = book.coverPath else { image = nil; return }
-            let result = await NativeCoverCache.image(path: path, version: book.updatedAt, pixels: Int(width * 3))
+        .task(id: "\(coverPath ?? ""):\(updatedAt):\(width)") {
+            guard let path = coverPath else { image = nil; return }
+            let result = await NativeCoverCache.image(path: path, version: updatedAt, pixels: Int(width * 3))
             if !Task.isCancelled { image = result }
         }
     }

@@ -152,7 +152,8 @@ public sealed partial class NativePdfReaderHost
                 var hit = HitOffset(_selectionPage, point, true, readingOrder: true);
                 if (hit >= 0 && _pages.TryGetValue(_selectionPage, out var selectedPage))
                 {
-                    _selectionRanges = selectedPage.SelectionLayout.GetDragRanges(_anchorOffset, hit);
+                    _selectionRanges = selectedPage.SelectionLayout.GetDragRanges(
+                        _anchorOffset, hit, snapToWords: e.Pointer.Type == PointerType.Mouse);
                     _selectionStart = _selectionRanges.Count > 0 ? _selectionRanges.Min(r => r.Start) : 0;
                     _selectionEnd = _selectionRanges.Count > 0 ? _selectionRanges.Max(r => r.End) : 0;
                     InvalidateVisual();

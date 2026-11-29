@@ -89,6 +89,8 @@ public partial class MainWindow
         var selectedKeys = _allStage3ReadingMaterials.Where(item => item.IsSelected)
             .Select(GetReadingMaterialSelectionKey).ToHashSet();
         RememberReadingMaterialGroupStates();
+        DisposeReadingMaterialProjections();
+        _readingMaterialMatches = [];
         foreach (var item in _allStage3ReadingMaterials) item.Dispose();
         _allStage3ReadingMaterials.Clear();
         ReadingMaterials.Clear();
@@ -256,6 +258,8 @@ public partial class MainWindow
                             && !(pair.PairedNote?.IsReadOnly ?? false),
                         bookGroupKey: groupKey));
                 }
+                await MatchReadingMaterialSourcesAsync(device, annotations, bookmarks, clippingInput);
+                if (!IsCurrentDevice(device)) return;
             }
 
             if (_readingMaterialsExportMode)
@@ -323,8 +327,10 @@ public partial class MainWindow
             .Where(item => query.Length == 0 || item.SearchText.Contains(query, StringComparison.CurrentCultureIgnoreCase))
             .OrderByDescending(item => item.UpdatedAt ?? DateTimeOffset.MinValue)
             .ToArray();
+        var projected = ProjectReadingMaterials(filtered, source);
+        DisposeReadingMaterialProjections();
         ReadingMaterials.Clear();
-        foreach (var item in filtered)
+        foreach (var item in projected)
         {
             item.IsExportMode = _readingMaterialsExportMode;
             ReadingMaterials.Add(item);
@@ -332,9 +338,9 @@ public partial class MainWindow
         foreach (var group in ReadingMaterialGroups) group.Dispose();
         ReadingMaterialGroups.Clear();
         var grouped = source == "all"
-            ? filtered.GroupBy(item => item.BookGroupKey, StringComparer.CurrentCultureIgnoreCase)
-                .Select(items => (Source: items.First().Source, Title: items.First().BookTitle, GroupKey: items.First().BookGroupKey, Items: items.ToArray(), IsMixed: items.Select(item => item.Source).Distinct().Count() > 1))
-            : filtered.GroupBy(item => (item.Source, item.BookGroupKey), new ReadingMaterialGroupKeyComparer())
+            ? projected.GroupBy(item => item.BookGroupKey, StringComparer.CurrentCultureIgnoreCase)
+                .Select(items => (Source: items.First().Source, Title: items.First().BookTitle, GroupKey: items.First().BookGroupKey, Items: items.ToArray(), IsMixed: items.SelectMany(item => item.SourceItems).Select(item => item.Source).Distinct().Count() > 1))
+            : projected.GroupBy(item => (item.Source, item.BookGroupKey), new ReadingMaterialGroupKeyComparer())
                 .Select(items => (Source: items.Key.Source, Title: items.First().BookTitle, GroupKey: items.First().BookGroupKey, Items: items.ToArray(), IsMixed: false));
         foreach (var group in grouped
             .Select(items => new Stage3ReadingMaterialGroupViewModel(
@@ -355,7 +361,7 @@ public partial class MainWindow
         ReadingMaterialsEmptyText.Text = T("没有符合条件的划线、笔记、批注与读后思考");
         var localCount = filtered.Count(item => item.Source == ReadingMaterialSource.Local);
         var kindleCount = filtered.Count(item => item.Source == ReadingMaterialSource.Device);
-        ReadingMaterialsSummaryText.Text = T("本地 {0} 条 · 设备 {1} 条 · 当前显示 {2} 条", localCount, kindleCount, filtered.Length);
+        ReadingMaterialsSummaryText.Text = T("本地 {0} 条 · 设备 {1} 条 · 当前显示 {2} 条", localCount, kindleCount, projected.Length);
         UpdateReadingMaterialsActionState();
     }
 
@@ -475,8 +481,9 @@ public partial class MainWindow
         else
         {
             var wasSoleSelected = item.IsSelected && ReadingMaterials.Count(candidate => candidate.IsSelected) == 1;
+            var sourceItems = item.SourceItems;
             foreach (var candidate in _allStage3ReadingMaterials)
-                candidate.IsSelected = !wasSoleSelected && ReferenceEquals(candidate, item);
+                candidate.IsSelected = !wasSoleSelected && sourceItems.Contains(candidate);
         }
         UpdateReadingMaterialsActionState();
     }

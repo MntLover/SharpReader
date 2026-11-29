@@ -110,6 +110,7 @@ public sealed record AppSettings
     public bool ShowUnearnedReadingMedals { get; init; }
     public bool ShowReadingMedals { get; init; } = true;
     public bool ReadingMaterialsCollapsedByDefault { get; init; } = true;
+    public bool ReadingMaterialsMergeSources { get; init; } = true;
     // Null is reserved for settings files created before the compact reader
     // toolbar existed. Preserve their old pinned TTS action once, while new
     // profiles start with an uncluttered toolbar.
@@ -380,6 +381,7 @@ public sealed record ReadingDashboardBook(Guid BookId, Guid BookFileId, double P
     public bool HasFinished { get; init; }
     public string Title { get; init; } = string.Empty;
     public bool IsInLibrary { get; init; }
+    public string? CoverPath { get; init; }
 }
 public sealed record ReadingDashboardDay(DateOnly Date, long ActiveSeconds)
 {

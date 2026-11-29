@@ -383,6 +383,21 @@ dotnet test tests/Libzora.Mobile.Tests/Libzora.Mobile.Tests.csproj -c Debug
 bash tests/Libzora.Mobile.iOS.LogicTests/run-tests.sh
 ```
 
+### 模拟器书库与词典
+
+装进模拟器给维护者查看的版本必须带真实书库和词典：`$HOME/Developer/books` 下的书籍
+和 `$HOME/Developer/词典` 下的词典都要出现在 App 里。安装最新构建后运行：
+
+```bash
+python3 scripts/prepare-simulator-library.py \
+  --simulator "<booted simulator UUID>" \
+  --app "src/Libzora.Mobile.iOS/bin/Debug/net10.0-ios/iossimulator-x64/Libzora.Mobile.iOS.app"
+```
+
+脚本先结束 App，再通过 App 自身的导入管线补入缺失的书籍和词典：内容相同的书按
+SHA-256 跳过，同名词典保留现有条目，已有书库和设置不会被清空；完成后重新打开 App。
+只补齐已安装的构建用 `--no-install`，多台模拟器重复传 `--simulator`。
+
 实际触摸测试位于 `tests/Libzora.Mobile.iOS.UITests`。测试启动独立的
 `com.kingstacker.libzora.nativepreview`，使用真实 App 二进制和单独的数据容器。
 准备脚本只复制数据库、书籍、封面和字体，排除连接设置、密钥和真实界面偏好。

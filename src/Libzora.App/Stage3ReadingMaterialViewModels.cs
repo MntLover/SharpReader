@@ -70,13 +70,14 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
     public ReadingMaterialSource Source { get; }
     public bool IsMixedSource { get; }
     public bool HasDeletedBook => Items.Any(item => item.IsDeletedBook);
-    public string DeletedLabel => UiText.IsEnglish ? "Deleted" : "已删除";
+    public string DeletedLabel => UiText.Get("已删除");
     public string DisplayBookTitle => HasDeletedBook
-        ? UiText.IsEnglish ? $"{BookTitle} ({DeletedLabel})" : $"{BookTitle}（{DeletedLabel}）"
+        ? UiText.IsChinese ? $"{BookTitle}（{DeletedLabel}）" : $"{BookTitle} ({DeletedLabel})"
         : BookTitle;
     public bool IsExportMode { get; }
-    public string SourceLabel => string.Join(" + ", Items.Select(item => item.Source == ReadingMaterialSource.Local
-        ? UiText.Get("本地书籍") : item.SourceLabel).Distinct(StringComparer.Ordinal));
+    public string SourceLabel => string.Join(" + ", Items.SelectMany(item => item.SourceItems)
+        .Select(item => item.Source == ReadingMaterialSource.Local ? UiText.Get("本地书籍") : item.SourceLabel)
+        .Distinct(StringComparer.Ordinal));
     internal string BookTitleKey => _bookTitleSource;
     public string BookTitle => UiText.Localize(_bookTitleSource);
     public IReadOnlyList<Stage3ReadingMaterialViewModel> Items { get; }
@@ -155,6 +156,25 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
     private bool _isExportMode;
     private readonly string _bookTitleSource;
     private readonly string _typeLabelSource;
+    private readonly Stage3ReadingMaterialViewModel[]? _sourceItems;
+
+    public Stage3ReadingMaterialViewModel(Stage3ReadingMaterialViewModel local, Stage3ReadingMaterialViewModel device)
+        : this(ReadingMaterialSource.Local, local.BookTitleKey, local._typeLabelSource, local.ChapterLabel,
+            local.Location, local.Quote, local.Note, local.UpdatedAt, local.LocalAnnotation, null,
+            localBookmark: local.LocalBookmark, bookGroupKey: local.BookGroupKey)
+    {
+        _sourceItems = [local, device];
+        CanDelete = local.CanDelete && device.CanDelete;
+        IsDeletedBook = local.IsDeletedBook;
+        foreach (var item in _sourceItems) item.PropertyChanged += OnSourceItemChanged;
+    }
+
+    public bool IsMerged => _sourceItems is not null;
+    public IReadOnlyList<Stage3ReadingMaterialViewModel> SourceItems => _sourceItems ?? [this];
+    public bool HasLocalSource => SourceItems.Any(item => item.Source == ReadingMaterialSource.Local);
+    public bool HasDeviceSource => SourceItems.Any(item => item.Source == ReadingMaterialSource.Device);
+    public string LocalSourceLabel => UiText.Get("本地");
+    public string DeviceSourceLabel => SourceItems.FirstOrDefault(item => item.Source == ReadingMaterialSource.Device)?.SourceLabel ?? UiText.Get("设备");
 
     public Stage3ReadingMaterialViewModel(
         ReadingMaterialSource source,
@@ -244,7 +264,9 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
     public ReadingMaterialKind Kind { get; }
     public KindleClipping? KindleClipping { get; }
     public KindleClipping? PairedKindleClipping { get; }
-    public string QuoteLabel => IsBookmark
+    public string QuoteLabel => KindleClipping is { IsTextResolved: false, TextResolutionFailure: not KindleClippingTextFailure.None } unavailable
+        ? KindleAnnotationClippingTextResolver.GetFailureText(unavailable.TextResolutionFailure)
+        : IsBookmark
         ? (ReaderBookmarkPolicy.FormatDisplayQuote(Quote) is { Length: > 0 } formatted
             ? formatted
             : UiText.Get("当前阅读位置"))
@@ -277,7 +299,8 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
         : null;
     public bool HasNote => !IsBookReflection && !string.IsNullOrWhiteSpace(Note);
     public string DateLabel => UpdatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? UiText.Get("时间未知");
-    public string SearchText => string.Join('\n', SourceLabel, BookTitle, TypeLabel, ChapterLabel, Location, Quote, Note);
+    public string SearchText => IsMerged ? string.Join('\n', _sourceItems!.Select(item => item.SearchText))
+        : string.Join('\n', SourceLabel, BookTitle, TypeLabel, ChapterLabel, Location, Quote, Note);
     public bool IsDeletedBook { get; init; }
     public bool IsExportMode
     {
@@ -292,8 +315,17 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
 
     public bool IsSelected
     {
-        get => _isSelected;
-        set => SetProperty(ref _isSelected, value);
+        get => _sourceItems is null ? _isSelected : _sourceItems.All(item => item.IsSelected);
+        set
+        {
+            if (_sourceItems is null) SetProperty(ref _isSelected, value);
+            else foreach (var item in _sourceItems) item.IsSelected = value;
+        }
+    }
+
+    private void OnSourceItemChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or nameof(IsSelected)) OnPropertyChanged(nameof(IsSelected));
     }
 
     public ReadingMaterialRecord ToRecord() => new(Source, BookTitle, TypeLabel, Location, Quote, Note, UpdatedAt, SourceDeviceId, SourceDeviceName);
@@ -328,6 +360,8 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
     {
         OnPropertyChanged(nameof(BookTitle));
         OnPropertyChanged(nameof(SourceLabel));
+        OnPropertyChanged(nameof(LocalSourceLabel));
+        OnPropertyChanged(nameof(DeviceSourceLabel));
         OnPropertyChanged(nameof(TypeLabel));
         OnPropertyChanged(nameof(BookmarkMetaLabel));
         OnPropertyChanged(nameof(QuoteLabel));
@@ -343,6 +377,10 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(SearchText));
     }
 
-    public void Dispose() =>
+    public void Dispose()
+    {
         UiText.LanguageChanged -= OnLanguageChanged;
+        if (_sourceItems is not null)
+            foreach (var item in _sourceItems) item.PropertyChanged -= OnSourceItemChanged;
+    }
 }

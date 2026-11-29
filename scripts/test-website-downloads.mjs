@@ -96,9 +96,10 @@ test('macOS matches DMG files and never confuses Intel with Apple Silicon', () =
 
 test('Linux labels distinguish amd64 from ARM64 in both languages', () => {
   const h = harness();
-  for (const language of ['zh', 'en']) {
-    assert.match(h.run(`translations.${language}.linuxDebX64`), /Intel \/ AMD.*x64/);
-    assert.match(h.run(`translations.${language}.linuxDebArm64`), /ARM64/);
+  for (const language of ['zh-CN', 'en-US']) {
+    const copy = JSON.parse(readFileSync(new URL(`../website/i18n/${language}.json`, import.meta.url), 'utf8'));
+    assert.match(copy.linuxDebX64, /Intel \/ AMD.*x64/);
+    assert.match(copy.linuxDebArm64, /ARM64/);
   }
   assert.match(h.run('findReleaseAsset("linux-deb-x64", snapshot.assets).name'), /_amd64\.deb$/);
   assert.match(h.run('findReleaseAsset("linux-deb-arm64", snapshot.assets).name'), /_arm64\.deb$/);

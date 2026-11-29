@@ -49,6 +49,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Libzora.PluginTool", "tools
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Libzora.Tts.Sherpa", "src\Libzora.Tts.Sherpa\Libzora.Tts.Sherpa.csproj", "{3DA66010-4624-434F-A118-F42733CAC0CB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Libzora.SimulatorLibraryTool", "tools\Libzora.SimulatorLibraryTool\Libzora.SimulatorLibraryTool.csproj", "{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -299,6 +301,18 @@ Global
 		{3DA66010-4624-434F-A118-F42733CAC0CB}.Release|Any CPU.Build.0 = Release|Any CPU
 		{3DA66010-4624-434F-A118-F42733CAC0CB}.Release|x86.ActiveCfg = Release|Any CPU
 		{3DA66010-4624-434F-A118-F42733CAC0CB}.Release|x86.Build.0 = Release|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Debug|x64.Build.0 = Debug|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Debug|x86.Build.0 = Debug|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Release|x64.ActiveCfg = Release|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Release|x64.Build.0 = Release|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Release|x86.ActiveCfg = Release|Any CPU
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -317,5 +331,6 @@ Global
 		{1284F317-49A1-410E-9CDB-DF30C35FBABF} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{A11DF115-E94F-41E0-ADE9-2F7E09BB489D} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{3DA66010-4624-434F-A118-F42733CAC0CB} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{F907E5D6-CB2F-4BC9-B0E7-8E8CB2450A0A} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal

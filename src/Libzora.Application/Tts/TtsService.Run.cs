@@ -52,9 +52,11 @@ public sealed partial class TtsService : IDisposable
                 if (segments.Count == 0)
                     throw new InvalidOperationException("当前阅读位置之后没有可朗读的正文。");
 
-                var startIndex = firstDocument
-                    ? FindStartingSegment(segments, document.StartOffset)
-                    : 0;
+                var startIndex = 0;
+                if (firstDocument)
+                {
+                    (segments, startIndex) = AlignStartingSegment(segments, document.Text, document.StartOffset);
+                }
                 firstDocument = false;
                 SetCurrentChapter(document, segments, startIndex, generation);
 

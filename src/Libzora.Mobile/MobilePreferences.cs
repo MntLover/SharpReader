@@ -148,6 +148,11 @@ public sealed record MobilePreferences
     public string ReaderHighlightStyle { get; init; } = "solid";
     /// <summary>Last used reader highlight color (#RRGGBB).</summary>
     public string ReaderHighlightColor { get; init; } = "#000000";
+    /// <summary>Schema version for one-time preference default migrations.</summary>
+    public const int CurrentPreferencesSchemaVersion = 1;
+
+    /// <summary>Last migrated preference schema version.</summary>
+    public int PreferencesSchemaVersion { get; init; } = CurrentPreferencesSchemaVersion;
     /// <summary>Whether the user has accepted the welcome onboarding, user agreement, and privacy policy.</summary>
     public bool OnboardingAccepted { get; init; }
 
@@ -339,6 +344,18 @@ public sealed class MobilePreferencesStore(AppPaths paths)
                     && root.TryGetProperty(nameof(MobilePreferences.ReaderTheme), out _)
                     && !root.TryGetProperty(nameof(MobilePreferences.ReaderThemeFollowsAppearance), out _))
                     current = current with { ReaderThemeFollowsAppearance = false };
+                var migrated = false;
+                if (root.ValueKind == JsonValueKind.Object
+                    && (!root.TryGetProperty(nameof(MobilePreferences.PreferencesSchemaVersion), out _)
+                        || current.PreferencesSchemaVersion < MobilePreferences.CurrentPreferencesSchemaVersion))
+                {
+                    current = current with
+                    {
+                        ReaderAvoidWidowsAndOrphans = false,
+                        PreferencesSchemaVersion = MobilePreferences.CurrentPreferencesSchemaVersion
+                    };
+                    migrated = true;
+                }
                 Current = current with
                 {
                     UiLanguage = MobileUiLanguageService.NormalizePreference(current.UiLanguage),
@@ -349,8 +366,21 @@ public sealed class MobilePreferencesStore(AppPaths paths)
                         current.ReaderProgressDisplay),
                     ReaderHighlightStyle = MobilePreferences.NormalizeReaderHighlightStyle(current.ReaderHighlightStyle),
                     ReaderHighlightColor = MobilePreferences.NormalizeReaderHighlightColor(current.ReaderHighlightColor),
-                    ManualBookReadingStatuses = MobilePreferences.NormalizeManualReadingStatuses(current.ManualBookReadingStatuses)
+                    ManualBookReadingStatuses = MobilePreferences.NormalizeManualReadingStatuses(current.ManualBookReadingStatuses),
+                    PreferencesSchemaVersion = Math.Max(current.PreferencesSchemaVersion, MobilePreferences.CurrentPreferencesSchemaVersion)
                 };
+                if (migrated)
+                {
+                    try
+                    {
+                        var temporary = _path + ".tmp";
+                        File.WriteAllText(temporary, JsonSerializer.Serialize(Current));
+                        File.Move(temporary, _path, overwrite: true);
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                    }
+                }
             }
         }
         catch (Exception exception) when (exception is IOException or JsonException
@@ -378,7 +408,8 @@ public sealed class MobilePreferencesStore(AppPaths paths)
             UiFont = Enum.IsDefined(changed.UiFont) ? changed.UiFont : AppUiFont.KingHwaOldSong,
             ReaderFlowMode = MobilePreferences.NormalizeFlowMode(changed.ReaderFlowMode),
             ReaderPageAnimation = MobilePreferences.NormalizePageAnimation(changed.ReaderPageAnimation),
-            ManualBookReadingStatuses = MobilePreferences.NormalizeManualReadingStatuses(changed.ManualBookReadingStatuses)
+            ManualBookReadingStatuses = MobilePreferences.NormalizeManualReadingStatuses(changed.ManualBookReadingStatuses),
+            PreferencesSchemaVersion = Math.Max(changed.PreferencesSchemaVersion, MobilePreferences.CurrentPreferencesSchemaVersion)
         };
         try
         {

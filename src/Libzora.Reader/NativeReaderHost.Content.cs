@@ -136,14 +136,15 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         if (ReferenceEquals(_speechTextSnapshotContent, _content)
             && ReferenceEquals(_speechTextSnapshotLayout, _layout)
-            && _speechTextSnapshot is { StartOffset: var cachedStartOffset }
-            && cachedStartOffset == speechStartOffset)
+            && _speechTextSnapshot is not null
+            && _speechTextSnapshotSourceStartOffset == speechStartOffset)
         {
             return _speechTextSnapshot;
         }
 
         _speechTextSnapshotContent = _content;
         _speechTextSnapshotLayout = _layout;
+        _speechTextSnapshotSourceStartOffset = speechStartOffset;
         _speechTextSnapshot = ReaderSpeechTextBuilder.Build(
             _content,
             speechStartOffset,
@@ -156,6 +157,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         _speechTextSnapshot = null;
         _speechTextSnapshotContent = null;
         _speechTextSnapshotLayout = null;
+        _speechTextSnapshotSourceStartOffset = -1;
     }
 
     /// <summary>
@@ -168,6 +170,28 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     {
         if (_layout is null || _layout.Pages.Count == 0) return -1;
         var pageIndex = Math.Clamp(VisibleFirstPageIndex, 0, _layout.Pages.Count - 1);
+        if (IsScroll)
+        {
+            var height = ScrollPageHeight;
+            for (var index = pageIndex; index <= Math.Min(pageIndex + 1, _layout.Pages.Count - 1); index++)
+            {
+                var localTop = _scrollOffset - index * height;
+                var visibleRun = _layout.Pages[index].Runs
+                    .Where(run => run.TextStart >= 0
+                        && run.TextLength > 0
+                        && (run.SelectionBottom > run.SelectionTop
+                            ? run.SelectionTop >= localTop - 1f
+                            : run.OriginY - run.FontSize * 0.5f >= localTop))
+                    .OrderBy(run => run.OriginY)
+                    .ThenBy(run => run.TextStart)
+                    .FirstOrDefault();
+                if (visibleRun is not null)
+                {
+                    return visibleRun.TextStart;
+                }
+            }
+        }
+
         for (var index = pageIndex; index < _layout.Pages.Count; index++)
         {
             var page = _layout.Pages[index];

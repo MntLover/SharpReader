@@ -2326,18 +2326,6 @@
                 </Grid>
                 <StackPanel Grid.Row="1" Margin="6,0,6,0" Spacing="0">
                     <TextBlock x:Name="ReadingMaterialsStatusText" Classes="pageDescription" Margin="0,0,0,8" IsVisible="False" Text="{DynamicResource Ui.Auto.5F83A944D270ED82}" />
-                    <Border x:Name="KindleAnnotationExperimentalNotice"
-                            IsVisible="False"
-                            Margin="0,0,0,8"
-                            Padding="10,8"
-                            BorderThickness="3,0,0,0"
-                            BorderBrush="{DynamicResource WarningBrush}"
-                            Background="{DynamicResource AccountWarningTintBrush}">
-                        <TextBlock Text="{DynamicResource Ui.Auto.D469493647C1AB7A}"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource WarningBrush}"
-                                   TextWrapping="Wrap" />
-                    </Border>
                 </StackPanel>
                 <Border x:Name="ReadingMaterialsSummaryBorder"
                         Classes="flatPanel"
@@ -2452,9 +2440,11 @@
                                                                                               IsVisible="{Binding HasNote}"
                                                                                               TextWrapping="Wrap" />
                                                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                        <Border Classes="readingMaterialSourceBadge"
-                                                                                Classes.device="{Binding IsDeviceSource}">
-                                                                            <TextBlock Text="{Binding SourceLabel}" FontSize="11" FontWeight="SemiBold" />
+                                                                        <Border Classes="readingMaterialSourceBadge" IsVisible="{Binding HasLocalSource}">
+                                                                            <TextBlock Text="{Binding LocalSourceLabel}" FontSize="11" FontWeight="SemiBold" />
+                                                                        </Border>
+                                                                        <Border Classes="readingMaterialSourceBadge device" IsVisible="{Binding HasDeviceSource}">
+                                                                            <TextBlock Text="{Binding DeviceSourceLabel}" FontSize="11" FontWeight="SemiBold" />
                                                                         </Border>
                                                                         <TextBlock Text="{Binding BookmarkMetaLabel}"
                                                                                    VerticalAlignment="Center"
@@ -2784,8 +2774,16 @@
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <TextBlock Text="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         <ComboBox x:Name="UiLanguageBox" Grid.Column="1" Width="180" SelectedIndex="0" SelectionChanged="UiLanguageBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14">
-                                            <ComboBoxItem Content="{DynamicResource Ui.Auto.9937E365AAF3A085}" Tag="zh-CN" />
+                                            <ComboBoxItem Content="简体中文" Tag="zh-CN" />
+                                            <ComboBoxItem Content="繁體中文" Tag="zh-Hant" />
                                             <ComboBoxItem Content="English" Tag="en-US" />
+                                            <ComboBoxItem Content="日本語" Tag="ja-JP" />
+                                            <ComboBoxItem Content="Deutsch" Tag="de-DE" />
+                                            <ComboBoxItem Content="Français" Tag="fr-FR" />
+                                            <ComboBoxItem Content="한국어" Tag="ko-KR" />
+                                            <ComboBoxItem Content="Español" Tag="es-ES" />
+                                            <ComboBoxItem Content="Italiano" Tag="it-IT" />
+                                            <ComboBoxItem Content="Português (Brasil)" Tag="pt-BR" />
                                         </ComboBox>
                                     </Grid>
                                 </Border>
@@ -2902,6 +2900,9 @@
                                     </Grid>
                                 </Border>
                                 <ToggleSwitch x:Name="ReadingMaterialsCollapsedByDefaultCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.737AC585CF7AD245}" AutomationProperties.Name="{DynamicResource Ui.Auto.737AC585CF7AD245}" IsVisible="False" />
+                                <Border Classes="settingsRow">
+                                    <ToggleSwitch x:Name="ReadingMaterialsMergeSourcesCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Main.ReadingMaterials.MergeSources}" AutomationProperties.Name="{DynamicResource Main.ReadingMaterials.MergeSources}" />
+                                </Border>
                                 <Expander x:Name="SettingsLocalResourcesExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.CB3794787648BF83}" Tag="{DynamicResource Ui.Auto.ECFAB6DAC176937A}" AutomationProperties.Name="{DynamicResource Ui.Auto.CB3794787648BF83}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <StackPanel Spacing="16">
                                         <Border x:Name="LocalResourcesSettingsSection" Padding="0">
@@ -7674,10 +7675,26 @@
                                                   HorizontalContentAlignment="Left"
                                                   SelectedIndex="0"
                                                   SelectionChanged="OnboardingLanguageBox_SelectionChanged">
-                                            <ComboBoxItem Content="{DynamicResource Ui.Auto.9937E365AAF3A085}"
+                                            <ComboBoxItem Content="简体中文"
                                                           Tag="zh-CN" />
-                                            <ComboBoxItem Content="{DynamicResource Ui.Auto.348EA84C60466C77}"
+                                            <ComboBoxItem Content="繁體中文"
+                                                          Tag="zh-Hant" />
+                                            <ComboBoxItem Content="English"
                                                           Tag="en-US" />
+                                            <ComboBoxItem Content="日本語"
+                                                          Tag="ja-JP" />
+                                            <ComboBoxItem Content="Deutsch"
+                                                          Tag="de-DE" />
+                                            <ComboBoxItem Content="Français"
+                                                          Tag="fr-FR" />
+                                            <ComboBoxItem Content="한국어"
+                                                          Tag="ko-KR" />
+                                            <ComboBoxItem Content="Español"
+                                                          Tag="es-ES" />
+                                            <ComboBoxItem Content="Italiano"
+                                                          Tag="it-IT" />
+                                            <ComboBoxItem Content="Português (Brasil)"
+                                                          Tag="pt-BR" />
                                         </ComboBox>
                                         <TextBlock Grid.Row="2"
                                                    Text="{DynamicResource Ui.Onboarding.LanguageHint}"

@@ -36,6 +36,7 @@ internal sealed partial class IOSNativeFrontend
         PreviewTxtImport = value.PreviewTxtImport,
         PrecacheOnImport = value.PrecacheOnImport,
         ManualBookReadingStatuses = MobilePreferences.NormalizeManualReadingStatuses(value.ManualBookReadingStatuses),
+        PreferencesSchemaVersion = Math.Max(value.PreferencesSchemaVersion, MobilePreferences.CurrentPreferencesSchemaVersion),
         OnboardingAccepted = value.OnboardingAccepted
     };
 

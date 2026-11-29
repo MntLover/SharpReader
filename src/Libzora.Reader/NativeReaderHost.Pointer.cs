@@ -21,6 +21,8 @@ namespace Libzora;
 /// </summary>
 public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPageSnapshotProvider, IReaderAppearanceHost, IReaderConfiguredHost, IReaderLocationHost, IReaderLayoutNavigationHost, IReaderPaginationHost, IReaderAnnotationHost, IReaderSpeechHost, IReaderSelectionHost, IReaderAnnotationBoundsHost, IReaderFootnoteVisualHost, IReaderPageCountHost, IReaderVisualTransitionHost
 {
+    private bool _snapMouseSelectionToWords;
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         SyncScrollBar();
@@ -71,6 +73,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         var position = point.Position;
         _pointerDown = true;
+        _snapMouseSelectionToWords = e.Pointer.Type == PointerType.Mouse;
         _pointerClickCount = e.ClickCount;
         _selecting = false;
         _wordSelectionActive = false;

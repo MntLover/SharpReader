@@ -45,9 +45,14 @@ public static class KindleThumbnailService
         }
 
         var metadata = await metadataService.ReadMetadataAsync(bookPath, cancellationToken);
-        return metadata.CoverBytes is { Length: > 0 } cover && EncodeJpeg(cover) is { } coverJpeg
-            ? new KindleThumbnail(fileName, coverJpeg)
-            : null;
+        if (metadata.CoverBytes is { Length: > 0 } cover && EncodeJpeg(cover) is { } coverJpeg)
+            return new KindleThumbnail(fileName, coverJpeg);
+
+        // Match the library's local title/landscape artwork instead of leaving
+        // coverless books with Kindle's unrelated default placeholder.
+        var title = string.IsNullOrWhiteSpace(metadata.Title) ? Path.GetFileNameWithoutExtension(bookPath) : metadata.Title;
+        var generated = await Task.Run(() => TitleCoverService.CreatePng(title), cancellationToken);
+        return EncodeJpeg(generated) is { } generatedJpeg ? new KindleThumbnail(fileName, generatedJpeg) : null;
     }
 
     internal static byte[]? EncodeJpeg(byte[] bytes)

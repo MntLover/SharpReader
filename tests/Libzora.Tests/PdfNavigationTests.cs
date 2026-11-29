@@ -26,8 +26,11 @@ public sealed class PdfNavigationTests
             var descriptionEnd = End("Recalibrate each cycle");
             var expected = "Positive ramp Two’s complement = 2³⁰\nNegative ramp Recalibrate each cycle";
             foreach (var reverse in new[] { false, true })
+            foreach (var snapToWords in new[] { false, true })
             {
-                var ranges = reverse ? layout.GetDragRanges(descriptionEnd, descriptionStart) : layout.GetDragRanges(descriptionStart, descriptionEnd);
+                var start = snapToWords ? descriptionStart + 1 : descriptionStart;
+                var end = snapToWords ? descriptionEnd - 1 : descriptionEnd;
+                var ranges = reverse ? layout.GetDragRanges(end, start, snapToWords) : layout.GetDragRanges(start, end, snapToWords);
                 Assert.Equal(expected, layout.GetCopyText(ranges));
                 Assert.DoesNotContain("RAMP", layout.GetText(ranges));
                 var fragment = PdfTextRanges.Encode(ranges);
@@ -66,6 +69,50 @@ public sealed class PdfNavigationTests
         Assert.Equal(column == 1 ? "Cold" : "Warm", layout.GetText(firstWord));
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public void WholeWordDragDoesNotExpandIntoAdjacentDiagramLabels(int column, bool spaces)
+    {
+        var page = DiagramLabels(spaces);
+        var layout = new PdfTextSelectionLayout(page);
+        var topOffset = column * (spaces ? 5 : 4);
+        var bottomOffset = (spaces ? 16 : 14) + column * (spaces ? 4 : 3);
+        var start = layout.IndexAtOffset(topOffset + 1);
+        var end = layout.IndexAtOffset(bottomOffset + 1) + 1;
+        foreach (var reverse in new[] { false, true })
+        {
+            var ranges = reverse ? layout.GetDragRanges(end, start, true) : layout.GetDragRanges(start, end, true);
+            Assert.Equal(column == 1 ? "Cold air" : "Warm air", PdfTextSelectionLayout.NormalizeCopy(layout.GetCopyText(ranges)));
+            Assert.Equal(7, ranges.Sum(range => range.End - range.Start));
+            Assert.All(ranges, range => Assert.True(
+                range.Start >= topOffset && range.End <= topOffset + 4
+                || range.Start >= bottomOffset && range.End <= bottomOffset + 3));
+        }
+    }
+
+    [Theory]
+    [InlineData("English readers", 1, 12, "English readers")]
+    [InlineData("don't skip well-known", 2, 17, "don't skip well-known")]
+    [InlineData("中文阅读", 1, 3, "文阅")]
+    public void WholeWordSelectionKeepsSourceOffsetsAndCharacterSelectionOptOut(string text, int start, int end, string expected)
+    {
+        var glyphs = text.Select((character, offset) => new PdfTextGlyph(offset, 1,
+            new(0.1 + offset * 0.01, 0.1, 0.008, 0.01))).ToArray();
+        var layout = new PdfTextSelectionLayout(new(600, 800, text, glyphs));
+        Assert.Equal(text[start..end], layout.GetText(layout.GetDragRanges(start, end)));
+        foreach (var reverse in new[] { false, true })
+        {
+            var ranges = reverse ? layout.GetDragRanges(end, start, true) : layout.GetDragRanges(start, end, true);
+            Assert.Equal(expected, layout.GetText(ranges));
+            Assert.Equal(expected, string.Join("", ranges.Select(range => text[range.Start..range.End])));
+        }
+    }
+
     [Fact]
     public void DraggingAcrossDiagramColumnsCanStillSelectAllLabels()
     {
@@ -75,18 +122,18 @@ public sealed class PdfNavigationTests
         Assert.Equal("Warm Cold Warm air air air", PdfTextSelectionLayout.NormalizeCopy(layout.GetText(ranges)));
     }
 
-    private static PdfPageContent DiagramLabels()
+    private static PdfPageContent DiagramLabels(bool spaces = true)
     {
-        const string text = "Warm Cold Warm\r\nair air air";
+        var text = spaces ? "Warm Cold Warm\r\nair air air" : "WarmColdWarm\r\nairairair";
         var glyphs = new List<PdfTextGlyph>();
         // Match the screenshot's proportions: neighboring labels have less
         // whitespace than a normal page gutter, and the second row is centered.
         for (var column = 0; column < 3; column++)
         {
             for (var i = 0; i < 4; i++)
-                glyphs.Add(new(column * 5 + i, 1, new(0.54 + column * 0.12 + i * 0.018, 0.15, 0.017, 0.014)));
+                glyphs.Add(new(column * (spaces ? 5 : 4) + i, 1, new(0.54 + column * 0.12 + i * 0.018, 0.15, 0.017, 0.014)));
             for (var i = 0; i < 3; i++)
-                glyphs.Add(new(16 + column * 4 + i, 1, new(0.558 + column * 0.12 + i * 0.011, 0.175, 0.01, 0.014)));
+                glyphs.Add(new((spaces ? 16 : 14) + column * (spaces ? 4 : 3) + i, 1, new(0.558 + column * 0.12 + i * 0.011, 0.175, 0.01, 0.014)));
         }
         return new(306, 505, text, glyphs.OrderBy(glyph => glyph.Offset).ToArray());
     }

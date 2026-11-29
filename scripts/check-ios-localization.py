@@ -59,7 +59,12 @@ def swift_strings(text: str) -> list[SwiftString]:
                 index = skipped
                 continue
             if text[index] == '"':
-                _, index = string(index)
+                value, index = string(index)
+                # A string inside an interpolation is only interface text when
+                # it is an argument to L(), for example "\(L("代码"))". Keep it
+                # here so nested localization cannot hide from the check.
+                if value.localized:
+                    result.append(value)
                 continue
             if text[index] == "(":
                 depth += 1
@@ -141,9 +146,6 @@ def check(root: Path) -> int:
     keys: set[str] = set()
     count = 0
     for path in sorted((root / "src/Libzora.Mobile.iOS/NativeUI").glob("*.swift")):
-        # Markdown's CJK regular expression parses content; it is not UI text.
-        if path.name == "NativeMarkdown.swift":
-            continue
         text = path.read_text(encoding="utf-8")
         for value in swift_strings(text):
             if (not HAN.search(value.source) or value.source in VERBATIM

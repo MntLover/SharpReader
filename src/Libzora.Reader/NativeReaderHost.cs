@@ -195,6 +195,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     private ReaderTtsTextSnapshot? _speechTextSnapshot;
     private ChapterContent? _speechTextSnapshotContent;
     private ChapterLayout? _speechTextSnapshotLayout;
+    private int _speechTextSnapshotSourceStartOffset = -1;
 
     // Selection state in body-text offsets.
     private bool _selecting;

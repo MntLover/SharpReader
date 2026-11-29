@@ -14,7 +14,7 @@ public partial class ReaderPage
     private long _scrollInertiaLastFrameTicks;
     private long _scrollInertiaGeneration;
 
-    private void StopScrollInertia()
+    private void StopScrollInertia(bool restartSpeech = false)
     {
         var wasMoving = _scrollInertiaVelocityY != 0;
         ++_scrollInertiaGeneration;
@@ -22,7 +22,11 @@ public partial class ReaderPage
         _scrollInertiaVelocityY = 0;
         _scrollInertiaLastTicks = 0;
         _scrollInertiaLastFrameTicks = 0;
-        if (wasMoving) RefreshNativeScrollPosition(notifyNative: true);
+        if (wasMoving)
+        {
+            RefreshNativeScrollPosition(notifyNative: true);
+            if (restartSpeech && !_disposed && !_turning) ScheduleSpeechRestartAfterNavigation();
+        }
         else FlushScrollPositionPresentation(notifyNative: true);
     }
 
@@ -83,7 +87,8 @@ public partial class ReaderPage
         var step = MobileReaderScrollPhysics.Advance(_scrollInertiaVelocityY, elapsed, prose: IsEpubScrollMode);
         _scrollInertiaVelocityY = step.Velocity;
         scrollHost.ScrollByPixel(step.Distance);
-        if (Math.Abs(_scrollInertiaVelocityY) < MobileReaderScrollPhysics.StopVelocity) StopScrollInertia();
+        if (Math.Abs(_scrollInertiaVelocityY) < MobileReaderScrollPhysics.StopVelocity)
+            StopScrollInertia(restartSpeech: true);
     }
 
     /// <summary>Turns one page, crossing into the neighboring chapter at its edge.</summary>
@@ -119,6 +124,7 @@ public partial class ReaderPage
                     return;
                 }
             }
+            PauseSpeechForManualNavigation();
             var surface = CreateTransitionSurface();
             var animation = IsPowerSavingActive ? ReaderTransitionPlayer.AnimationNone
                 : ResolveTransitionAnimation(_shell.Preferences.Current.ReaderPageAnimation);
@@ -151,6 +157,8 @@ public partial class ReaderPage
                 await Task.WhenAny(transitionTask, Task.Delay(8, transitionToken));
             if (contentSwitched && turnId == _activeTurnId) _turning = false;
             await transitionTask;
+            if (contentSwitched && !transitionToken.IsCancellationRequested)
+                ScheduleSpeechRestartAfterNavigation();
         }
         catch (OperationCanceledException) { }
         catch (Exception exception) { _shell.ShowToast(UiText.Localize(exception.Message)); }
@@ -161,6 +169,7 @@ public partial class ReaderPage
             if (ReferenceEquals(_transitionCts, transitionCts)) _transitionCts = null;
             transitionCts?.Dispose();
             if (turnId == _activeTurnId) _turning = false;
+            ResumePendingSpeechRestartIfIdle();
         }
     }
 
@@ -200,13 +209,16 @@ public partial class ReaderPage
     private async Task MoveChapterAsync(int direction)
     {
         _tts?.NotifyManualNavigation();
+        PauseSpeechForManualNavigation();
         try
         {
             if (_isPdf) await GoToPdfPageAsync(_pdfPage + direction);
             else if (_readerHost is NativeReaderHost host)
                 await GoToChapterAsync(host, _chapterIndex + direction, fromEnd: false, direction);
+            ScheduleSpeechRestartAfterNavigation();
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception exception) { _shell.ShowToast(UiText.Localize(exception.Message)); }
+        finally { ResumePendingSpeechRestartIfIdle(); }
     }
 }

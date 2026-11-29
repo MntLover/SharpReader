@@ -1,6 +1,7 @@
 using Avalonia.Interactivity;
 using Libzora.Core;
 using Libzora.Infrastructure;
+using SkiaSharp;
 
 namespace Libzora;
 
@@ -82,7 +83,8 @@ public partial class MainWindow
             if (_temporaryDirectory is null) return;
             try
             {
-                if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                // A direct AZW3 transfer can own only a temporary cover. Its
+                // source book is outside this directory and must never be deleted.
                 if (Directory.Exists(_temporaryDirectory)) Directory.Delete(_temporaryDirectory, recursive: true);
             }
             catch (IOException) { }
@@ -100,9 +102,12 @@ public partial class MainWindow
             var path = Path.IsPathRooted(book.CoverPath)
                 ? book.CoverPath
                 : Path.GetFullPath(Path.Combine(_paths.Data, book.CoverPath));
-            return File.Exists(path) ? path : null;
+            if (!File.Exists(path)) return null;
+            using var stream = File.OpenRead(path);
+            using var codec = SKCodec.Create(stream);
+            return codec is null ? null : path;
         }
-        catch (ArgumentException)
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -127,20 +132,33 @@ public partial class MainWindow
                 ?? sourcePath;
         if (!File.Exists(sourcePath))
             throw new FileNotFoundException(T("找不到本地书籍文件，请先刷新书库。"), sourcePath);
-        var coverOverridePath = ResolveBookCoverAbsolutePath(book);
-
-        var requiresMetadataRepair = device.Profile.UsesKindleThumbnails
-            && KindleTransferPolicy.RequiresLegacyMetadataRepair(sourceFile, sourcePath);
-        if (!DeviceTransferPolicy.RequiresKindleConversion(device.Profile, sourceFile) && !requiresMetadataRepair)
-            return new PreparedKindleTransfer(sourceFile, sourcePath, coverOverridePath: coverOverridePath);
-
-        var temporaryDirectory = Path.Combine(Path.GetTempPath(), "Libzora", "kindle-ready", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(temporaryDirectory);
-        var destinationPath = Path.Combine(
-            temporaryDirectory,
-            KindleTransferPolicy.CreateSafeFileName(book.Title, ".azw3"));
+        string? temporaryDirectory = null;
         try
         {
+            var coverOverridePath = ResolveBookCoverAbsolutePath(book);
+            var generatedCover = false;
+            if (device.Profile.UsesKindleThumbnails && coverOverridePath is null)
+            {
+                var metadata = await new BookMetadataService().ReadMetadataAsync(sourcePath, cancellationToken);
+                if (metadata.CoverBytes is not { Length: > 0 })
+                {
+                    temporaryDirectory = CreateKindleTransferDirectory();
+                    coverOverridePath = Path.Combine(temporaryDirectory, "title-cover.png");
+                    var cover = await Task.Run(() => TitleCoverService.CreatePng(book.Title), cancellationToken);
+                    await File.WriteAllBytesAsync(coverOverridePath, cover, cancellationToken);
+                    generatedCover = true;
+                }
+            }
+
+            var requiresMetadataRepair = device.Profile.UsesKindleThumbnails
+                && (KindleTransferPolicy.RequiresLegacyMetadataRepair(sourceFile, sourcePath)
+                    || generatedCover && BookFormatConversionPolicy.Normalize(sourceFile.Format) == "azw3"
+                        && await KindleThumbnailService.ReadThumbnailFileNameAsync(sourcePath, cancellationToken) is null);
+            if (!DeviceTransferPolicy.RequiresKindleConversion(device.Profile, sourceFile) && !requiresMetadataRepair)
+                return new PreparedKindleTransfer(sourceFile, sourcePath, temporaryDirectory, coverOverridePath);
+
+            temporaryDirectory ??= CreateKindleTransferDirectory();
+            var destinationPath = Path.Combine(temporaryDirectory, KindleTransferPolicy.CreateSafeFileName(book.Title, ".azw3"));
             var conversionProgress = progress is null
                 ? null
                 : new Progress<FormatConversionProgress>(value => progress.Report(new TransferProgress(
@@ -188,9 +206,6 @@ public partial class MainWindow
             if (!output.Exists || output.Length < 1024)
                 throw new InvalidDataException(T("Kindle 兼容版本生成失败：输出文件为空。"));
 
-            // A missing cover is not fatal: the Kindle falls back to its
-            // default thumbnail, so send anyway instead of blocking the book.
-
             var preparedFile = new BookFile
             {
                 Id = sourceFile.Id,
@@ -204,10 +219,17 @@ public partial class MainWindow
         }
         catch
         {
-            try { if (Directory.Exists(temporaryDirectory)) Directory.Delete(temporaryDirectory, recursive: true); }
+            try { if (temporaryDirectory is not null && Directory.Exists(temporaryDirectory)) Directory.Delete(temporaryDirectory, recursive: true); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             throw;
         }
+    }
+
+    private static string CreateKindleTransferDirectory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "Libzora", "kindle-ready", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        return directory;
     }
 }

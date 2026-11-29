@@ -31,6 +31,11 @@ jobs:
         run: |
           python3 -I scripts/test-third-party-notices.py
           node --test scripts/test-release-workflow.mjs scripts/test-website-downloads.mjs
+      - name: Check localization catalogs
+        run: |
+          python3 -I scripts/check-ios-localization.py
+          python3 -I scripts/check-desktop-localization.py
+          python3 -I scripts/check-website-localization.py
       - name: Check shared icons and screenshot optimization
         run: |
           python3 -m venv "$RUNNER_TEMP/libzora-icon-tools"

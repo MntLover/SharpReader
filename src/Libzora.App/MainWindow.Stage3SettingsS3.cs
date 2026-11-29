@@ -26,9 +26,7 @@ public partial class MainWindow
                 "mobi" => 3,
                 _ => 0
             };
-            UiLanguageBox.SelectedIndex = _appSettings.UiLanguage.Equals("en-US", StringComparison.Ordinal)
-                ? 1
-                : 0;
+            SelectLanguageItem(UiLanguageBox, _appSettings.UiLanguage);
             CalibrePathBox.Text = _appSettings.CalibrePath;
             TranslationGoogleProxyBox.Text = _appSettings.Translation.GoogleProxyAddress;
             UpdateCalibreDetectionStatus();
@@ -53,6 +51,7 @@ public partial class MainWindow
             ShowLibraryPresenceIconCheck.IsChecked = _appSettings.ShowLibraryPresenceIcon;
             _showUnearnedReadingMedals = _appSettings.ShowUnearnedReadingMedals;
             ReadingMaterialsCollapsedByDefaultCheck.IsChecked = _appSettings.ReadingMaterialsCollapsedByDefault;
+            ReadingMaterialsMergeSourcesCheck.IsChecked = _appSettings.ReadingMaterialsMergeSources;
             AboutVersionText.Text = T("版本 {0}", ApplicationVersion.GetDisplayVersion(typeof(MainWindow).Assembly));
             CheckForUpdatesButton.IsEnabled = _updateService is not null;
             AboutUpdateStatusText.Text = _updateService is null

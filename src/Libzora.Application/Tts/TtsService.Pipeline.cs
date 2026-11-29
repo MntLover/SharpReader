@@ -149,6 +149,68 @@ public sealed partial class TtsService : IDisposable
         }
     }
 
+    private static (IReadOnlyList<TtsTextSegment> Segments, int StartIndex) AlignStartingSegment(
+        IReadOnlyList<TtsTextSegment> segments,
+        string text,
+        int startOffset)
+    {
+        var startIndex = FindStartingSegment(segments, startOffset);
+        if (startOffset <= 0 || segments.Count == 0)
+            return (segments, startIndex);
+
+        var current = segments[startIndex];
+        if (startOffset <= current.Start || startOffset >= current.End)
+            return (segments, startIndex);
+
+        var trimmedStart = startOffset;
+        while (trimmedStart < current.End && char.IsWhiteSpace(text[trimmedStart]))
+            trimmedStart++;
+
+        if (trimmedStart >= current.End || !HasSpeakableCharacters(text, trimmedStart, current.End))
+        {
+            return startIndex + 1 < segments.Count
+                ? (segments, startIndex + 1)
+                : (segments, startIndex);
+        }
+
+        var prefixEnd = trimmedStart;
+        while (prefixEnd > current.Start && char.IsWhiteSpace(text[prefixEnd - 1]))
+            prefixEnd--;
+
+        var aligned = new List<TtsTextSegment>(segments.Count + (prefixEnd > current.Start ? 1 : 0));
+        for (var i = 0; i < startIndex; i++)
+            aligned.Add(segments[i]);
+
+        if (prefixEnd > current.Start)
+        {
+            aligned.Add(new TtsTextSegment(
+                current.Start,
+                prefixEnd - current.Start,
+                text.Substring(current.Start, prefixEnd - current.Start)));
+        }
+
+        var alignedStartIndex = aligned.Count;
+        aligned.Add(new TtsTextSegment(
+            trimmedStart,
+            current.End - trimmedStart,
+            text.Substring(trimmedStart, current.End - trimmedStart)));
+
+        for (var i = startIndex + 1; i < segments.Count; i++)
+            aligned.Add(segments[i]);
+
+        return (aligned, alignedStartIndex);
+    }
+
+    private static bool HasSpeakableCharacters(string text, int start, int end)
+    {
+        for (var i = start; i < end; i++)
+        {
+            if (char.IsLetterOrDigit(text[i])) return true;
+        }
+
+        return false;
+    }
+
     private static int FindStartingSegment(
         IReadOnlyList<TtsTextSegment> segments,
         int startOffset)

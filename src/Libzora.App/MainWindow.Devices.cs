@@ -191,10 +191,10 @@ public partial class MainWindow
         throw new IOException(message);
     }
 
-    private bool CanDeleteReadingMaterial(Stage3ReadingMaterialViewModel item) => item.CanDelete
-        && (item.Source == ReadingMaterialSource.Local || CurrentDevice is { } device
+    private bool CanDeleteReadingMaterial(Stage3ReadingMaterialViewModel item) => item.SourceItems.All(source => source.CanDelete
+        && (source.Source == ReadingMaterialSource.Local || CurrentDevice is { } device
             && device.Profile.CanDeleteNotes
-            && string.Equals(item.SourceDeviceId, device.Identity, StringComparison.OrdinalIgnoreCase));
+            && string.Equals(source.SourceDeviceId, device.Identity, StringComparison.OrdinalIgnoreCase)));
 
     private static string DeviceTransferDescription(KindleDevice device) => device.Profile.UsesKindleThumbnails
         ? Environment.NewLine + Environment.NewLine + T("EPUB/MOBI 会先转换为 Kindle 兼容的 AZW3。")
@@ -220,12 +220,15 @@ public partial class MainWindow
 
     private void ClearDisconnectedDeviceNotes()
     {
-        foreach (var item in _allStage3ReadingMaterials.Where(item => item.Source != ReadingMaterialSource.Local).ToArray())
+        var removed = _allStage3ReadingMaterials.Where(item => item.Source != ReadingMaterialSource.Local).ToArray();
+        foreach (var item in removed)
         {
             _allStage3ReadingMaterials.Remove(item);
             item.Dispose();
         }
         UpdateKindleAnnotationSyncButtonVisibility();
-        if (ReadingMaterialsPage.IsVisible) ApplyReadingMaterialsFilter();
+        // Disconnected polling repeats this cleanup. Rebuilding unchanged local
+        // cards resets pointerover under a stationary mouse and flashes the fill.
+        if (removed.Length > 0 && ReadingMaterialsPage.IsVisible) ApplyReadingMaterialsFilter();
     }
 }

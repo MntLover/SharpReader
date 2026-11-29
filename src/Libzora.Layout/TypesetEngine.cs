@@ -216,7 +216,22 @@ public static class ChapterLayoutInteraction
             return null;
         }
 
-        return GetGlyphRect(page, run, glyphIndex);
+        var matchedCluster = glyphIndex < run.Clusters.Length ? run.Clusters[glyphIndex] : -1;
+        var bounds = GetGlyphRect(page, run, glyphIndex);
+        if (matchedCluster >= 0)
+        {
+            var glyphCount = Math.Min(run.Glyphs.Length, Math.Min(run.X.Length, run.Clusters.Length));
+            for (var index = glyphIndex - 1; index >= 0 && run.Clusters[index] == matchedCluster; index--)
+            {
+                bounds = Union(bounds, GetGlyphRect(page, run, index));
+            }
+            for (var index = glyphIndex + 1; index < glyphCount && run.Clusters[index] == matchedCluster; index++)
+            {
+                bounds = Union(bounds, GetGlyphRect(page, run, index));
+            }
+        }
+
+        return bounds;
     }
 
     /// <summary>
@@ -645,9 +660,10 @@ public static class ChapterLayoutInteraction
             && nextIndex < nextShifts.Length
             ? nextShifts[nextIndex]
             : 0f;
+        var firstShift = run.InkShiftX is { Length: > 0 } firstShifts ? firstShifts[0] : 0f;
         var width = nextIndex < run.X.Length
             ? run.X[nextIndex] + nextShift - localX
-            : Math.Max(2f, run.FlowAdvance - localX);
+            : Math.Max(2f, firstShift + run.FlowAdvance - localX);
         // Prefer unified line selection bounds in horizontal mode so mixed
         // fonts, superscripts, and adjacent body lines keep a consistent height.
         var inkTop = run.SelectionBottom > run.SelectionTop

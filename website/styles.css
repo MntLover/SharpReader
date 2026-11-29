@@ -342,16 +342,23 @@ a {
   font-size: 13px;
 }
 
-.language-toggle {
+.language-select {
+  max-width: 150px;
+  padding: 4px 26px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: transparent;
   color: var(--muted);
-  transition: color var(--ease);
+  font: inherit;
+  transition: color var(--ease), border-color var(--ease);
 }
 
-.language-toggle:hover,
-.language-toggle:focus-visible,
+.language-select:hover,
+.language-select:focus-visible,
 .header-github:hover,
 .header-github:focus-visible {
   color: var(--ink);
+  border-color: var(--ink);
 }
 
 .header-github {
@@ -1518,8 +1525,16 @@ a.hero-platform:focus-visible .hero-platform-arrow {
 
 /* Both languages ship in the markup; legal.js picks one. Without JavaScript
    the Chinese text stays visible and the English one follows it. */
-html[data-legal-lang="zh"] [data-legal="en"],
-html[data-legal-lang="en"] [data-legal="zh"] {
+html[data-legal-lang="zh-CN"] [data-legal]:not([data-legal="zh-CN"]),
+html[data-legal-lang="zh-Hant"] [data-legal]:not([data-legal="zh-Hant"]),
+html[data-legal-lang="en-US"] [data-legal]:not([data-legal="en-US"]),
+html[data-legal-lang="ja-JP"] [data-legal]:not([data-legal="ja-JP"]),
+html[data-legal-lang="de-DE"] [data-legal]:not([data-legal="de-DE"]),
+html[data-legal-lang="fr-FR"] [data-legal]:not([data-legal="fr-FR"]),
+html[data-legal-lang="ko-KR"] [data-legal]:not([data-legal="ko-KR"]),
+html[data-legal-lang="es-ES"] [data-legal]:not([data-legal="es-ES"]),
+html[data-legal-lang="it-IT"] [data-legal]:not([data-legal="it-IT"]),
+html[data-legal-lang="pt-BR"] [data-legal]:not([data-legal="pt-BR"]) {
   display: none;
 }
 
