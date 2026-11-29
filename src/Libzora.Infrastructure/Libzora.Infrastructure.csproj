@@ -8,6 +8,11 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <ProjectReference Include="../Libzora.Layout/Libzora.Layout.csproj" />
   </ItemGroup>
+  <!-- Libzora.Layout only targets net10.0; this detector is only used by the
+       desktop and mobile heads, so it is not part of the legacy net8.0 build. -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <Compile Remove="EpubMangaDetector.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Content Include="../Libzora.App/Assets/Fonts/KingHwaOldSong-v3.0.ttf" Link="Assets/Fonts/KingHwaOldSong-v3.0.ttf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Libzora.App/Assets/Fonts/KingHwaOldSong-LICENSE.txt" Link="Assets/Fonts/KingHwaOldSong-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
