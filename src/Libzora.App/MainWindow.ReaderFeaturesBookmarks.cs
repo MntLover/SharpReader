@@ -50,6 +50,7 @@ public partial class MainWindow
         try
         {
             await _readerData.DeleteBookmarkAsync(bookmark.Id, ReaderToken);
+            MarkReadingMaterialsDirty();
             await RefreshReaderBookmarksAsync(ReaderToken);
             await UpdateReaderBookmarkIndicatorAsync();
             ShowReaderTransientStatus(T("书签已删除"));
@@ -99,6 +100,7 @@ public partial class MainWindow
             if (existing is not null)
             {
                 await _readerData.DeleteBookmarkAsync(existing.Id, ReaderToken);
+                MarkReadingMaterialsDirty();
                 ShowReaderTransientStatus(T("已取消书签"));
                 ShowReaderBookmarkFeedback(T("已取消书签"));
             }
@@ -118,6 +120,7 @@ public partial class MainWindow
                     Quote = quote ?? string.Empty,
                     CreatedAt = DateTimeOffset.UtcNow
                 }, ReaderToken);
+                MarkReadingMaterialsDirty();
                 ShowReaderTransientStatus(T("已添加书签"));
                 ShowReaderBookmarkFeedback(T("已添加书签"));
             }
@@ -260,21 +263,13 @@ public partial class MainWindow
                   return visualLines.slice(0, 3).join('\n');
                 })();
                 """);
-            var normalized = NormalizeReaderBookmarkQuote(DecodeReaderScriptString(result));
-            return normalized.Length <= 72 ? normalized : normalized[..72];
+            return ReaderBookmarkPolicy.ExtractPageQuote(DecodeReaderScriptString(result));
         }
         catch
         {
             return null;
         }
     }
-
-    private static string NormalizeReaderBookmarkQuote(string? text) =>
-        string.Join(
-            " ",
-            (text ?? string.Empty).Split(
-                [' ', '\r', '\n', '\t'],
-                StringSplitOptions.RemoveEmptyEntries));
 
     private async Task<ReaderBookmarkLocation?> CaptureCurrentReaderBookmarkLocationAsync()
     {
@@ -485,6 +480,37 @@ public partial class MainWindow
         }
     }
 
+    private static bool TryResolveReaderBookmarkTarget(
+        EpubReaderDocument document,
+        ReaderBookmark bookmark,
+        out int chapterIndex,
+        out Uri targetUri)
+    {
+        chapterIndex = -1;
+        targetUri = null!;
+        var path = Path.GetFullPath(Path.Combine(
+            document.RootPath,
+            bookmark.ChapterPath.Replace('/', Path.DirectorySeparatorChar)));
+        if (!IsPathInside(document.RootPath, path) || !File.Exists(path)) return false;
+
+        chapterIndex = document.Chapters
+            .Select((chapter, index) => (chapter, index))
+            .Where(item => string.Equals(
+                Path.GetFullPath(item.chapter),
+                path,
+                StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.index)
+            .DefaultIfEmpty(-1)
+            .First();
+        if (chapterIndex < 0) return false;
+
+        targetUri = new Uri(path);
+        var fragment = DecodeReaderFragment(bookmark.Fragment);
+        if (!string.IsNullOrWhiteSpace(fragment))
+            targetUri = new Uri(targetUri.AbsoluteUri + "#" + Uri.EscapeDataString(fragment));
+        return true;
+    }
+
     private async Task NavigateToReaderBookmarkAsync(ReaderBookmark bookmark)
     {
         if (_readerIsPdf)
@@ -497,21 +523,8 @@ public partial class MainWindow
             return;
         }
         if (_readerDocument is null) return;
-        var path = Path.GetFullPath(Path.Combine(
-            _readerDocument.RootPath,
-            bookmark.ChapterPath.Replace('/', Path.DirectorySeparatorChar)));
-        if (!IsPathInside(_readerDocument.RootPath, path) || !File.Exists(path)) return;
-
-        var chapterIndex = _readerDocument.Chapters
-            .Select((chapter, index) => (chapter, index))
-            .Where(item => string.Equals(
-                Path.GetFullPath(item.chapter),
-                path,
-                StringComparison.OrdinalIgnoreCase))
-            .Select(item => item.index)
-            .DefaultIfEmpty(-1)
-            .First();
-        if (chapterIndex < 0) return;
+        if (!TryResolveReaderBookmarkTarget(_readerDocument, bookmark, out var chapterIndex, out var target))
+            return;
 
         // Do not move _readerChapterIndex here: NavigateToReaderItemAsync
         // records the previous chapter for its own rollback, and a failed
@@ -521,10 +534,6 @@ public partial class MainWindow
         _readerPendingBookmarkPosition = bookmark.ScrollPosition;
         _readerPendingBookmarkFlowMode = bookmark.FlowMode;
         _readerPendingBookmarkContentPosition = bookmark.ContentPosition;
-        var target = new Uri(path);
-        var fragment = DecodeReaderFragment(bookmark.Fragment);
-        if (!string.IsNullOrWhiteSpace(fragment))
-            target = new Uri(target.AbsoluteUri + "#" + Uri.EscapeDataString(fragment));
 
         try
         {

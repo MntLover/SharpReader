@@ -314,7 +314,7 @@ public partial class MainWindow
 
         using var scanCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _deviceBookScanCancellation = scanCancellation;
-        var task = TrackDeviceOperationAsync(() => RefreshDeviceBooksCoreAsync(scanCancellation.Token));
+        var task = TrackDeviceOperationAsync(() => RefreshDeviceBooksCoreAsync(scanCancellation.Token), allowDuringKindleFullSync: true);
         _deviceBookScanTask = task;
         try
         {

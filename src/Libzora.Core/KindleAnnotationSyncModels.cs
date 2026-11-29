@@ -79,6 +79,26 @@ public sealed record KindleAnnotationRestoreResult(
     string? PreRestoreLocalBackupPath,
     string? PreRestoreDeviceBackupPath);
 
+public enum KindleSyncDiffDirection
+{
+    ToComputer,
+    ToDevice
+}
+
+public enum KindleSyncDiffItemKind
+{
+    Highlight,
+    Note,
+    Bookmark
+}
+
+public sealed record KindleAnnotationSyncDiffDetail(
+    KindleSyncDiffDirection Direction,
+    KindleSyncDiffItemKind ItemKind,
+    string Excerpt,
+    string? Note = null,
+    bool IsNoteUpdate = false);
+
 public sealed record KindleAnnotationSyncBookSummary(
     Guid LocalBookId,
     string LocalTitle,
@@ -92,14 +112,18 @@ public sealed record KindleAnnotationSyncBookSummary(
     int LocalBookmarkCount = 0,
     int DeviceBookmarkCount = 0,
     int BookmarksToComputer = 0,
-    int BookmarksToDevice = 0);
+    int BookmarksToDevice = 0,
+    IReadOnlyList<KindleAnnotationSyncDiffDetail>? DiffDetails = null);
+
+public sealed record KindleAnnotationSkippedBook(string Title, bool IsPdf = false);
 
 public sealed record KindleAnnotationSyncPreview(
     bool HasChanges,
     string Signature,
     IReadOnlyList<KindleAnnotationSyncBookSummary> Books,
     int ComparedBookCount = 0,
-    int SkippedBookCount = 0)
+    int SkippedBookCount = 0,
+    IReadOnlyList<KindleAnnotationSkippedBook>? SkippedBooks = null)
 {
     public int DifferenceCount => Books.Sum(book => book.ChangesToComputer + book.ChangesToDevice);
     public int BookmarkDifferenceCount => Books.Sum(book => book.BookmarksToComputer + book.BookmarksToDevice);
@@ -116,7 +140,8 @@ public sealed record KindleAnnotationSyncResult(
     string? DeviceBackupPath,
     int SkippedBookCount = 0,
     int BookmarksToComputer = 0,
-    int BookmarksToDevice = 0);
+    int BookmarksToDevice = 0,
+    IReadOnlyList<KindleAnnotationSkippedBook>? SkippedBooks = null);
 
 /// <summary>A failed union sync can still have committed computer-side changes.</summary>
 public sealed class KindleAnnotationSyncException(int changesToComputer, Exception innerException)

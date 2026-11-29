@@ -22,7 +22,7 @@ public interface IReaderPositionHost : IReaderHost
     (double Position, double Ratio, double ScrollWidth, double ScrollHeight,
         double ClientWidth, double ClientHeight) GetScrollState();
     string? GetCurrentNavigationFragment();
-    string? GetCurrentPageQuote(int maxLength = 72);
+    string? GetCurrentPageQuote(int maxLength = ReaderBookmarkPolicy.DefaultQuoteLength);
 }
 
 /// <summary>Text stream and search capabilities provided by a reader surface.</summary>

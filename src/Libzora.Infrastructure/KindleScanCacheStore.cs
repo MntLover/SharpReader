@@ -102,6 +102,30 @@ internal sealed class KindleScanCacheStore
         finally { _gate.Release(); }
     }
 
+    public async Task RemoveDeviceEntriesAsync(
+        string deviceIdentity,
+        IEnumerable<string> relativePaths,
+        CancellationToken cancellationToken)
+    {
+        var targets = relativePaths
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(NormalizePath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (targets.Count == 0) return;
+
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await EnsureLoadedAsync(cancellationToken);
+            var removed = _document!.Entries.RemoveAll(entry =>
+                entry.DeviceIdentity.Equals(deviceIdentity, StringComparison.OrdinalIgnoreCase)
+                && targets.Contains(NormalizePath(entry.RelativePath)));
+            if (removed > 0)
+                await SaveDocumentAsync(cancellationToken);
+        }
+        finally { _gate.Release(); }
+    }
+
     private async Task SaveDocumentAsync(CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);

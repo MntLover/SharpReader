@@ -194,7 +194,7 @@
     <x:String x:Key="Ui.Auto.1EF0F672AC552C01">Kindle email</x:String>
     <x:String x:Key="Ui.Auto.A654447A8C906AB1">Fonts</x:String>
     <x:String x:Key="Ui.Auto.8B62411F753D8465">Dictionaries</x:String>
-    <x:String x:Key="Ui.Auto.8A7525B1492FB848">Note management</x:String>
+    <x:String x:Key="Ui.Auto.8A7525B1492FB848">Notes &amp; Bookmarks</x:String>
     <x:String x:Key="Ui.Auto.ECDD3E4A16F4CD30">TOC</x:String>
     <x:String x:Key="Ui.Auto.65479E3E408A6E35">Marks</x:String>
     <x:String x:Key="Ui.Auto.5E23EC6A300DC60A">Mode</x:String>
@@ -240,7 +240,7 @@
     <x:String x:Key="Ui.Auto.D40E1B4E4A622EB2">Search in book</x:String>
     <x:String x:Key="Ui.Auto.DFFE0AC3F6015D93">Title / author keywords</x:String>
     <x:String x:Key="Ui.Auto.D62E57A56D744F50">Title, highlight, note, or location</x:String>
-    <x:String x:Key="Ui.Auto.C813DF885BD71685">Title, highlight, note, reflection, or location</x:String>
+    <x:String x:Key="Ui.Auto.C813DF885BD71685">Title, highlight, note, bookmark, reflection, or location</x:String>
     <x:String x:Key="Ui.Auto.C7FBA69838474F08">Library</x:String>
     <x:String x:Key="Ui.Auto.94B8975CA71011A2">Bookmarks</x:String>
     <x:String x:Key="Ui.Auto.7B77D050A183CB98">Bookmarks / annotations</x:String>
@@ -687,7 +687,7 @@
     <x:String x:Key="Ui.Auto.A194128B29390AEF">Remove selected</x:String>
     <x:String x:Key="Ui.Auto.FA133D5DE7088336">Vertical layout (global; single-page mode only)</x:String>
     <x:String x:Key="Ui.Auto.E71AC32B544B0EBF">Port</x:String>
-    <x:String x:Key="Ui.Auto.9CD1F9CD7B9AC663">Note management</x:String>
+    <x:String x:Key="Ui.Auto.9CD1F9CD7B9AC663">Notes &amp; Bookmarks</x:String>
     <x:String x:Key="Ui.Auto.737AC585CF7AD245">Collapse notes and annotations by default</x:String>
     <x:String x:Key="Ui.Auto.94CC5EA6C71365C7">DengXian</x:String>
     <x:String x:Key="Ui.Auto.B5F15473FDC0FEFE">Filter</x:String>
@@ -2920,6 +2920,8 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.DF7861E631F239D8">Checked {0} shared books. No annotation differences were found.</x:String>
     <x:String x:Key="Ui.Auto.4F5C9E3758C5A864">Annotation sync did not finish. {0} changes were saved on the computer. Check the differences again before retrying.</x:String>
     <x:String x:Key="Ui.Auto.88ECF4F2B5A550CD">{0} books were skipped because their format or identity could not be verified. Their contents on both devices were left unchanged.</x:String>
+    <x:String x:Key="Ui.Auto.140F857C1198AC59">Skipped books: {0}</x:String>
+    <x:String x:Key="Ui.Auto.DF9BF77EFBC1E1CE">PDF annotations and bookmarks cannot be synced yet. PDF files can still be transferred in both directions.</x:String>
     <x:String x:Key="Ui.Auto.4285D4B04A33073F">Membership expiring soon</x:String>
     <x:String x:Key="Ui.Auto.4D9893AEAF357FC7">Your registration email is verified.</x:String>
     <x:String x:Key="Ui.Auto.B0293746786D5756">Your registration email is not verified yet. Verify it to recover your password.</x:String>
@@ -3147,4 +3149,28 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.4A8D6841B4023EDF">Import</x:String>
     <x:String x:Key="Ui.Auto.1D37F7485A713282">Dictionary import cancelled.</x:String>
     <x:String x:Key="Ui.Auto.72417882345558A3">Import dictionary files</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterAll">All</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterHighlights">Highlights</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterNotes">Notes</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterBookmarks">Bookmarks</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterReflections">Reflections</x:String>
+    <x:String x:Key="Ui.Auto.6250F0F11C4C9EE3">Notes &amp; Bookmarks</x:String>
+    <x:String x:Key="Ui.Auto.04B539AC5EF2BDB8">{0} items</x:String>
+    <x:String x:Key="Ui.Auto.3C0C3D7375BFBE88">Canceling two-way sync…</x:String>
+    <x:String x:Key="Ui.Auto.E1A041D53024CC13">Two-way sync canceled.</x:String>
+    <x:String x:Key="Ui.Auto.3C8146E87FAB50C5">Click to expand sync progress</x:String>
+    <x:String x:Key="Ui.Auto.D2E4919F4727A742">Two-way Kindle Sync</x:String>
+    <x:String x:Key="Ui.Auto.CFFC2B635FDBAF25">View Details</x:String>
+    <x:String x:Key="Ui.Auto.7D31B59D20FF08BF">Sync Difference Details</x:String>
+    <x:String x:Key="Ui.Auto.84D398FF176BC861">{0} books with changes</x:String>
+    <x:String x:Key="Ui.Auto.EC59EC6EF1601F90">Computer → Kindle · Send Book</x:String>
+    <x:String x:Key="Ui.Auto.EC28022314D79003">Kindle → Computer · Import Book</x:String>
+    <x:String x:Key="Ui.Auto.757F1D64826CC05A">Kindle → Computer</x:String>
+    <x:String x:Key="Ui.Auto.A6B032DEBCCBA483">Computer → Kindle</x:String>
+    <x:String x:Key="Ui.Auto.A0DA68E53B0BEF6E">Update Note</x:String>
+    <x:String x:Key="Ui.Auto.D52AEC1840BDF91F">No per-item details available.</x:String>
+    <x:String x:Key="Ui.Auto.FE70C68F7E9B537C">{0} selected books</x:String>
+    <x:String x:Key="Ui.Auto.AF5CC7E9E7D5E31A">Two-way Kindle sync is running. Wait for it to finish or cancel it before performing another device operation.</x:String>
+    <x:String x:Key="Ui.Auto.33C73F5E4443B37F">Annotations: Computer {0}, Kindle {1} · Bookmarks: Computer {2}, Kindle {3} · Pending: {4} changes</x:String>
+    <x:String x:Key="Ui.Auto.840DF0F16177EE5D">{0} books have formats that cannot be synced yet; both copies will remain unchanged.</x:String>
 </ResourceDictionary>

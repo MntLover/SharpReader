@@ -168,6 +168,9 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                                 {
                                     book.Sha256 = Hashing.Sha256Async(staged, cancellationToken)
                                         .GetAwaiter().GetResult();
+                                    KindleAnnotationBookTextCache.TryPrepopulateFromFileAsync(
+                                        _paths, device, book, staged, cancellationToken)
+                                        .GetAwaiter().GetResult();
                                     var metadata = _metadata.ReadMetadataAsync(staged, cancellationToken)
                                         .GetAwaiter().GetResult();
                                     if (!string.IsNullOrWhiteSpace(metadata.Title)) book.Title = metadata.Title.Trim();

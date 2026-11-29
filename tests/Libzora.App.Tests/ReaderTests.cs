@@ -422,7 +422,19 @@ internal sealed class ReaderTestWindow(MainWindow window, AppPaths paths, string
     public T Field<T>(string name) => (T)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
     public T Property<T>(string name) => (T)typeof(MainWindow).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
     public void Set(string name, object? value) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, value);
-    public object? Call(string name, params object?[] args) => typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args);
+    public object? Call(string name, params object?[] args)
+    {
+        var method = typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var parameters = method.GetParameters();
+        if (args.Length < parameters.Length && parameters.Skip(args.Length).All(parameter => parameter.IsOptional))
+        {
+            var supplied = args;
+            args = new object?[parameters.Length];
+            Array.Copy(supplied, args, supplied.Length);
+            for (var index = supplied.Length; index < args.Length; index++) args[index] = Type.Missing;
+        }
+        return method.Invoke(window, args);
+    }
     public T Call<T>(string name, params object?[] args) => (T)Call(name, args)!;
 
     public static async Task<ReaderTestWindow> Create()

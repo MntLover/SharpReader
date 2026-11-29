@@ -104,7 +104,7 @@ def main() -> int:
                                         capture_output=True, text=True)
                 captures.append({"name": name, "file": filename, "captured": result.returncode == 0})
                 print(f"Visual checkpoint: {name}; captured={result.returncode == 0}", flush=True)
-            elif "Test Case '" in line or "error:" in line or "** TEST" in line or "LIBZORA_NATIVE_UI_REVIEW_" in line:
+            elif "Test Case '" in line or "error:" in line or "** TEST" in line or "LIBZORA_NATIVE_UI_REVIEW_" in line or "LIBZORA_READER_OPEN_UI" in line or "LIBZORA_SCROLL_GEOMETRY" in line:
                 print(line.strip(), flush=True)
         status = process.wait()
     # The SwiftUI paper above and below the page must match the page drawn by

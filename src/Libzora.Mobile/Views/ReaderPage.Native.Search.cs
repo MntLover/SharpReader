@@ -52,6 +52,8 @@ public partial class ReaderPage
     /// </summary>
     public int NativeStartSearch(string query, string? searchId = null)
     {
+        // Path validation can throw before a worker can take ownership of the lease.
+        var pdfPath = _isPdf ? _modules.Library.Books.GetAbsoluteFilePath(_bookFile!) : string.Empty;
         var operation = MobileDataCoordinator.TryBeginOperation()
             ?? throw new InvalidOperationException(UiText.Get("操作已取消"));
         var session = BeginNativeSearch(query, searchId);
@@ -62,14 +64,13 @@ public partial class ReaderPage
         {
             var pages = _pdfText;
             var currentPage = _pdfPage;
-            var path = _modules.Library.Books.GetAbsoluteFilePath(_bookFile!);
             var totalPages = Math.Max(1, _pdfPageCount);
             lock (_nativeSearchLock)
             {
                 session.IsPdf = true;
                 session.PdfPages = pages;
                 session.CurrentPage = currentPage;
-                session.PdfPath = path;
+                session.PdfPath = pdfPath;
                 session.Total = totalPages;
                 session.IsRunning = true;
                 if (pages is { Count: > 0 })

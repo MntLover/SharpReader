@@ -62,6 +62,14 @@ public partial class MainWindow
     private IReadOnlyList<KindleBookCardViewModel> GetSelectedDeviceBooks() =>
         DeviceBooks.Where(book => book.IsSelected).ToArray();
 
+    private static IReadOnlyList<KindleBookCardViewModel> GetDeviceShelfCardBooks(KindleBookCardViewModel card) =>
+        card.IsSeriesStack ? card.SeriesMembers : [card];
+
+    private static void SetDeviceShelfCardSelected(KindleBookCardViewModel card, bool selected)
+    {
+        foreach (var book in GetDeviceShelfCardBooks(card)) book.IsSelected = selected;
+    }
+
     private void UpdateDeviceBookSelectionUi()
     {
         // 与电脑书库一致：只有真正多选（≥2 本）时卡片才显示 ✓ 徽标，并抑制悬停提示。
@@ -337,7 +345,7 @@ public partial class MainWindow
 
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
         {
-            card.IsSelected = !card.IsSelected;
+            SetDeviceShelfCardSelected(card, !GetDeviceShelfCardBooks(card).All(book => book.IsSelected));
             _deviceMultiSelectAnchor = card;
         }
         else if ((e.KeyModifiers & KeyModifiers.Shift) != 0)
@@ -345,15 +353,16 @@ public partial class MainWindow
             var cards = VisibleDeviceShelfBooks.ToList();
             var clickedIndex = cards.IndexOf(card);
             var anchorIndex = _deviceMultiSelectAnchor is null ? -1 : cards.IndexOf(_deviceMultiSelectAnchor);
-            foreach (var candidate in cards) candidate.IsSelected = false;
+            foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
             var start = anchorIndex < 0 ? clickedIndex : Math.Min(anchorIndex, clickedIndex);
             var end = anchorIndex < 0 ? clickedIndex : Math.Max(anchorIndex, clickedIndex);
-            for (var index = start; index <= end; index++) cards[index].IsSelected = true;
+            for (var index = start; index <= end; index++) SetDeviceShelfCardSelected(cards[index], true);
             _deviceMultiSelectAnchor = card;
         }
         else
         {
-            foreach (var candidate in DeviceBooks) candidate.IsSelected = ReferenceEquals(candidate, card);
+            foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
+            SetDeviceShelfCardSelected(card, true);
             _deviceMultiSelectAnchor = card;
         }
 
@@ -460,7 +469,7 @@ public partial class MainWindow
                 point.Y + scrollOffsetY,
                 container.Bounds.Width,
                 container.Bounds.Height);
-            card.IsSelected = bounds.Intersects(selection);
+            SetDeviceShelfCardSelected(card, bounds.Intersects(selection));
         }
         _deviceMultiSelectAnchor = VisibleDeviceShelfBooks.FirstOrDefault(card => card.IsSelected);
         UpdateDeviceBookSelectionUi();
@@ -577,31 +586,29 @@ public partial class MainWindow
     private void DeviceBook_ContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (sender is not Control { DataContext: KindleBookCardViewModel card } control) return;
-        if (!card.IsSelected)
+        var targets = GetDeviceShelfCardBooks(card);
+        if (!targets.All(book => book.IsSelected))
         {
-            foreach (var candidate in DeviceBooks) candidate.IsSelected = ReferenceEquals(candidate, card);
+            ClearDeviceBookSelection();
+            SetDeviceShelfCardSelected(card, true);
             _deviceMultiSelectAnchor = card;
             UpdateDeviceBookSelectionUi();
         }
 
-        var selectedBooks = GetSelectedDeviceBooks().ToArray();
-        ShowDeviceBookContextMenu(control, card, selectedBooks);
+        BuildDeviceBookContextMenu(card, allowSeriesActions: true).Open(control);
         e.Handled = true;
     }
 
-    private void ShowDeviceBookContextMenu(Control control, KindleBookCardViewModel card, KindleBookCardViewModel[] selectedBooks) =>
-        ShowDeviceBookContextMenuCore(control, card, selectedBooks, allowSeriesActions: true);
-
     private void ShowDeviceSingleBookContextMenu(Control control, KindleBookCardViewModel card) =>
-        ShowDeviceBookContextMenuCore(control, card, [card], allowSeriesActions: false);
+        BuildDeviceBookContextMenu(card, allowSeriesActions: false).Open(control);
 
-    private void ShowDeviceBookContextMenuCore(
-        Control control,
+    private ContextMenu BuildDeviceBookContextMenu(
         KindleBookCardViewModel card,
-        KindleBookCardViewModel[] selectedBooks,
         bool allowSeriesActions)
     {
-        var selectedCount = selectedBooks.Length;
+        var selectedBooks = !allowSeriesActions ? [card]
+            : card.IsSeriesStack ? GetDeviceShelfCardBooks(card) : GetSelectedDeviceBooks();
+        var selectedCount = selectedBooks.Count;
         var menu = new ContextMenu();
         if (allowSeriesActions && card.IsSeriesStack)
         {
@@ -610,19 +617,17 @@ public partial class MainWindow
         }
         menu.Items.Add(CreateMenuItem(
             selectedCount > 1 ? T("导出到电脑书库（{0}）", selectedCount) : T("导出到电脑书库"),
-            selectedCount > 1 ? ExportSelectedDeviceBooksAsync : () => ExportDeviceBookAsync(card)));
+            () => ExportDeviceBooksToLibraryAsync(selectedBooks)));
         menu.Items.Add(CreateMenuItem(
             selectedCount > 1 ? T("从设备删除所选（{0}）", selectedCount) : T("从设备删除"),
             () => TrackDeviceOperationAsync(() => DeleteSelectedDeviceBooksCoreAsync(selectedBooks))));
         menu.Items.Add(new Separator());
         menu.Items.Add(CreateMenuItem(T("取消选择"), () =>
         {
-            foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
-            _deviceMultiSelectAnchor = null;
-            UpdateDeviceBookSelectionUi();
+            ClearDeviceBookSelection();
             return Task.CompletedTask;
         }));
-        menu.Open(control);
+        return menu;
     }
 
     private void DeviceBookSelectionChanged(object? sender, RoutedEventArgs e) =>

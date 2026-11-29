@@ -237,6 +237,12 @@ public sealed class BackgroundTaskCenterService
                 : canceled
                     ? BackgroundTaskStatus.Canceled
                     : BackgroundTaskStatus.Succeeded;
+            if (canceled && failure is null)
+            {
+                state.Stage = null;
+                state.ProgressCurrent = null;
+                state.ProgressTotal = null;
+            }
             state.Error = failure is null ? null : SafeText(failure.Message, 500);
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
             state.Cancellation = null;

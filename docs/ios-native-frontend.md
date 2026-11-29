@@ -190,13 +190,23 @@ Swift 与 C# 通过同一进程内的 C ABI 传递 JSON 请求、结果和状态
 估计中」。PDF 没有目录时，章节模式显示页码。朗读控制条无操作 4 秒后自动收至
 右侧，点按可展开，暂停和继续会重新计时；打开朗读设置或搜索结果时暂停收边计时。
 
-横排滚动正文按手指位移跟随，拖动幅度轻微放大，松手后的惯性按实际经过时间计算；
+横排滚动正文在按住拖动时按手指位移 1:1 跟随，识别拖动后补齐起始阈值内的移动，
+细小移动不丢弃；速度和距离仅在松手后的惯性阶段放大，减速按实际经过时间计算。
+按下立即停止惯性，停住手指再松手不继续漂移；漫画保持原有惯性曲线。
 书籍打开、翻页和切换的既有动画时长不变。底部百分比使用真实滚动位置，起点为 0%，
 跨章与反向滚动保持连续，进度条定位使用同一套百分比映射。注释预览不因页码或章节标题
 的异步刷新自动关闭；浏览辅助注释章节不改变正文进度或给全书增加额外页数。
 普通章节解析使用有界内存缓存，重开书籍和邻章切换可复用解析结果；已经排好的正文页可直接翻到，
 仅在越过已排版范围时等待剩余章节。展开脚注的内容不进入普通章节缓存，全书页数统计也不会
 挤掉当前阅读内容的缓存。字体、视口和版式变化仍正常重新排版。
+开启「导入后预缓存」时，书库空闲期间也会准备已有本地书籍的安全解包和目录缓存，
+先处理最近阅读的书，并在空闲工作者中提前发现系统中西文字体，降低第一次进入阅读器的初始化等待；
+有限的章节解析缓存只预热最可能打开的六本书的恢复章及一个邻章，
+不总是从第一章开始，也不全书预排版。超过队列容量的书库分批继续准备，书籍更新或
+阅读位置改变后可重新预热。开始阅读、切后台和清缓存/恢复数据时暂停后台工作，
+不存在的本地文件不会为预热而自动下载。缓存未完成的大书、首次格式转换和复杂图片书
+仍可能需要额外准备时间；3D 动画时长不因书籍大小改变，仍等待当前视口实际首帧。
+滚动模式的初始视口与最终视口使用相同顶部边界，避免首次打开额外重排。
 
 横排正文按语言采用不同节奏：以英文等拉丁字母为主的普通段落使用适度两端对齐，
 先收紧中文字体偏宽的英文空格，再只微调词间距以收齐右边，不拉散字母；词间距最多
@@ -311,6 +321,40 @@ iCloud 同步默认启用编译支持，真机 profile 还须包含
 容器、签名和双设备验证步骤见 [iCloud 同步](icloud-sync.md)。
 
 ## 回归测试
+
+正文跟手、惯性和多书开书使用独立的 `com.kingstacker.libzora.readerscrollcheck`，
+不会清空真实书库。按住拖动测试会在手指尚未松开时输出截图检查点；图像校验脚本
+按实际窗口宽度换算像素，检查 170 点手指位移和停住再松手的正文漂移。
+
+```bash
+python3 -I tests/Libzora.Mobile.iOS.UITests/prepare-reader-scroll-preview.py --app "$APP" --simulator "$SIMULATOR_ID"
+python3 -I tests/Libzora.Mobile.iOS.UITests/run-tests.py --simulator "$SIMULATOR_ID" --results /tmp/libzora-reader-follow-results \
+  --suite WidgetHomeScreenTests --only testHeldDragKeepsTheTouchedTextAtTheFinger \
+  --only testEqualDistanceFlicksHaveDistinctSlowMediumFastRunways \
+  --only testContinuousScrollTracksFingerAndCrossesChaptersBothWays \
+  --only testLongChapterScrollKeepsChromeResponsive \
+  --only testDifferentBooksOpenWithTheSameThreeDimensionalFlight
+```
+
+Debug 中显式传入 `--libzora-test-reader-open-metrics` 可通过系统日志分别测量
+请求到当前视口首帧、3D 动画开始和结束；日志不包含书籍标识、书名、路径或正文。
+UI 测试另测正文操作可用时间，不能把自动化点击/查询开销误算成纯加载耗时。
+底部进度区可点按唤出阅读工具栏；封面页和漫画页不必点击图片中央，避免进入图片查看器。
+慢/中/快等距拖动的回归显式使用 `--libzora-test-reader-scroll-metrics` 输出未取整的
+Accessibility 进度值，不用页脚整数百分比判断微小距离差；正式版本不提供该诊断值。
+
+全量用户提供书籍使用另一个独立的 `com.kingstacker.libzora.actualbookscheck`。
+`ActualBookImportHarness` 复用正式导入管线生成元数据、封面与书库文件；各书源先放入
+独立暂存目录，已解包 EPUB 在暂存副本中重打包，源文件不改写。来源清单、导入失败和
+重复 SHA 文件映射只保存到外部结果目录，测试代码只使用编号。受保护的 MOBI 只校验
+PalmDOC 加密标记与正常拒绝提示，不移除 DRM。构建导入工具后运行
+`prepare-actual-books-preview.py --app "$APP" --simulator "$SIMULATOR_ID" --books-root "$BOOKS_ROOT" \
+--group "<source folder>" --results "<new result directory>"`（`--group` 可重复）。
+导入清单中的不同书籍数量通过 `TEST_RUNNER_LIBZORA_ACTUAL_BOOK_COUNT` 环境变量传给
+`ActualBookOpenTests/testEveryProvidedBookOpensScrollsAndRestores`；被验证的保护标记编号通过
+`TEST_RUNNER_LIBZORA_ACTUAL_PROTECTED_INDICES` 传入，只有这些文件可作为预期的 DRM 拒绝处理；逐本点击书卡进行首开、
+短拖/快滑、关闭和恢复重开，保留每本截图及首帧/3D 计时，遇到失败继续后续书籍。
+
 
 数据安全和书籍操作使用独立的 `com.kingstacker.libzora.iossafetycheck`，不会清空已有预览书库：
 

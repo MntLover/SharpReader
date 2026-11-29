@@ -76,6 +76,22 @@ public sealed class NativeReaderChapterContentCacheTests : IDisposable
         Assert.Throws<OperationCanceledException>(() => cache.Load(path, false, null, new CancellationToken(true)));
     }
 
+    [Theory]
+    [InlineData(0, "one", "two")]
+    [InlineData(1, "two", "three")]
+    [InlineData(2, "three", "two")]
+    [InlineData(999, "three", "two")]
+    [InlineData(-1, "one", "two")]
+    public void OpeningWindowStartsAtResumeChapterInsteadOfAlwaysAtBookStart(int preferred, string first, string second) =>
+        Assert.Equal(new[] { first, second }, NativeReaderHost.OpeningChapterPaths(["one", "two", "three"], preferred));
+
+    [Fact]
+    public void EmptyAndSingleChapterOpeningWindowsAreSafe()
+    {
+        Assert.Empty(NativeReaderHost.OpeningChapterPaths([], 9));
+        Assert.Equal(new[] { "only" }, NativeReaderHost.OpeningChapterPaths(["only"], 9));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);

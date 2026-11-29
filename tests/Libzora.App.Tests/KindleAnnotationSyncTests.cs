@@ -121,7 +121,7 @@ public sealed partial class SettingsTests
         Assert.Equal(0, scenario.Service.AnnotationSnapshotRequests);
         scope.Get<Button>("CancelReadingMaterialsExportButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var release = new TaskCompletionSource();
-        var operation = scope.Call<Task>("TrackDeviceOperationAsync", (Func<Task>)(() => release.Task));
+        var operation = scope.Call<Task>("TrackDeviceOperationAsync", (Func<Task>)(() => release.Task), false);
         Assert.False(sync.IsEnabled);
         release.SetResult();
         await operation;

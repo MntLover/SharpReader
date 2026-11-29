@@ -115,6 +115,7 @@ public sealed class BackgroundTaskCenterServiceTests
             await retry.Completion;
             var canceled = Assert.Single(service.GetSnapshot());
             Assert.Equal(BackgroundTaskStatus.Canceled, canceled.Status);
+            Assert.Null(canceled.Stage);
             Assert.False(canceled.CanCancel);
             Assert.True(canceled.CanRetry);
         }

@@ -219,8 +219,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         InvalidateVisual();
     }
 
-    /// <summary>Returns a short quote from the first visible composed page.</summary>
-    public string? GetCurrentPageQuote(int maxLength = 72)
+    /// <summary>Returns a short quote from the first meaningful paragraph on the visible page.</summary>
+    public string? GetCurrentPageQuote(int maxLength = ReaderBookmarkPolicy.DefaultQuoteLength)
     {
         var pageIndex = VisibleFirstPageIndex;
         if (_content is null
@@ -240,23 +240,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         var start = Math.Clamp(page.TextStartOffset, 0, _content.BodyText.Length);
         var end = Math.Clamp(page.TextEndOffset, start, _content.BodyText.Length);
-        var normalized = string.Join(
-            " ",
-            _content.BodyText[start..end].Split(
-                (char[]?)null,
-                StringSplitOptions.RemoveEmptyEntries));
-        if (normalized.Length <= maxLength)
-        {
-            return normalized;
-        }
-
-        var length = maxLength;
-        if (length > 0 && length < normalized.Length && char.IsHighSurrogate(normalized[length - 1]))
-        {
-            length--;
-        }
-
-        return normalized[..Math.Max(1, length)];
+        return ReaderBookmarkPolicy.ExtractPageQuote(_content.BodyText[start..end], maxLength);
     }
 
     // ---- chapter pipeline -------------------------------------------------

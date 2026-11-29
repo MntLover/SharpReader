@@ -2382,6 +2382,20 @@
         <Style Selector="Border.readerNoteCard:pointerover">
             <Setter Property="Background" Value="{DynamicResource ReaderPressedBrush}" />
         </Style>
+        <Style Selector="Border.readingMaterialSourceBadge">
+            <Setter Property="Background" Value="{DynamicResource ReadingMaterialLocalFillBrush}" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="6,2" />
+        </Style>
+        <Style Selector="Border.readingMaterialSourceBadge.device">
+            <Setter Property="Background" Value="{DynamicResource ReadingMaterialDeviceFillBrush}" />
+        </Style>
+        <Style Selector="Border.readingMaterialSourceBadge > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ReadingMaterialLocalInkBrush}" />
+        </Style>
+        <Style Selector="Border.readingMaterialSourceBadge.device > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ReadingMaterialDeviceInkBrush}" />
+        </Style>
         <Style Selector="Border.readingMaterialCard">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
@@ -2471,7 +2485,7 @@
         <Style Selector="ListBox.kindleBackupPicker ListBoxItem:selected">
             <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
-            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="ListBox.kindleBackupPicker ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />

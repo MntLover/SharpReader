@@ -28,9 +28,6 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
-    private async Task ExportDeviceBookAsync(KindleBookCardViewModel card) =>
-        await ExportDeviceBooksToLibraryAsync([card]);
-
     private async void ExportSelectedDeviceBooksButton_Click(object? sender, RoutedEventArgs e)
         => await ExportSelectedDeviceBooksAsync();
 
@@ -268,80 +265,121 @@ public partial class MainWindow
         await EnsureCurrentDeviceAsync(device);
     }
 
-    private async Task DeleteSelectedDeviceBooksCoreAsync()
-    {
+    private async Task DeleteSelectedDeviceBooksCoreAsync() =>
         await DeleteSelectedDeviceBooksCoreAsync(GetSelectedDeviceBooks());
-    }
 
     private async Task DeleteSelectedDeviceBooksCoreAsync(IReadOnlyList<KindleBookCardViewModel> selected)
     {
         if (_deviceBooksShowingCache || selected.Count == 0 || _kindle is null || CurrentDevice is not { } device) return;
-        if (!await ConfirmAsync(T("从设备删除书籍"), T("确定从 {0} 删除选中的 {1} 本书吗？电脑书库不受影响。", device.Name, selected.Count))) return;
+        var prompt = selected.Count == 1
+            ? T("确定从 {0} 删除《{1}》吗？电脑书库中的文件不会受影响。", device.Name, selected[0].Title)
+            : T("确定从 {0} 删除选中的 {1} 本书吗？电脑书库不受影响。", device.Name, selected.Count);
+        if (!await ConfirmAsync(T("从设备删除书籍"), prompt, allowDiagnosticAutoConfirm: false)) return;
 
-        var removed = 0;
-        ShowTransferToast(T("从设备删除书籍"), T("正在删除 {0} 本书…", selected.Count), progress: 0);
-        string? firstFailure = null;
-        for (var index = 0; index < selected.Count; index++)
-        {
-            var card = selected[index];
-            try
-            {
-                await WaitForDeviceBookReadsAsync(device);
-                await RecordResourceActionAsync(T("从设备删除书籍"), card.Title, token => _kindle.RemoveBookAsync(device, card.Book, token), _lifetimeCancellation.Token);
-                DeviceBooks.Remove(card);
-                _deviceCardsByPath.Remove(NormalizeDeviceBookPath(card.Book.RelativePath));
-                _libraryPresenceComparison = null;
-                card.Dispose();
-                removed++;
-                DeviceBookCountText.Text = DeviceBooks.Count.ToString();
-                ShowTransferToast(T("从设备删除书籍"), T("正在删除（{0}/{1}）…", index + 1, selected.Count), progress: (index + 1) * 100 / selected.Count);
-            }
-            catch (Exception exception)
-            {
-                DevicePageStatusText.Text = T("《{0}》删除失败：{1}", card.Title, UiText.Localize(exception.Message));
-                firstFailure ??= UiText.Localize(exception.Message);
-            }
-        }
-        RefreshLibraryPresenceState();
-        UpdateDeviceBookSelectionUi();
-        var completionMessage = T("已从设备删除 {0} 本书。", removed);
-        DevicePageStatusText.Text = completionMessage;
-        ShowTransferToast(T("从设备删除书籍"), completionMessage, progress: 100, autoHide: true, completed: true);
-        ClearDeviceBookSelection();
-        if (firstFailure is not null)
-            await ShowMessageAsync(T("无法从设备删除"), UiText.Localize(firstFailure));
+        await DeleteDeviceBooksCoreAsync(device, selected);
     }
 
-    private async void DeleteDeviceBookButton_Click(object? sender, RoutedEventArgs e)
+    private async Task DeleteDeviceBooksCoreAsync(
+        KindleDevice device,
+        IReadOnlyList<KindleBookCardViewModel> selected)
     {
-        if (sender is not Button { Tag: KindleBookCardViewModel card }
-            || _deviceBooksShowingCache
-            || _kindle is null
-            || CurrentDevice is not { } device) return;
-        if (!await ConfirmAsync(T("从设备删除书籍"), T("确定从 {0} 删除《{1}》吗？电脑书库中的文件不会受影响。", device.Name, card.Title))) return;
-        await TrackDeviceOperationAsync(async () =>
+        if (_kindle is null || selected.Count == 0) return;
+
+        ShowTransferToast(
+            T("从设备删除书籍"),
+            selected.Count == 1 ? T("正在删除《{0}》…", selected[0].Title) : T("正在删除 {0} 本书…", selected.Count),
+            progress: 0);
+        try
         {
-            ShowTransferToast(T("从设备删除书籍"), T("正在删除（{0}/{1}）…", 1, 1), progress: 0);
+            await WaitForDeviceBookReadsAsync(device);
+            var targetBooks = selected.Select(card => card.Book).ToArray();
+            var taskName = selected.Count == 1
+                ? selected[0].Title
+                : T("选中的 {0} 本书", selected.Count);
+            using var progress = new CoalescingUiProgress<TransferProgress>(value =>
+            {
+                var done = Math.Clamp(value.BytesCopied, 0, selected.Count);
+                ShowTransferToast(
+                    T("从设备删除书籍"),
+                    T("正在删除（{0}/{1}）…", done, selected.Count),
+                    progress: value.Percentage);
+            });
+            KindleBookRemovalResult result;
             try
             {
-                await WaitForDeviceBookReadsAsync(device);
-                await RecordResourceActionAsync(T("从设备删除书籍"), card.Title, token => _kindle.RemoveBookAsync(device, card.Book, token), _lifetimeCancellation.Token);
-                DeviceBooks.Remove(card);
-                _deviceCardsByPath.Remove(NormalizeDeviceBookPath(card.Book.RelativePath));
-                _libraryPresenceComparison = null;
-                card.Dispose();
-                DeviceBookCountText.Text = DeviceBooks.Count.ToString();
-                RefreshLibraryPresenceState();
-                UpdateDeviceBookSelectionUi();
-                DevicePageStatusText.Text = T("已从设备删除《{0}》。", card.Title);
-                ShowTransferToast(T("从设备删除书籍"), T("已从设备删除《{0}》。", card.Title), progress: 100, autoHide: true, completed: true);
-                ClearDeviceBookSelection();
+                result = await RecordResourceOperationAsync(
+                    T("从设备删除书籍"),
+                    taskName,
+                    token => _kindle.RemoveBooksAsync(device, targetBooks, progress, token),
+                    _lifetimeCancellation.Token);
             }
-            catch (Exception exception)
+            catch (KindleBookRemovalException partial)
             {
-                HideTransferToast();
-                DevicePageStatusText.Text = T("删除失败：{0}", UiText.Localize(exception.Message));
+                result = partial.Result;
             }
-        });
+
+            var removedSet = result.Removed.ToHashSet();
+            var removedCards = selected.Where(card => removedSet.Contains(card.Book)).ToArray();
+            if (removedCards.Length > 0)
+            {
+                foreach (var card in removedCards)
+                {
+                    DeviceBooks.Remove(card);
+                    _deviceCardsByPath.Remove(NormalizeDeviceBookPath(card.Book.RelativePath));
+                }
+                _libraryPresenceComparison = null;
+                DeviceBookCountText.Text = DeviceBooks.Count.ToString();
+                if (SeriesShelfOverlay.IsVisible)
+                    CloseSeriesShelfOverlay(immediate: true);
+                RefreshLibraryPresenceState(refreshDeviceView: false);
+                ApplyDeviceBookFilter(resetPage: false);
+                ClearDeviceBookSelection();
+                foreach (var card in removedCards)
+                    card.Dispose();
+            }
+            else
+            {
+                UpdateDeviceBookSelectionUi();
+            }
+
+            var firstFailure = result.Failures.Values.Select(UiText.Localize).FirstOrDefault();
+            if (selected.Count == 1)
+            {
+                if (removedCards.Length == 1)
+                {
+                    var message = T("已从设备删除《{0}》。", selected[0].Title);
+                    DevicePageStatusText.Text = message;
+                    ShowTransferToast(T("从设备删除书籍"), message, progress: 100, autoHide: true, completed: true);
+                    if (!string.IsNullOrWhiteSpace(firstFailure))
+                        await ShowMessageAsync(T("无法从设备删除"), firstFailure);
+                }
+                else
+                {
+                    HideTransferToast();
+                    var message = T("删除失败：{0}", firstFailure ?? string.Empty);
+                    DevicePageStatusText.Text = message;
+                    if (!string.IsNullOrWhiteSpace(firstFailure))
+                        await ShowMessageAsync(T("无法从设备删除"), firstFailure);
+                }
+                return;
+            }
+
+            var completionMessage = T("已从设备删除 {0} 本书。", removedCards.Length);
+            DevicePageStatusText.Text = completionMessage;
+            ShowTransferToast(T("从设备删除书籍"), completionMessage, progress: 100, autoHide: true, completed: true);
+            if (firstFailure is not null)
+                await ShowMessageAsync(T("无法从设备删除"), firstFailure);
+        }
+        catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
+        {
+            HideTransferToast();
+        }
+        catch (Exception exception)
+        {
+            HideTransferToast();
+            var error = UiText.Localize(exception.Message);
+            DevicePageStatusText.Text = T("删除失败：{0}", error);
+            await ShowMessageAsync(T("无法从设备删除"), error);
+        }
     }
 }

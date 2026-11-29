@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -32,6 +33,24 @@ public sealed partial class SettingsTests
         Assert.Equal("第一条", search.Text);
         Assert.Single(scope.Window.ReadingMaterials);
         Assert.All(scope.Window.ReadingMaterials, item => Assert.False(item.IsSelected));
+    });
+
+    [Theory]
+    [InlineData("ReadingMaterialsSourceBox")]
+    [InlineData("ReadingMaterialsTypeBox")]
+    public Task ReadingMaterialExportEscapeKeepsSelectionWhileEitherFilterMenuIsOpen(string menu) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        await LoadExportNotesAsync(scope);
+        scope.Get<Button>("ExportReadingMaterialsToggleButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var box = scope.Get<ComboBox>(menu);
+        box.IsDropDownOpen = true;
+        Assert.False(scope.Call<bool>("TryExitReadingMaterialsExport", new KeyEventArgs { Key = Key.Escape }));
+        Assert.True(scope.Field<bool>("_readingMaterialsExportMode"));
+        Assert.All(scope.Window.ReadingMaterials, item => Assert.True(item.IsSelected));
+        box.IsDropDownOpen = false;
+        Assert.True(scope.Call<bool>("TryExitReadingMaterialsExport", new KeyEventArgs { Key = Key.Escape }));
+        AssertExportModeClosed(scope);
     });
 
     [Fact]
@@ -127,7 +146,7 @@ public sealed partial class SettingsTests
         await Render();
         var search = scope.Get<TextBox>("ReadingMaterialsSearchBox");
         var origin = search.TranslatePoint(default, scope.Window)!.Value;
-        foreach (var name in new[] { "ReadingMaterialsSourceBox", "SelectAllReadingMaterialsButton",
+        foreach (var name in new[] { "ReadingMaterialsSourceBox", "ReadingMaterialsTypeBox", "SelectAllReadingMaterialsButton",
                      "ExportReadingMaterialsMarkdownButton", "ExportReadingMaterialsTextButton", "CancelReadingMaterialsExportButton" })
         {
             var control = scope.Get<Control>(name);
@@ -286,5 +305,211 @@ public sealed partial class SettingsTests
         wikiExtract.Text = longChineseQuote;
         var wikiContainer = Assert.IsType<Border>(wikiExtract.Parent!.Parent!.Parent);
         Assert.Equal(wikiContainer.Padding.Left, wikiContainer.Padding.Right);
+    });
+
+    [Fact]
+    public Task ReadingMaterialsShowsBookmarksSupportsAllFiveTypeFiltersAndLocatesBookmark() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var pdfPath = PdfFixture.Write(scope.Paths.ReaderCache, outline: true);
+        await scope.Field<SqliteBookLibraryService>("_library").ImportAsync([pdfPath]);
+        await scope.Call<Task>("RefreshLibraryAsync");
+        var book = Assert.Single(scope.Window.ViewModel.Books).Book;
+        var readerData = scope.Field<ReaderDataService>("_readerData");
+
+        await readerData.SaveAnnotationAsync(new ReaderAnnotation
+        {
+            BookId = book.Id,
+            BookFileId = book.Files[0].Id,
+            ChapterPath = "pdf:page:1",
+            SelectedText = "Highlight-only excerpt",
+            Note = string.Empty,
+            Color = "#FFE082",
+            StartOffset = 0,
+            EndOffset = 10
+        }, CancellationToken.None);
+        await readerData.SaveAnnotationAsync(new ReaderAnnotation
+        {
+            BookId = book.Id,
+            BookFileId = book.Files[0].Id,
+            ChapterPath = "pdf:page:1",
+            SelectedText = "Annotated excerpt",
+            Note = "Important note body",
+            Color = "#81C784",
+            StartOffset = 12,
+            EndOffset = 22
+        }, CancellationToken.None);
+        var bookmark = new ReaderBookmark
+        {
+            BookId = book.Id,
+            BookFileId = book.Files[0].Id,
+            ChapterPath = "pdf:3",
+            ChapterIndex = 2,
+            Title = "Chapter Three",
+            Quote = "残句尾声。\n\nBookmarked page line with clean paragraph text.",
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+        await readerData.SaveBookmarkAsync(bookmark, CancellationToken.None);
+        await readerData.SaveBookReflectionAsync(new ReaderBookReflection
+        {
+            BookId = book.Id,
+            Content = "Deep reflection on this book"
+        }, CancellationToken.None);
+
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+        await Render();
+
+        Assert.False(scope.Get<TextBlock>("ReadingMaterialsStatusText").IsVisible);
+        Assert.Equal(4, scope.Window.ReadingMaterials.Count);
+        var bookmarkVm = Assert.Single(scope.Window.ReadingMaterials, item => item.LocalBookmark?.Id == bookmark.Id);
+        Assert.Equal(ReadingMaterialKind.Bookmark, bookmarkVm.Kind);
+        Assert.True(bookmarkVm.IsBookmark);
+        Assert.Contains("Chapter Three", bookmarkVm.BookmarkMetaLabel);
+        Assert.Equal("Bookmarked page line with clean paragraph text.", bookmarkVm.QuoteLabel);
+
+        // Exercise all five type filter options via ReadingMaterialsTypeBox dropdown.
+        var typeBox = scope.Get<ComboBox>("ReadingMaterialsTypeBox");
+        Assert.Equal(5, typeBox.Items.Count);
+        typeBox.SelectedIndex = 1; // Highlights
+        await Render();
+        Assert.Equal(ReadingMaterialKind.Highlight, Assert.Single(scope.Window.ReadingMaterials).Kind);
+
+        typeBox.SelectedIndex = 2; // Notes
+        await Render();
+        Assert.Equal(ReadingMaterialKind.Note, Assert.Single(scope.Window.ReadingMaterials).Kind);
+
+        typeBox.SelectedIndex = 3; // Bookmarks
+        await Render();
+        var filteredBookmark = Assert.Single(scope.Window.ReadingMaterials);
+        Assert.Equal(bookmark.Id, filteredBookmark.LocalBookmark!.Id);
+        scope.Window.ReadingMaterialGroups[0].IsExpanded = true;
+        await Render();
+        var bookmarkCard = Assert.Single(scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("readingMaterialCard"));
+        Assert.True(Assert.Single(bookmarkCard.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>(),
+            path => path.Classes.Contains("readingBookmarkGlyph")).IsVisible);
+        Assert.False(Assert.Single(bookmarkCard.GetVisualDescendants().OfType<Border>(),
+            bar => bar.Classes.Contains("readingQuoteBar")).IsVisible);
+
+        typeBox.SelectedIndex = 4; // Reflections
+        await Render();
+        Assert.Equal(ReadingMaterialKind.Reflection, Assert.Single(scope.Window.ReadingMaterials).Kind);
+
+        typeBox.SelectedIndex = 0; // All
+        await Render();
+        Assert.Equal(4, scope.Window.ReadingMaterials.Count);
+
+        // Selecting a bookmark enables Locate and navigates directly to the bookmarked PDF page.
+        bookmarkVm.IsSelected = true;
+        scope.Call("UpdateReadingMaterialsActionState");
+        Assert.True(scope.Get<Button>("ReadingMaterialsLocateButton").IsEnabled);
+        await scope.Call<Task>("OpenReadingMaterialAsync", bookmarkVm);
+        await Render();
+        Assert.True(scope.Get<Control>("ReaderRoot").IsVisible);
+        Assert.Equal(3, scope.Field<NativePdfReaderHost>("_readerActiveHost").PageNumber);
+
+        // Deleting the bookmark from ReadingMaterials removes it cleanly.
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+        bookmarkVm = Assert.Single(scope.Window.ReadingMaterials, item => item.LocalBookmark?.Id == bookmark.Id);
+        await readerData.DeleteBookmarkAsync(bookmark.Id, CancellationToken.None);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+        Assert.DoesNotContain(scope.Window.ReadingMaterials, item => item.LocalBookmark?.Id == bookmark.Id);
+    });
+
+    [Fact]
+    public Task OpeningEpubOrPdfFromReadingMaterialsJumpsDirectlyWithoutLoadingSavedProgressFirst() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var epubPath = Path.Combine(scope.Paths.ReaderCache, "direct-jump.epub");
+        var chapterTwoLead = string.Join(" ", Enumerable.Repeat("First page filler words in chapter two.", 70));
+        var targetSentence = "DIRECT_JUMP_TARGET_SENTENCE";
+        var chapterTwoBody = $"{chapterTwoLead} {targetSentence} " + string.Join(" ", Enumerable.Repeat("Trailing words in chapter two.", 30));
+        using (var archive = ZipFile.Open(epubPath, ZipArchiveMode.Create))
+        {
+            WriteZipEntry("mimetype", "application/epub+zip");
+            WriteZipEntry("META-INF/container.xml", "<container xmlns='urn:oasis:names:tc:opendocument:xmlns:container' version='1.0'><rootfiles><rootfile full-path='content.opf' media-type='application/oebps-package+xml'/></rootfiles></container>");
+            WriteZipEntry("content.opf", "<package xmlns='http://www.idpf.org/2007/opf' version='2.0' unique-identifier='book'><metadata xmlns:dc='http://purl.org/dc/elements/1.1/'><dc:identifier id='book'>direct-jump-epub</dc:identifier><dc:title>Direct Jump Epub</dc:title></metadata><manifest><item id='c1' href='ch1.xhtml' media-type='application/xhtml+xml'/><item id='c2' href='ch2.xhtml' media-type='application/xhtml+xml'/></manifest><spine><itemref idref='c1'/><itemref idref='c2'/></spine></package>");
+            WriteZipEntry("ch1.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><body><h1>Chapter One</h1><p>Last saved progress chapter.</p></body></html>");
+            WriteZipEntry("ch2.xhtml", $"<html xmlns='http://www.w3.org/1999/xhtml'><body><h1>Chapter Two</h1><p>{chapterTwoBody}</p></body></html>");
+
+            void WriteZipEntry(string name, string contents)
+            {
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+                writer.Write(contents);
+            }
+        }
+
+        var pdfPath = PdfFixture.Write(scope.Paths.ReaderCache, outline: true);
+        await scope.Field<SqliteBookLibraryService>("_library").ImportAsync([epubPath, pdfPath]);
+        await scope.Call<Task>("RefreshLibraryAsync");
+        var readerData = scope.Field<ReaderDataService>("_readerData");
+
+        var epubBook = Assert.Single(scope.Window.ViewModel.Books, card => card.Title == "Direct Jump Epub").Book;
+        var epubFile = Assert.Single(epubBook.Files);
+        await readerData.SaveProgressAsync(new ReaderProgressRow(
+            epubBook.Id, epubFile.Id, "ch1.xhtml", null, 0, 0, 5, 1, DateTimeOffset.UtcNow), CancellationToken.None);
+        var epubTargetStart = $"Chapter Two {chapterTwoLead} ".Length;
+        var epubAnnotation = new ReaderAnnotation
+        {
+            BookId = epubBook.Id,
+            BookFileId = epubFile.Id,
+            ChapterPath = "ch2.xhtml",
+            SelectedText = targetSentence,
+            Note = "Jump straight here",
+            Color = "#FFE082",
+            StartOffset = epubTargetStart,
+            EndOffset = epubTargetStart + targetSentence.Length
+        };
+        await readerData.SaveAnnotationAsync(epubAnnotation, CancellationToken.None);
+
+        var pdfBook = Assert.Single(scope.Window.ViewModel.Books, card => card.Book.Id != epubBook.Id).Book;
+        var pdfFile = Assert.Single(pdfBook.Files);
+        await readerData.SaveProgressAsync(new ReaderProgressRow(
+            pdfBook.Id, pdfFile.Id, "pdf:page:1", null, 0, 0, 10, 0, DateTimeOffset.UtcNow), CancellationToken.None);
+        var pdfBookmark = new ReaderBookmark
+        {
+            BookId = pdfBook.Id,
+            BookFileId = pdfFile.Id,
+            ChapterPath = "pdf:page:3",
+            ChapterIndex = 2,
+            Title = "Page 3",
+            Quote = "Direct PDF page 3"
+        };
+        await readerData.SaveBookmarkAsync(pdfBookmark, CancellationToken.None);
+
+        scope.Set("_readerIsPdf", false);
+        await scope.Call<Task>("EnsureReaderHostsAsync");
+        var epubNavigations = new List<Uri>();
+        var epubHost = scope.Field<IReaderHost>("_readerActiveHost");
+        epubHost.NavigationStarting += (_, args) => { if (args.Request is { } uri) epubNavigations.Add(uri); };
+
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+
+        var epubItem = Assert.Single(scope.Window.ReadingMaterials, item => item.LocalAnnotation?.Id == epubAnnotation.Id);
+        await scope.Call<Task>("OpenReadingMaterialAsync", epubItem);
+        await Render();
+        Assert.Equal(1, scope.Field<int>("_readerChapterIndex"));
+        Assert.Single(epubNavigations);
+        Assert.EndsWith("ch2.xhtml", epubNavigations[0].LocalPath, StringComparison.OrdinalIgnoreCase);
+
+        await scope.Call<Task>("CloseReaderCoreAsync", false);
+        scope.Set("_readerIsPdf", true);
+        await scope.Call<Task>("EnsureReaderHostsAsync");
+        var pdfNavigations = new List<Uri>();
+        var pdfHost = scope.Field<NativePdfReaderHost>("_readerActiveHost");
+        pdfHost.NavigationStarting += (_, args) => { if (args.Request is { } uri) pdfNavigations.Add(uri); };
+
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+
+        var pdfItem = Assert.Single(scope.Window.ReadingMaterials, item => item.LocalBookmark?.Id == pdfBookmark.Id);
+        await scope.Call<Task>("OpenReadingMaterialAsync", pdfItem);
+        await Render();
+        Assert.Equal(3, pdfHost.PageNumber);
+        Assert.Single(pdfNavigations);
+        Assert.Contains("#page=3", pdfNavigations[0].AbsoluteUri, StringComparison.OrdinalIgnoreCase);
     });
 }

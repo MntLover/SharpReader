@@ -80,7 +80,7 @@ public partial class MainWindow
                 if (!IsCurrentDevice(device)) throw new OperationCanceledException(cancellation.Token);
                 _deviceClippingCache[device.Identity] = clippings;
                 await PersistDeviceAuxiliaryCacheAsync(device);
-            });
+            }, allowDuringKindleFullSync: true);
             return clippings;
         }
         catch

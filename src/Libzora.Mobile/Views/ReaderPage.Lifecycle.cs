@@ -19,17 +19,14 @@ namespace Libzora.Mobile.Views;
 /// </summary>
 public partial class ReaderPage
 {
-    private const int QuoteLength = 72;
+    private const int QuoteLength = ReaderBookmarkPolicy.DefaultQuoteLength;
 
     /// <summary>The opening words of the visible page, used to recognize a bookmark.</summary>
     private string? CurrentPageQuote()
     {
         if (_readerHost is IReaderPositionHost host) return host.GetCurrentPageQuote(QuoteLength);
         if (_readerHost is not NativePdfReaderHost pdf) return null;
-        var text = pdf.GetPageContent(pdf.PageNumber)?.Text;
-        if (string.IsNullOrWhiteSpace(text)) return null;
-        var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length > QuoteLength ? line[..QuoteLength] + "…" : line;
+        return ReaderBookmarkPolicy.ExtractPageQuote(pdf.GetPageContent(pdf.PageNumber)?.Text, QuoteLength);
     }
 
     internal static readonly string[] ReadableFormats = ["epub", "pdf", "azw3", "mobi", "txt"];

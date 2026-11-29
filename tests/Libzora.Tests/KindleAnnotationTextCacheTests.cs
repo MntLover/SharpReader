@@ -250,4 +250,116 @@ public sealed partial class KindleAnnotationSyncServiceTests
         }
         finally { TestHelpers.TryDelete(root); }
     }
+
+    [Fact]
+    public async Task PersistedDiskBookTextSurvivesRestartForAnalysisAndIdentitySkipping()
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var s = await Setup(root);
+            VersionDeviceBook(s);
+            var fake = Fake(s, [DeviceHighlight(s)]);
+            var firstPreview = await s.Sync.AnalyzeAsync(s.Device, [s.DeviceBook], fake);
+            Assert.True(firstPreview.HasChanges);
+            Assert.Equal(1, fake.ExportCount);
+
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            var library = new SqliteBookLibraryService(paths, new BookMetadataService());
+            await library.InitializeAsync();
+            var reader = new ReaderDataService(paths);
+            await reader.InitializeAsync();
+            var restartedSync = new KindleAnnotationSyncService(
+                paths, library, reader, new EpubBookContentService(reader));
+
+            var secondPreview = await restartedSync.AnalyzeAsync(s.Device, [s.DeviceBook], fake);
+            Assert.True(secondPreview.HasChanges);
+            Assert.Equal(1, fake.ExportCount);
+
+            // Empty database check uses persisted identity from disk without exporting.
+            var emptySnapshotFake = new FakeKindleService(fake.Snapshot with { Records = [] }, s.Azw3);
+            var noRecordsPreview = await restartedSync.AnalyzeAsync(s.Device, [s.DeviceBook], emptySnapshotFake);
+            Assert.False(noRecordsPreview.HasChanges);
+            Assert.Equal(0, emptySnapshotFake.ExportCount);
+
+            // Actual synchronization write plans still read fresh from the device.
+            await restartedSync.SynchronizeAsync(s.Device, [s.DeviceBook], fake);
+            Assert.Equal(2, fake.ExportCount);
+        }
+        finally { TestHelpers.TryDelete(root); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MatchingLocalKindleFileSkipsDeviceDownloadDuringAnalysis(bool modifiedLocalFile)
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            paths.EnsureDirectories();
+            var azw3 = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Azw3", "native-compressed.azw3");
+            var library = new SqliteBookLibraryService(paths, new BookMetadataService());
+            await library.InitializeAsync();
+            await library.ImportAsync([azw3]);
+            var book = Assert.Single(await library.SearchAsync());
+            var file = Assert.Single(book.Files);
+            var reader = new ReaderDataService(paths);
+            await reader.InitializeAsync();
+            var raw = await KindleBookTextService.ReadAsync(azw3);
+            Assert.True(raw.TryFindRange("你好，世界。😀", null, null, out var start, out var end));
+            var record = new KindleAnnotationRecord(
+                "local-sha-highlight",
+                new KindleAnnotationBookIdentity(raw.CreateBookId()!, raw.Asin, raw.PalmName),
+                1,
+                KindleClippingType.Highlight,
+                start,
+                end,
+                1_793_450_000_000,
+                1_793_450_000_000,
+                string.Empty,
+                "{}",
+                book.Title);
+            var fake = new FakeKindleService(new KindleAnnotationSnapshot(
+                @"system\ksdk\.annotations\amzn1.account.test\ksdk_annotation_v1.db",
+                new string('b', 64),
+                [record]), azw3);
+            var sync = new KindleAnnotationSyncService(
+                paths, library, reader, new EpubBookContentService(reader));
+            var device = new KindleDevice
+            {
+                RootPath = @"\\?\usb#test",
+                VolumeSerial = "KINDLE-LOCAL-SHA",
+                Name = "Kindle Test",
+                Transport = KindleTransport.Mtp
+            };
+            var deviceBook = new KindleBook
+            {
+                RelativePath = "documents/native-compressed.azw3",
+                Title = book.Title,
+                Authors = book.Authors,
+                Format = "azw3",
+                Size = file.Size,
+                Sha256 = file.Sha256,
+                ModifiedAt = DateTimeOffset.UtcNow.AddMinutes(-5)
+            };
+
+            if (modifiedLocalFile)
+            {
+                var localPath = library.GetAbsoluteFilePath(file);
+                var localBytes = await File.ReadAllBytesAsync(localPath);
+                localBytes[0] ^= 1; // Same size, different real hash; stored import hash is unchanged.
+                await File.WriteAllBytesAsync(localPath, localBytes);
+            }
+            var preview = await sync.AnalyzeAsync(device, [deviceBook], fake);
+            Assert.True(preview.HasChanges);
+            Assert.Equal(modifiedLocalFile ? 1 : 0, fake.ExportCount);
+
+            var result = await sync.SynchronizeAsync(device, [deviceBook], fake);
+            Assert.Equal(1, result.ChangesToComputer);
+            Assert.Equal(modifiedLocalFile ? 2 : 1, fake.ExportCount);
+        }
+        finally { TestHelpers.TryDelete(root); }
+    }
 }

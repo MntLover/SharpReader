@@ -209,4 +209,34 @@ public sealed class ReaderNavigationLocationTests
         Assert.True(ReaderNavigationLocationPolicy.ShouldNormalizeChapterStart(
             ReaderNavigationIntent.Toc, bareHash, hasPendingRestorePosition: false));
     }
+
+    [Fact]
+    public void BookmarkQuotePrefersFirstMeaningfulParagraphAndFormatsCleanly()
+    {
+        var twoParagraphs = "金融市场、全球经济的早期危机等。\n\n鉴于城市所具有的双重属性，我们可以从规模和结构两个维度来理解城市演化。";
+        Assert.Equal(
+            "金融市场、全球经济的早期危机等。",
+            ReaderBookmarkPolicy.ExtractPageQuote(twoParagraphs));
+
+        var shortLeadingTail = "等。\n\n鉴于城市所具有的双重属性，我们可以从规模和结构两个维度来理解城市演化。";
+        Assert.Equal(
+            "鉴于城市所具有的双重属性，我们可以从规模和结构两个维度来理解城市演化。",
+            ReaderBookmarkPolicy.ExtractPageQuote(shortLeadingTail));
+
+        var formatted = ReaderBookmarkPolicy.FormatDisplayQuote(twoParagraphs);
+        Assert.DoesNotContain("\n", formatted);
+        Assert.Equal("金融市场、全球经济的早期危机等。", formatted);
+
+        var longParagraph = "第一句话本身已经足够展示这段书签上下文。接下来这段非常长的补充说明继续展开细节描述，"
+            + "涵盖生物体新陈代谢率与体重之间的四分之三次方标度律。";
+        var extracted = ReaderBookmarkPolicy.ExtractPageQuote(longParagraph, maxLength: 36);
+        Assert.NotNull(extracted);
+        Assert.InRange(extracted!.Length, 12, 36);
+        Assert.EndsWith("。", extracted);
+
+        var singleLongClause = "尽管不同物种与城市的表面形态存在显著差异，但底层缩放机制往往遵循相同规律";
+        var displayEllipsized = ReaderBookmarkPolicy.FormatDisplayQuote(singleLongClause, maxLength: 24);
+        Assert.EndsWith("…", displayEllipsized);
+        Assert.DoesNotContain("，…", displayEllipsized);
+    }
 }

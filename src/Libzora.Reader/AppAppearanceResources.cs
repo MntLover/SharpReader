@@ -41,6 +41,10 @@ internal static class AppAppearanceResources
         Set("Success", Color.Parse(dark ? "#9BC797" : "#2E754D"));
         Set("Warning", Color.Parse(dark ? "#E2C178" : "#8D6400"));
         Set("Danger", Color.Parse(dark ? "#EAA59B" : "#A7342F"));
+        Set("ReadingMaterialLocalInk", Color.Parse(dark ? "#B6D7FF" : "#194C86"));
+        Set("ReadingMaterialLocalFill", Color.Parse(dark ? "#263D58" : "#E5EFFB"));
+        Set("ReadingMaterialDeviceInk", Color.Parse(dark ? "#F7D49A" : "#754506"));
+        Set("ReadingMaterialDeviceFill", Color.Parse(dark ? "#4D3722" : "#FAECD4"));
         resources["CardHoverShadow"] = new BoxShadows(new BoxShadow
         {
             IsInset = true, Spread = 1, Color = palette.Ink

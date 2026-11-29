@@ -206,7 +206,13 @@ public partial class MainWindow
 
     private void UpdateS3SettingsDraftState()
     {
-        _s3SettingsDirty = ReadS3SyncSettingsFromControls() != S3SyncSettings.Normalize(_s3SyncStoredSettings.Settings);
+        var saved = S3SyncSettings.Normalize(_s3SyncStoredSettings.Settings);
+        // The form safely disables both switches without a key. Compare with
+        // that same displayed baseline, not an inert automatic-sync default.
+        // Removing a previously saved key still differs from the saved record.
+        if (string.IsNullOrWhiteSpace(saved.EncryptionKey))
+            saved = saved with { Enabled = false, AutomaticSyncEnabled = false };
+        _s3SettingsDirty = ReadS3SyncSettingsFromControls() != saved;
         UpdateS3SettingsActions();
     }
 

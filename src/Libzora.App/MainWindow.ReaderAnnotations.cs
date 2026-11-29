@@ -361,6 +361,50 @@ public partial class MainWindow
         await NavigateToReaderAnnotationAsync(annotation);
     }
 
+    private static void ScrollPdfHostToAnnotation(
+        IPdfReadingHost host,
+        int page,
+        ReaderAnnotation annotation)
+    {
+        if (host is not IPdfNavigationHost pdf || pdf.PageNumber != page) return;
+        if (ReaderPdfPointAnchor.TryParse(annotation.Fragment, out var x, out var y))
+        {
+            pdf.ScrollToPdfPoint(x, y);
+        }
+        else
+        {
+            (pdf as IPdfTextHost)?.ScrollToOffset(annotation.StartOffset);
+        }
+    }
+
+    private static bool TryResolveReaderAnnotationTarget(
+        EpubReaderDocument document,
+        ReaderAnnotation annotation,
+        out int chapterIndex,
+        out Uri targetUri)
+    {
+        chapterIndex = document.Chapters
+            .Select((path, index) => (path, index))
+            .Where(item => string.Equals(
+                Path.GetRelativePath(document.RootPath, item.path).Replace('\\', '/'),
+                annotation.ChapterPath,
+                StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.index)
+            .DefaultIfEmpty(-1)
+            .First();
+        if (chapterIndex < 0 || chapterIndex >= document.Chapters.Count)
+        {
+            targetUri = null!;
+            return false;
+        }
+
+        targetUri = new Uri(document.Chapters[chapterIndex]);
+        var fragment = DecodeReaderFragment(annotation.Fragment);
+        if (!string.IsNullOrWhiteSpace(fragment))
+            targetUri = new Uri(targetUri.AbsoluteUri + "#" + Uri.EscapeDataString(fragment));
+        return true;
+    }
+
     private async Task NavigateToReaderAnnotationAsync(ReaderAnnotation annotation)
     {
         if (_readerIsPdf)
@@ -368,36 +412,15 @@ public partial class MainWindow
             if (TryGetReaderPdfPage(annotation.ChapterPath, out var page))
             {
                 await NavigatePdfPageAsync(page, ReaderToken);
-                if (CurrentReaderHost is IPdfNavigationHost pdf && pdf.PageNumber == page)
-                {
-                    if (ReaderPdfPointAnchor.TryParse(annotation.Fragment, out var x, out var y))
-                    {
-                        pdf.ScrollToPdfPoint(x, y);
-                    }
-                    else
-                    {
-                        (pdf as IPdfTextHost)?.ScrollToOffset(annotation.StartOffset);
-                    }
-                }
+                if (CurrentReaderHost is IPdfReadingHost pdfHost)
+                    ScrollPdfHostToAnnotation(pdfHost, page, annotation);
             }
             return;
         }
         if (_readerDocument is null) return;
-        var chapterIndex = _readerDocument.Chapters
-            .Select((path, index) => (path, index))
-            .Where(item => string.Equals(
-                Path.GetRelativePath(_readerDocument.RootPath, item.path).Replace('\\', '/'),
-                annotation.ChapterPath,
-                StringComparison.OrdinalIgnoreCase))
-            .Select(item => item.index)
-            .DefaultIfEmpty(-1)
-            .First();
-        if (chapterIndex < 0 || chapterIndex >= _readerDocument.Chapters.Count) return;
+        if (!TryResolveReaderAnnotationTarget(_readerDocument, annotation, out var chapterIndex, out var chapterUri))
+            return;
         _readerPendingAnnotation = annotation;
-        var chapterUri = new Uri(_readerDocument.Chapters[chapterIndex]);
-        var fragment = DecodeReaderFragment(annotation.Fragment);
-        if (!string.IsNullOrWhiteSpace(fragment))
-            chapterUri = new Uri(chapterUri.AbsoluteUri + "#" + Uri.EscapeDataString(fragment));
         try
         {
             await NavigateToReaderItemAsync(

@@ -45,7 +45,8 @@ public partial class MainWindow
         BookCardViewModel card,
         BookFile file,
         string epubPath,
-        bool restoreProgress = true)
+        bool restoreProgress = true,
+        ReaderOpenLocation? initialLocation = null)
     {
         // A delayed scroll checkpoint belongs to the previous reader session.
         // Invalidate it before replacing the cancellation source so it cannot
@@ -75,47 +76,64 @@ public partial class MainWindow
             _readerShowingPreload = false;
             await InitializeReaderInteractionAsync(document, sessionToken);
 
-            var savedProgress = restoreProgress
-                ? await _readerData.GetProgressAsync(file.Id, sessionToken)
-                : null;
-            sessionToken.ThrowIfCancellationRequested();
-            _readerRestoredProgress = ValidateReaderProgress(document, savedProgress);
-            if (restoreProgress && _readerRestoredProgress is { } progress)
+            Uri? initialTargetUri = null;
+            var initialIntent = ReaderNavigationIntent.None;
+            if (TryResolveInitialEpubTarget(document, initialLocation, out var resolvedChapterIndex, out var resolvedUri, out var resolvedIntent))
             {
-                _readerChapterIndex = ResolveReadingReaderChapter(progress.ChapterIndex, -1);
-                if (_readerChapterIndex < 0 || _readerChapterIndex >= document.Chapters.Count)
-                    _readerChapterIndex = Math.Clamp(ResolveReadingReaderChapter(progress.ChapterIndex, 1),
-                        0, document.Chapters.Count - 1);
-                _readerScrollPosition = progress.ScrollPosition;
-                _readerCurrentFragment = DecodeReaderFragment(progress.Fragment);
-                var syncedMarker = await _readerData.GetSyncedPositionMarkerAsync(file.Id, sessionToken);
+                // Jump straight to the requested annotation or bookmark chapter
+                // instead of restoring the previous reading checkpoint first.
+                _readerChapterIndex = resolvedChapterIndex;
+                _readerScrollPosition = 0;
+                _readerCurrentFragment = GetReaderTargetFragment(resolvedUri);
+                _readerRestoredProgress = null;
+                _readerActiveSyncedMarker = null;
+                initialTargetUri = resolvedUri;
+                initialIntent = resolvedIntent;
+            }
+            else
+            {
+                var savedProgress = restoreProgress
+                    ? await _readerData.GetProgressAsync(file.Id, sessionToken)
+                    : null;
                 sessionToken.ThrowIfCancellationRequested();
-                if (syncedMarker is not null)
+                _readerRestoredProgress = ValidateReaderProgress(document, savedProgress);
+                if (restoreProgress && _readerRestoredProgress is { } progress)
                 {
-                    var markerProgress = ValidateReaderProgress(
-                        document,
-                        new ReaderProgressRow(
-                            syncedMarker.BookId,
-                            syncedMarker.BookFileId,
-                            syncedMarker.ChapterPath,
-                            syncedMarker.Fragment,
-                            syncedMarker.ChapterIndex,
-                            syncedMarker.ScrollPosition,
-                            syncedMarker.ProgressPercent,
-                            syncedMarker.FlowMode,
-                            syncedMarker.SyncedAt)
-                        {
-                            ContentPosition = syncedMarker.ContentPosition
-                        });
-                    if (markerProgress is not null && markerProgress.ChapterIndex == progress.ChapterIndex)
+                    _readerChapterIndex = ResolveReadingReaderChapter(progress.ChapterIndex, -1);
+                    if (_readerChapterIndex < 0 || _readerChapterIndex >= document.Chapters.Count)
+                        _readerChapterIndex = Math.Clamp(ResolveReadingReaderChapter(progress.ChapterIndex, 1),
+                            0, document.Chapters.Count - 1);
+                    _readerScrollPosition = progress.ScrollPosition;
+                    _readerCurrentFragment = DecodeReaderFragment(progress.Fragment);
+                    var syncedMarker = await _readerData.GetSyncedPositionMarkerAsync(file.Id, sessionToken);
+                    sessionToken.ThrowIfCancellationRequested();
+                    if (syncedMarker is not null)
                     {
-                        _readerActiveSyncedMarker = syncedMarker with
+                        var markerProgress = ValidateReaderProgress(
+                            document,
+                            new ReaderProgressRow(
+                                syncedMarker.BookId,
+                                syncedMarker.BookFileId,
+                                syncedMarker.ChapterPath,
+                                syncedMarker.Fragment,
+                                syncedMarker.ChapterIndex,
+                                syncedMarker.ScrollPosition,
+                                syncedMarker.ProgressPercent,
+                                syncedMarker.FlowMode,
+                                syncedMarker.SyncedAt)
+                            {
+                                ContentPosition = syncedMarker.ContentPosition
+                            });
+                        if (markerProgress is not null && markerProgress.ChapterIndex == progress.ChapterIndex)
                         {
-                            ChapterIndex = markerProgress.ChapterIndex,
-                            ScrollPosition = markerProgress.ScrollPosition,
-                            Fragment = markerProgress.Fragment,
-                            ContentPosition = markerProgress.ContentPosition
-                        };
+                            _readerActiveSyncedMarker = syncedMarker with
+                            {
+                                ChapterIndex = markerProgress.ChapterIndex,
+                                ScrollPosition = markerProgress.ScrollPosition,
+                                Fragment = markerProgress.Fragment,
+                                ContentPosition = markerProgress.ContentPosition
+                            };
+                        }
                     }
                 }
             }
@@ -146,12 +164,13 @@ public partial class MainWindow
             // hidden controls, so keep the visible host on-screen there.
             SetReaderHostLayer(revealActiveHost: !OperatingSystem.IsWindows());
 
-            var target = new Uri(document.Chapters[_readerChapterIndex]);
+            var target = initialTargetUri ?? new Uri(document.Chapters[_readerChapterIndex]);
             // A fragment identifies a section, not the precise page inside
             // that section. When a pixel breakpoint exists, navigating the
             // URL with its old chapter anchor can asynchronously pull the
             // WebView back to the chapter start after the breakpoint restore.
-            if (_readerRestoredProgress?.ContentPosition is null
+            if (initialTargetUri is null
+                && _readerRestoredProgress?.ContentPosition is null
                 && (_readerRestoredProgress?.ScrollPosition ?? 0) <= 0
                 && !string.IsNullOrWhiteSpace(_readerCurrentFragment))
             {
@@ -168,6 +187,15 @@ public partial class MainWindow
                 throw new InvalidOperationException(T("阅读器无法加载 EPUB 章节。"));
 
             SetReaderHostLayer();
+            if (initialIntent != ReaderNavigationIntent.None && initialLocation is not null)
+            {
+                await ApplyInitialEpubLocationAsync(
+                    CurrentReaderHost!,
+                    target,
+                    initialLocation,
+                    initialIntent,
+                    sessionToken);
+            }
             FocusCurrentReaderHost();
             SetReaderTocSelectionForLocation(_readerChapterIndex, _readerCurrentFragment);
             await UpdateReaderScrollStateAsync(CurrentReaderHost!);
@@ -197,6 +225,82 @@ public partial class MainWindow
             await CloseReaderCoreAsync(animate: false);
             SetTaskStatus(T("打开 EPUB 阅读器失败：{0}", UiText.Localize(exception.Message)));
             await ShowMessageAsync(T("无法打开书籍"), UiText.Localize(exception.Message));
+        }
+    }
+
+    private static bool TryResolveInitialEpubTarget(
+        EpubReaderDocument document,
+        ReaderOpenLocation? initialLocation,
+        out int chapterIndex,
+        out Uri targetUri,
+        out ReaderNavigationIntent intent)
+    {
+        if (initialLocation?.Annotation is { } annotation
+            && TryResolveReaderAnnotationTarget(document, annotation, out chapterIndex, out targetUri))
+        {
+            intent = ReaderNavigationIntent.Annotation;
+            return true;
+        }
+        if (initialLocation?.Bookmark is { } bookmark
+            && TryResolveReaderBookmarkTarget(document, bookmark, out chapterIndex, out targetUri))
+        {
+            intent = ReaderNavigationIntent.Bookmark;
+            return true;
+        }
+        chapterIndex = -1;
+        targetUri = null!;
+        intent = ReaderNavigationIntent.None;
+        return false;
+    }
+
+    private async Task ApplyInitialEpubLocationAsync(
+        IReaderHost host,
+        Uri target,
+        ReaderOpenLocation initialLocation,
+        ReaderNavigationIntent intent,
+        CancellationToken cancellationToken)
+    {
+        if (intent == ReaderNavigationIntent.Annotation && initialLocation.Annotation is { } annotation)
+        {
+            var resolved = ReaderAnnotations.FirstOrDefault(candidate => candidate.Id == annotation.Id) ?? annotation;
+            _readerPendingAnnotation = resolved;
+            try
+            {
+                await ApplyReaderLocationAsync(
+                    host,
+                    target,
+                    cancellationToken,
+                    ReaderNavigationIntent.Annotation,
+                    hasPendingRestorePosition: false);
+            }
+            finally
+            {
+                if (ReferenceEquals(_readerPendingAnnotation, resolved))
+                    _readerPendingAnnotation = null;
+            }
+            return;
+        }
+
+        if (intent == ReaderNavigationIntent.Bookmark && initialLocation.Bookmark is { } bookmark)
+        {
+            var resolved = ReaderBookmarks.FirstOrDefault(candidate => candidate.Id == bookmark.Id) ?? bookmark;
+            _readerPendingBookmarkQuote = resolved.Quote;
+            _readerPendingBookmarkPosition = resolved.ScrollPosition;
+            _readerPendingBookmarkFlowMode = resolved.FlowMode;
+            _readerPendingBookmarkContentPosition = resolved.ContentPosition;
+            try
+            {
+                await ApplyReaderLocationAsync(
+                    host,
+                    target,
+                    cancellationToken,
+                    ReaderNavigationIntent.Bookmark,
+                    hasPendingRestorePosition: false);
+            }
+            finally
+            {
+                ClearReaderBookmarkPendingLocation();
+            }
         }
     }
 }

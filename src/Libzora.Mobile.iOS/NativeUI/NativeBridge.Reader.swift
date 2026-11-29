@@ -201,6 +201,7 @@ extension NativeStore {
         }
         session.reset()
         session.appearanceSessionId = UUID().uuidString
+        NativeReaderOpenDiagnostics.begin(sessionId: session.appearanceSessionId)
         session.appearanceRevision = 0
         session.appearanceColorScheme = nil
         var args: [String: Any] = ["bookId": book.id, "sessionId": session.appearanceSessionId]
@@ -337,7 +338,7 @@ extension NativeStore {
         let extraFooter: CGFloat = (isPdfOnly || isContinuousScroll) ? (footerVisible ? 24 : 0)
             : (preferences.mangaMode || !footerVisible ? 0 : max(0, 24 - CGFloat(bodyInset)))
         let isRegularWidth = window.traitCollection.horizontalSizeClass == .regular
-        let topInset: CGFloat = isRegularWidth ? max(0, 24 - CGFloat(bodyInset)) : safe.top
+        let topInset: CGFloat = isContinuousScroll ? 0 : (isRegularWidth ? max(0, 24 - CGFloat(bodyInset)) : safe.top)
         let contentHeight = max(1, window.bounds.height - topInset - safe.bottom - extraFooter)
         let isTwoPage = NativeAdaptiveLayout.isLandscapeSpread(
             viewportSize: CGSize(width: contentWidth, height: contentHeight),

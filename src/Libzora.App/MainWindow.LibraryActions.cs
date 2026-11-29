@@ -211,12 +211,29 @@ public partial class MainWindow
             SetTaskStatus(T("无法下载《{0}》：请检查云端同步配置和网络连接。", card.Title));
     }
 
+    private sealed record ReaderOpenLocation(
+        ReaderAnnotation? Annotation = null,
+        ReaderBookmark? Bookmark = null);
+
     private int _bookOpenInProgress;
 
-    private async Task OpenBookAsync(
+    private Task OpenBookAsync(
         BookCardViewModel card,
         BookFile? requestedFile = null,
-        bool restoreProgress = true)
+        bool restoreProgress = true) =>
+        OpenBookWithLocationAsync(card, requestedFile, restoreProgress, initialLocation: null);
+
+    private Task OpenBookAtLocationAsync(
+        BookCardViewModel card,
+        BookFile? requestedFile,
+        ReaderOpenLocation initialLocation) =>
+        OpenBookWithLocationAsync(card, requestedFile, restoreProgress: true, initialLocation);
+
+    private async Task OpenBookWithLocationAsync(
+        BookCardViewModel card,
+        BookFile? requestedFile,
+        bool restoreProgress,
+        ReaderOpenLocation? initialLocation)
     {
         if (_dataRootMigrationInProgress)
         {
@@ -246,7 +263,7 @@ public partial class MainWindow
         StartReaderOpenTransition(card, requestedFile);
         try
         {
-            await OpenBookCoreAsync(card, requestedFile, restoreProgress);
+            await OpenBookCoreAsync(card, requestedFile, restoreProgress, initialLocation);
             if (_openReaderInZenMode && ReaderRoot.IsVisible && !_readerZenMode)
             {
                 _openReaderInZenMode = false;
@@ -263,7 +280,8 @@ public partial class MainWindow
     private async Task OpenBookCoreAsync(
         BookCardViewModel card,
         BookFile? requestedFile = null,
-        bool restoreProgress = true)
+        bool restoreProgress = true,
+        ReaderOpenLocation? initialLocation = null)
     {
         var file = requestedFile ?? ReaderBookSelectionPolicy.SelectPreferred(
             card.Book.Files,
@@ -307,13 +325,13 @@ public partial class MainWindow
 
         if (string.Equals(file.Format, "epub", StringComparison.OrdinalIgnoreCase))
         {
-            await OpenEpubReaderAsync(card, file, path, restoreProgress);
+            await OpenEpubReaderAsync(card, file, path, restoreProgress, initialLocation);
             return;
         }
 
         if (string.Equals(file.Format, "pdf", StringComparison.OrdinalIgnoreCase))
         {
-            await OpenPdfReaderAsync(card, file, path);
+            await OpenPdfReaderAsync(card, file, path, initialLocation);
             return;
         }
 
@@ -331,7 +349,7 @@ public partial class MainWindow
                     sourceHash,
                     file.Format,
                     _lifetimeCancellation.Token);
-                await OpenEpubReaderAsync(card, file, cache.EpubPath, restoreProgress);
+                await OpenEpubReaderAsync(card, file, cache.EpubPath, restoreProgress, initialLocation);
             }
             catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
             {

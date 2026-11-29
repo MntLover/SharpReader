@@ -29,9 +29,11 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private Action? _confirmationDetailAction;
+
     private async Task<bool> ConfirmAsync(string title, string message, string? primaryText = null,
         CancellationToken cancellationToken = default, bool allowDiagnosticAutoConfirm = true,
-        string? cancelText = null)
+        string? cancelText = null, Action? onViewDetails = null, string? detailText = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (allowDiagnosticAutoConfirm && Environment.GetEnvironmentVariable("LIBZORA_SEND_DIAG") == "1") return true;
@@ -47,6 +49,13 @@ public partial class MainWindow
         if (cancelText is not null) ConfirmationCancelButton.Content = cancelText;
         ConfirmationOkButton.Content = primaryText
             ?? (title.Contains(T("删除"), StringComparison.Ordinal) ? T("确认删除") : T("应用"));
+        _confirmationDetailAction = onViewDetails;
+        if (ConfirmationDetailButton is not null)
+        {
+            ConfirmationDetailButton.IsVisible = onViewDetails is not null;
+            if (onViewDetails is not null)
+                ConfirmationDetailButton.Content = detailText ?? T("查看详细差异");
+        }
         ShowOverlay(ConfirmationOverlay);
         _confirmationCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (!allowDiagnosticAutoConfirm) ConfirmationCancelButton.Focus();
@@ -60,11 +69,17 @@ public partial class MainWindow
             if (ReferenceEquals(_confirmationCompletion, completion))
             {
                 _confirmationCompletion = null;
+                _confirmationDetailAction = null;
+                if (ConfirmationDetailButton is not null) ConfirmationDetailButton.IsVisible = false;
+                if (KindleSyncDiffDetailsOverlay is not null) KindleSyncDiffDetailsOverlay.IsVisible = false;
                 ConfirmationOverlay.IsVisible = false;
                 ConfirmationCancelButton.Content = previousCancelText;
             }
         }
     }
+
+    private void ConfirmationDetailButton_Click(object? sender, RoutedEventArgs e) =>
+        _confirmationDetailAction?.Invoke();
 
     private async Task<BookRemovalChoice> ConfirmBookRemovalAsync(string message)
     {

@@ -534,9 +534,14 @@ public partial class MainWindow
         }
     }
 
-    private async Task TrackDeviceOperationAsync(Func<Task> operation)
+    private async Task TrackDeviceOperationAsync(Func<Task> operation, bool allowDuringKindleFullSync = false)
     {
         if (_deviceEjectInProgress) return;
+        if (_kindleFullSyncBusy && !allowDuringKindleFullSync)
+        {
+            ShowSettingsCapsule(T("Kindle 双向同步正在进行，请等待完成或取消后再操作设备。"), 3200);
+            return;
+        }
         var task = operation();
         lock (_deviceOperationSync) _activeDeviceOperations.Add(task);
         UpdateKindleAnnotationSyncButtonVisibility();
@@ -630,7 +635,8 @@ public partial class MainWindow
             ClearDeviceBookSelection();
         WindowBrandText.IsVisible = false;
         SetSidebarActive(AllBooksButton);
-        FadeInPage(LibraryWorkspace);
+        LibraryWorkspace.Opacity = 1;
+        LibraryWorkspace.IsVisible = true;
         LibraryDetailPane.IsVisible = false;
         if (LibraryRoot.ColumnDefinitions.Count >= 3)
             LibraryRoot.ColumnDefinitions[2].Width = new GridLength(0);
@@ -667,7 +673,8 @@ public partial class MainWindow
         LibraryDetailPane.IsVisible = false;
         if (LibraryRoot.ColumnDefinitions.Count >= 3)
             LibraryRoot.ColumnDefinitions[2].Width = new GridLength(0);
-        FadeInPage(page);
+        if (!page.IsVisible)
+            FadeInPage(page);
         DevicePage.IsVisible = ReferenceEquals(page, DevicePage);
         DeviceResourcePage.IsVisible = ReferenceEquals(page, DeviceResourcePage);
         ReadingMaterialsPage.IsVisible = ReferenceEquals(page, ReadingMaterialsPage);

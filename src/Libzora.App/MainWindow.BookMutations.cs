@@ -676,6 +676,9 @@ public partial class MainWindow
         [
             DevicePromptOverlay,
             ConfirmationOverlay,
+            KindleSyncDiffDetailsOverlay,
+            KindleBackupPickerOverlay,
+            KindleSyncProgressOverlay,
             CollectionNameOverlay,
             DeviceModelInputOverlay,
             TxtImportRulesOverlay,

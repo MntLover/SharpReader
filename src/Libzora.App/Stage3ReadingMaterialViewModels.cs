@@ -80,7 +80,7 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
     internal string BookTitleKey => _bookTitleSource;
     public string BookTitle => UiText.Localize(_bookTitleSource);
     public IReadOnlyList<Stage3ReadingMaterialViewModel> Items { get; }
-    public string CountLabel => UiText.Get("{0} 条批注", Items.Count);
+    public string CountLabel => UiText.Get("{0} 条资料", Items.Count);
     public Bitmap? CoverImage { get; }
     public bool HasCover => CoverImage is not null;
     public bool HasNoCover => CoverImage is null;
@@ -141,6 +141,14 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
     }
 }
 
+public enum ReadingMaterialKind
+{
+    Highlight,
+    Note,
+    Bookmark,
+    Reflection
+}
+
 public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposable
 {
     private bool _isSelected;
@@ -163,7 +171,9 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
         string? sourceDeviceId = null,
         string? sourceDeviceName = null,
         bool canDeleteDeviceNotes = true,
-        ReaderBookReflection? localReflection = null)
+        ReaderBookReflection? localReflection = null,
+        ReaderBookmark? localBookmark = null,
+        string? bookGroupKey = null)
     {
         UiText.LanguageChanged += OnLanguageChanged;
         Source = source;
@@ -171,6 +181,7 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
         SourceDeviceName = sourceDeviceName;
         CanDelete = source == ReadingMaterialSource.Local || canDeleteDeviceNotes;
         _bookTitleSource = string.IsNullOrWhiteSpace(bookTitle) ? "未命名书籍" : bookTitle;
+        BookGroupKey = bookGroupKey ?? _bookTitleSource;
         ChapterLabel = chapterLabel;
         Location = location;
         Quote = quote;
@@ -178,6 +189,8 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
         UpdatedAt = updatedAt;
         LocalAnnotation = localAnnotation;
         LocalReflection = localReflection;
+        LocalBookmark = localBookmark;
+        Kind = ResolveKind(localAnnotation, localReflection, localBookmark, kindleClipping, pairedKindleClipping);
         KindleClipping = kindleClipping;
         PairedKindleClipping = pairedKindleClipping;
         _typeLabelSource = kindleClipping is { } clipping && pairedKindleClipping is null
@@ -191,12 +204,32 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
             : typeLabel;
     }
 
+    private static ReadingMaterialKind ResolveKind(
+        ReaderAnnotation? localAnnotation,
+        ReaderBookReflection? localReflection,
+        ReaderBookmark? localBookmark,
+        KindleClipping? kindleClipping,
+        KindleClipping? pairedKindleClipping)
+    {
+        if (localBookmark is not null || kindleClipping?.Type == KindleClippingType.Bookmark)
+            return ReadingMaterialKind.Bookmark;
+        if (localReflection is not null)
+            return ReadingMaterialKind.Reflection;
+        if (kindleClipping?.Type == KindleClippingType.Note
+            || pairedKindleClipping is not null
+            || !string.IsNullOrWhiteSpace(localAnnotation?.Note))
+            return ReadingMaterialKind.Note;
+        return ReadingMaterialKind.Highlight;
+    }
+
     public ReadingMaterialSource Source { get; }
     public string? SourceDeviceId { get; }
     public string? SourceDeviceName { get; }
     public bool CanDelete { get; }
+    public bool IsDeviceSource => Source == ReadingMaterialSource.Device;
     public string SourceLabel => Source == ReadingMaterialSource.Local ? UiText.Get("本地")
         : string.IsNullOrWhiteSpace(SourceDeviceName) ? UiText.Get("设备") : SourceDeviceName;
+    internal string BookGroupKey { get; }
     internal string BookTitleKey => _bookTitleSource;
     public string BookTitle => UiText.Localize(_bookTitleSource);
     public string TypeLabel => UiText.Get(_typeLabelSource);
@@ -207,9 +240,20 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
     public DateTimeOffset? UpdatedAt { get; }
     public ReaderAnnotation? LocalAnnotation { get; }
     public ReaderBookReflection? LocalReflection { get; }
+    public ReaderBookmark? LocalBookmark { get; }
+    public ReadingMaterialKind Kind { get; }
     public KindleClipping? KindleClipping { get; }
     public KindleClipping? PairedKindleClipping { get; }
-    public string QuoteLabel => string.IsNullOrWhiteSpace(Quote) ? UiText.Get("无划线内容") : UiText.Get("“{0}”", Quote);
+    public string QuoteLabel => IsBookmark
+        ? (ReaderBookmarkPolicy.FormatDisplayQuote(Quote) is { Length: > 0 } formatted
+            ? formatted
+            : UiText.Get("当前阅读位置"))
+        : string.IsNullOrWhiteSpace(Quote) ? UiText.Get("无划线内容") : UiText.Get("“{0}”", Quote);
+    public bool IsBookmark => Kind == ReadingMaterialKind.Bookmark;
+    public bool IsNotBookmark => !IsBookmark;
+    public string BookmarkMetaLabel => IsBookmark
+        ? (string.IsNullOrWhiteSpace(ChapterLabel) ? TypeLabel : $"{TypeLabel} · {ChapterLabel}")
+        : string.Empty;
     public bool IsBookReflection => LocalReflection is not null;
     public string NoteLabel => IsBookReflection || string.IsNullOrWhiteSpace(Note) ? "" : UiText.Get("批注：{0}", Note);
     public string ChapterDisplayLabel => IsBookReflection
@@ -285,6 +329,7 @@ public sealed class Stage3ReadingMaterialViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(BookTitle));
         OnPropertyChanged(nameof(SourceLabel));
         OnPropertyChanged(nameof(TypeLabel));
+        OnPropertyChanged(nameof(BookmarkMetaLabel));
         OnPropertyChanged(nameof(QuoteLabel));
         OnPropertyChanged(nameof(NoteLabel));
         OnPropertyChanged(nameof(ChapterDisplayLabel));

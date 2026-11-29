@@ -402,25 +402,46 @@ public sealed partial class ReaderDataService
         var result = new List<ReaderBookmark>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
-        {
-            result.Add(new ReaderBookmark
-            {
-                Id = Guid.Parse(reader.GetString(0)),
-                BookId = Guid.Parse(reader.GetString(1)),
-                BookFileId = Guid.Parse(reader.GetString(2)),
-                ChapterPath = reader.GetString(3),
-                Fragment = reader.IsDBNull(4) ? null : reader.GetString(4),
-                ChapterIndex = reader.GetInt32(5),
-                ScrollPosition = reader.IsDBNull(6) ? null : reader.GetInt32(6),
-                FlowMode = reader.GetInt32(7),
-                Title = reader.GetString(8),
-                Quote = reader.GetString(9),
-                CreatedAt = DateTimeOffset.Parse(reader.GetString(10)),
-                ContentPosition = ReaderContentPositionJson.Deserialize(reader.IsDBNull(11) ? null : reader.GetString(11))
-            });
-        }
+            result.Add(ReadBookmark(reader));
         return result;
     }
+
+    public async Task<IReadOnlyList<ReaderBookmark>> GetAllBookmarksAsync(
+        CancellationToken cancellationToken = default,
+        int limit = int.MaxValue)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Id, BookId, BookFileId, ChapterPath, Fragment, ChapterIndex,
+                   ScrollPosition, FlowMode, Title, Quote, CreatedAt, ContentPositionJson
+            FROM ReaderBookmarks
+            ORDER BY CreatedAt DESC, BookId, ChapterIndex
+            LIMIT $limit;
+            """;
+        command.Parameters.AddWithValue("$limit", limit == int.MaxValue ? -1 : Math.Clamp(limit, 1, 100_000));
+        var result = new List<ReaderBookmark>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            result.Add(ReadBookmark(reader));
+        return result;
+    }
+
+    private static ReaderBookmark ReadBookmark(SqliteDataReader reader) => new()
+    {
+        Id = Guid.Parse(reader.GetString(0)),
+        BookId = Guid.Parse(reader.GetString(1)),
+        BookFileId = Guid.Parse(reader.GetString(2)),
+        ChapterPath = reader.GetString(3),
+        Fragment = reader.IsDBNull(4) ? null : reader.GetString(4),
+        ChapterIndex = reader.GetInt32(5),
+        ScrollPosition = reader.IsDBNull(6) ? null : reader.GetInt32(6),
+        FlowMode = reader.GetInt32(7),
+        Title = reader.GetString(8),
+        Quote = reader.GetString(9),
+        CreatedAt = DateTimeOffset.Parse(reader.GetString(10)),
+        ContentPosition = ReaderContentPositionJson.Deserialize(reader.IsDBNull(11) ? null : reader.GetString(11))
+    };
 
     public async Task SaveBookmarkAsync(ReaderBookmark bookmark, CancellationToken cancellationToken = default)
     {

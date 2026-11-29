@@ -20,7 +20,7 @@ public sealed partial class NativeReaderHost
     private int _scrollPrewarmTileIndex = int.MinValue;
     private ScrollScene? _scrollPrewarmScene;
     private double _lastTileScrollOffset;
-    private const int ScrollTileHeightDip = 384;
+    private const int ScrollTileHeightDip = 128;
     private const long ScrollTileBudget = 32L * 1024 * 1024;
 
     private sealed record ScrollScene(ChapterLayout Layout, ChapterLayout? Previous, ChapterLayout? Next,

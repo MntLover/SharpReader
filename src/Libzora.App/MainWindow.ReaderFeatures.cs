@@ -55,7 +55,7 @@ public partial class MainWindow
 
     private void MainWindow_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (!ReaderRoot.IsVisible) return;
+        if (!ReaderRoot.IsVisible || HasBlockingOverlayVisible()) return;
         // F11 (and Control+Command+Z on macOS, where F11 is intercepted by
         // Mission Control Show Desktop) toggles zen mode; Esc is an additional
         // way to leave zen mode (both from the WinUI reference's global hook).
@@ -320,7 +320,8 @@ public partial class MainWindow
     private async Task OpenPdfReaderAsync(
         BookCardViewModel card,
         BookFile file,
-        string path)
+        string path,
+        ReaderOpenLocation? initialLocation = null)
     {
         // A reader can also be opened from a restored/deep-linked card that
         // was never attached to the library visual tree. The explicit open
@@ -377,14 +378,23 @@ public partial class MainWindow
 
             var progress = await _readerData.GetProgressAsync(file.Id, token);
             token.ThrowIfCancellationRequested();
-            if (progress is not null)
-                _readerPdfPage = Math.Clamp(progress.ChapterIndex + 1, 1, pageCount);
-            _readerChapterIndex = _readerPdfPage - 1;
-            var syncedMarker = await _readerData.GetSyncedPositionMarkerAsync(file.Id, token);
-            token.ThrowIfCancellationRequested();
-            if (syncedMarker is not null && Math.Clamp(syncedMarker.ChapterIndex + 1, 1, pageCount) == _readerPdfPage)
+            var hasInitialTarget = TryResolveInitialPdfPage(initialLocation, pageCount, out var initialPdfPage);
+            if (hasInitialTarget)
             {
-                _readerActiveSyncedMarker = syncedMarker with { ChapterIndex = _readerPdfPage - 1 };
+                _readerPdfPage = initialPdfPage;
+                _readerChapterIndex = initialPdfPage - 1;
+            }
+            else
+            {
+                if (progress is not null)
+                    _readerPdfPage = Math.Clamp(progress.ChapterIndex + 1, 1, pageCount);
+                _readerChapterIndex = _readerPdfPage - 1;
+                var syncedMarker = await _readerData.GetSyncedPositionMarkerAsync(file.Id, token);
+                token.ThrowIfCancellationRequested();
+                if (syncedMarker is not null && Math.Clamp(syncedMarker.ChapterIndex + 1, 1, pageCount) == _readerPdfPage)
+                {
+                    _readerActiveSyncedMarker = syncedMarker with { ChapterIndex = _readerPdfPage - 1 };
+                }
             }
             _readerTocItems = [];
             BuildReaderTocRows();
@@ -428,8 +438,15 @@ public partial class MainWindow
             }
             await ApplySavedReaderPdfAnnotationsAsync(token);
             StartReaderPdfTextIndexWork(host, file.Id, token);
-            if (progress is not null)
+            if (hasInitialTarget)
+            {
+                if (initialLocation?.Annotation is { } initialPdfAnnotation)
+                    ScrollPdfHostToAnnotation(host, _readerPdfPage, initialPdfAnnotation);
+            }
+            else if (progress is not null)
+            {
                 await host.RestoreViewStateAsync(progress.Fragment, progress.ScrollPosition);
+            }
             token.ThrowIfCancellationRequested();
             (host as IReaderResumeMarkerHost)?.SetResumeMarker(ToResumeMarker(_readerActiveSyncedMarker));
             _readerSyncedMarkerScrollOrigin = _readerScrollPosition;
@@ -452,6 +469,32 @@ public partial class MainWindow
             SetTaskStatus(T("打开 PDF 阅读器失败：{0}", UiText.Localize(exception.Message)));
             await ShowMessageAsync(T("无法打开书籍"), UiText.Localize(exception.Message));
         }
+    }
+
+    private static bool TryResolveInitialPdfPage(
+        ReaderOpenLocation? initialLocation,
+        int pageCount,
+        out int page)
+    {
+        if (pageCount > 0 && initialLocation?.Annotation is { } annotation
+            && TryGetReaderPdfPage(annotation.ChapterPath, out var annotationPage))
+        {
+            page = Math.Clamp(annotationPage, 1, pageCount);
+            return true;
+        }
+        if (pageCount > 0 && initialLocation?.Bookmark is { } bookmark)
+        {
+            var bookmarkPage = bookmark.ChapterIndex + 1;
+            if (TryGetReaderPdfPage(bookmark.ChapterPath, out var savedPage))
+                bookmarkPage = savedPage;
+            if (bookmarkPage > 0)
+            {
+                page = Math.Clamp(bookmarkPage, 1, pageCount);
+                return true;
+            }
+        }
+        page = 0;
+        return false;
     }
 
     private Task NavigatePdfPageAsync(

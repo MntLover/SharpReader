@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Libzora.Core;
@@ -117,4 +119,225 @@ public sealed partial class SettingsTests
         Assert.Equal("List", saved.DeviceLibraryViewMode);
         Assert.Equal("modified", saved.DeviceBookSortMode);
     });
+
+    [Fact]
+    public Task SwitchingFromDeviceLibraryToAllBooksPreservesCardsWithoutOpacityFlicker() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var pdfPath = Libzora.TestFixtures.PdfFixture.Write(scope.Paths.ReaderCache, outline: false);
+        await scope.Field<SqliteBookLibraryService>("_library").ImportAsync([pdfPath]);
+        await scope.Call<Task>("RefreshLibraryAsync");
+        var initialCard = Assert.Single(scope.Window.ViewModel.ShelfBooks);
+
+        scope.Call("ShowStage3Page", scope.Get<Grid>("DevicePage"), null);
+        await Render();
+        Assert.False(scope.Get<Grid>("LibraryWorkspace").IsVisible);
+
+        var shelfRebuilt = false;
+        scope.Window.ViewModel.ShelfBooks.CollectionChanged += (_, _) => shelfRebuilt = true;
+        scope.Get<Button>("AllBooksButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        var workspace = scope.Get<Grid>("LibraryWorkspace");
+        Assert.True(workspace.IsVisible);
+        Assert.Equal(1d, workspace.Opacity);
+        await Render();
+        Assert.False(shelfRebuilt);
+        Assert.Same(initialCard, Assert.Single(scope.Window.ViewModel.ShelfBooks));
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task BatchRemovingDeviceBooksUsesSingleOperationAndRefreshesVisibleShelf(bool partialFailure) => Run(async () =>
+    {
+        var books = Enumerable.Range(1, 3).Select(index => new KindleBook
+        {
+            Title = $"Distinct Title {index} Test",
+            RelativePath = $"documents/book-{index}.azw3",
+            Format = "azw3",
+            Size = 1000
+        }).ToArray();
+        var kindle = new BatchRemoveKindleService { PartialFailure = partialFailure };
+        kindle.Books.AddRange(books);
+        var device = new KindleDevice
+        {
+            RootPath = "usb://kindle",
+            VolumeSerial = "KINDLE-BATCH-REMOVE",
+            Name = "Kindle Test",
+            Transport = KindleTransport.Mtp
+        };
+        kindle.Devices = [device];
+        await using var scope = await TestWindow.Create(new AppSettings
+        {
+            UiLanguage = "zh-CN",
+            OnboardingCompleted = true,
+            NetworkEnabled = false,
+            AutoUpdateCheckEnabled = false,
+            AutoConnectDevice = true,
+            GridGalleryDisplay = false,
+            StackBookSeries = false
+        });
+        await scope.Field<DeviceModelStore>("_deviceModelStore").InitializeAsync();
+        scope.Set("_kindle", kindle);
+        scope.Set("_acceptedDeviceId", device.Identity);
+        scope.Set("_devices", new[] { device });
+        scope.Call("ShowStage3Page", scope.Get<Grid>("DevicePage"), null);
+        await scope.Call<Task>("RefreshDeviceBooksCoreAsync", CancellationToken.None);
+        await Render();
+        Assert.Equal(3, scope.Window.VisibleDeviceShelfBooks.Count);
+
+        var targets = scope.Window.DeviceBooks.Take(2).ToArray();
+        var remove = scope.Call<Task>("DeleteDeviceBooksCoreAsync", device, (IReadOnlyList<KindleBookCardViewModel>)targets);
+        if (partialFailure)
+        {
+            await Until(() => scope.Get<Control>("MessageOverlay").IsVisible);
+            scope.Get<Button>("MessageOkButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        await remove;
+        await Render();
+
+        Assert.Equal(1, kindle.BatchRemoveCalls);
+        var remaining = partialFailure ? 2 : 1;
+        Assert.Equal(remaining, scope.Window.DeviceBooks.Count);
+        Assert.Equal(remaining, scope.Window.VisibleDeviceShelfBooks.Count);
+        Assert.Equal(remaining.ToString(), scope.Get<TextBlock>("DeviceBookCountText").Text);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task DeviceSeriesSelectionAndMenusDeleteOnlyTheirConfirmedScope(bool grid) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var kindle = new BatchRemoveKindleService();
+        var device = Reader(scope, "DEVICE-SERIES-REMOVE", ReaderDeviceProfiles.Kindle);
+        kindle.Devices = [device];
+        kindle.Books.AddRange(Enumerable.Range(1, 3).Select(index => new KindleBook
+        {
+            Title = $"星海 第{index}卷", Authors = "甲", Format = "azw3",
+            RelativePath = $"documents/sea-{index}.azw3"
+        }));
+        await scope.Field<DeviceModelStore>("_deviceModelStore").InitializeAsync();
+        scope.Set("_kindle", kindle);
+        scope.Set("_acceptedDeviceId", device.Identity);
+        scope.Set("_devices", new[] { device });
+        scope.Call("ShowStage3Page", scope.Get<Grid>("DevicePage"), null);
+        scope.Call("SetDeviceBookView", grid, false);
+        await scope.Call<Task>("RefreshDeviceBooksCoreAsync", CancellationToken.None);
+        await Render();
+
+        var stack = Assert.Single(scope.Window.VisibleDeviceShelfBooks);
+        Assert.Equal(3, stack.SeriesMembers.Count);
+        var items = scope.Get<ItemsControl>(grid ? "DeviceBookGridItems" : "DeviceBookListItems");
+        var card = Assert.IsAssignableFrom<Control>(items.ContainerFromItem(stack));
+        var point = card.TranslatePoint(new Point(20, 20), scope.Window)!.Value;
+        scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        await Render();
+        Assert.All(stack.SeriesMembers, member => Assert.True(member.IsSelected));
+        Assert.Equal("已选择 3 本书", scope.Get<TextBlock>("DeviceBookSelectionText").Text);
+        Assert.True(scope.Get<Control>("DeviceBookSelectionBar").IsVisible);
+        Capture(scope.Window, grid ? "device-series-grid-selected" : "device-series-list-selected");
+
+        if (grid)
+        {
+            scope.Get<Button>("ClearDeviceBookSelectionButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var start = card.TranslatePoint(new Point(card.Bounds.Width + 16, card.Bounds.Height + 16), scope.Window)!.Value;
+            scope.Window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            scope.Window.MouseMove(point, RawInputModifiers.LeftMouseButton);
+            scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+            await Render();
+            Assert.All(stack.SeriesMembers, member => Assert.True(member.IsSelected));
+        }
+
+        var confirm = scope.Get<Control>("ConfirmationOverlay");
+        var confirmText = scope.Get<TextBlock>("ConfirmationMessageText");
+        var cancel = scope.Get<Button>("ConfirmationCancelButton");
+        var ok = scope.Get<Button>("ConfirmationOkButton");
+        scope.Get<Button>("DeleteSelectedDeviceBooksButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => confirm.IsVisible);
+        Assert.Contains("3 本书", confirmText.Text);
+        cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => !confirm.IsVisible && !scope.Call<bool>("get_HasActiveDeviceOperations"));
+        Assert.Equal(0, kindle.BatchRemoveCalls);
+
+        // The front card is also a volume in the expanded strip. Its menu
+        // there must capture that volume even while the whole stack is selected.
+        scope.Call("ShowDeviceSeriesOverlay", stack);
+        await Render();
+        var volumeMenu = scope.Call<ContextMenu>("BuildDeviceBookContextMenu", stack, false);
+        Assert.Contains(volumeMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, "导出到电脑书库"));
+        Assert.Single(volumeMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, "从设备删除"))
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Until(() => confirm.IsVisible);
+        Assert.Contains(stack.Title, confirmText.Text);
+        ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => scope.Window.DeviceBooks.Count == 2 && !scope.Call<bool>("get_HasActiveDeviceOperations"));
+        Assert.Equal(1, kindle.BatchRemoveCalls);
+        Assert.DoesNotContain(stack.Book, kindle.Books);
+
+        stack = Assert.Single(scope.Window.VisibleDeviceShelfBooks);
+        var stackMenu = scope.Call<ContextMenu>("BuildDeviceBookContextMenu", stack, true);
+        Assert.Contains(stackMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, "导出到电脑书库（2）"));
+        Assert.Single(stackMenu.Items.OfType<MenuItem>(), item => Equals(item.Header, "从设备删除所选（2）"))
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Until(() => confirm.IsVisible);
+        Assert.Contains("2 本书", confirmText.Text);
+        ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => scope.Window.DeviceBooks.Count == 0 && !scope.Call<bool>("get_HasActiveDeviceOperations"));
+        Assert.Equal(2, kindle.BatchRemoveCalls);
+        Assert.Empty(kindle.Books);
+    });
+
+    private sealed class BatchRemoveKindleService : IKindleDeviceService
+    {
+        public List<KindleDevice> Devices { get; set; } = [];
+        public List<KindleBook> Books { get; } = [];
+        public int BatchRemoveCalls { get; private set; }
+        public bool PartialFailure { get; init; }
+        public Task<IReadOnlyList<KindleDevice>> DetectDevicesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<KindleDevice>>(Devices);
+        public Task<IReadOnlyList<KindleBook>> ScanBooksAsync(KindleDevice device, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<KindleBook>>(Books.ToArray());
+        public Task<IReadOnlyList<KindleBook>> ScanBooksProgressivelyAsync(KindleDevice device, IProgress<KindleScanProgress>? progress = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<KindleBook>>(Books.ToArray());
+        public Task SendBookAsync(KindleDevice device, BookFile bookFile, string sourcePath, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default, string? coverOverridePath = null) =>
+            Task.CompletedTask;
+        public Task RemoveBookAsync(KindleDevice device, KindleBook book, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task<KindleBookRemovalResult> RemoveBooksAsync(KindleDevice device, IReadOnlyList<KindleBook> books, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default)
+        {
+            BatchRemoveCalls++;
+            if (PartialFailure)
+            {
+                Books.Remove(books[0]);
+                throw new KindleBookRemovalException(new([books[0]], new Dictionary<KindleBook, string>
+                {
+                    [books[1]] = "Fixture batch canceled after one committed removal"
+                }), new OperationCanceledException());
+            }
+            foreach (var removed in books)
+                Books.RemoveAll(book => string.Equals(book.RelativePath, removed.RelativePath, StringComparison.OrdinalIgnoreCase));
+            progress?.Report(new TransferProgress(books.Count, books.Count, "done"));
+            return Task.FromResult(new KindleBookRemovalResult(books.ToArray(), new Dictionary<KindleBook, string>()));
+        }
+        public Task<string> ExportBookAsync(KindleDevice device, KindleBook book, string destinationDirectory, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(string.Empty);
+        public Task<IReadOnlyList<KindleDeviceResource>> ScanResourcesAsync(KindleDevice device, KindleResourceKind kind, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<KindleDeviceResource>>([]);
+        public Task SendResourceAsync(KindleDevice device, KindleResourceKind kind, string sourcePath, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task ExportResourceAsync(KindleDevice device, KindleDeviceResource resource, string destinationPath, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task RemoveResourceAsync(KindleDevice device, KindleDeviceResource resource, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task<IReadOnlyList<KindleClipping>> ReadClippingsAsync(KindleDevice device, CancellationToken cancellationToken = default, int maxItems = int.MaxValue) =>
+            Task.FromResult<IReadOnlyList<KindleClipping>>([]);
+        public Task DeleteClippingAsync(KindleDevice device, string clippingId, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task DeleteClippingsAsync(KindleDevice device, IReadOnlyCollection<string> clippingIds, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+        public Task EjectAsync(KindleDevice device, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
 }

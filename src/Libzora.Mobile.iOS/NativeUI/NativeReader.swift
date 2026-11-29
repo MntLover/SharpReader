@@ -258,9 +258,11 @@ struct NativeReaderPage: View {
             let readingViewportWidth = max(1, contentWidth - layoutSidebarWidth)
             let openTransition = activeOpenTransition
             let bodyInset = min(64, max(16, store.preferences.readerBodyPadding))
-            let surfaceTopInset: CGFloat = horizontalSizeClass == .regular
+            // Continuous prose scrolling reads edge to edge at the top: the
+            // former blank safe-area band is reading space, not a mask.
+            let surfaceTopInset: CGFloat = isContinuousScrollMode ? 0 : (horizontalSizeClass == .regular
                 ? max(0, 24 - CGFloat(bodyInset))
-                : max(safeInsets.top, isLandscape ? 0 : (cachedTopInsetByOrientation[false] ?? store.readerInitialTopSafeInset))
+                : max(safeInsets.top, isLandscape ? 0 : (cachedTopInsetByOrientation[false] ?? store.readerInitialTopSafeInset)))
             let readingViewportHeight = max(1, fullSize.height - surfaceTopInset - safeInsets.bottom - readerBottomInset)
             let isLandscapeSpread = NativeAdaptiveLayout.isLandscapeSpread(
                 viewportSize: CGSize(width: readingViewportWidth, height: readingViewportHeight),
@@ -393,13 +395,16 @@ struct NativeReaderPage: View {
             }
             guard store.openingBookReadyId == transition.id, store.readerPresentationActive,
                   readerCoverFrameReady else { return }
+            NativeReaderOpenDiagnostics.mark(reader.error == nil ? "first-frame" : "error-frame", sessionId: appearanceSessionId)
             await NativeDisplayFrame.waitForCommit()
             guard !Task.isCancelled, store.openingBookTransition?.id == transition.id else { return }
             let duration = transition.isCentered
                 ? NativeBookOpenTransitionPolicy.openFromCenterDuration
                 : NativeBookOpenTransitionPolicy.openFromCoverDuration
             let transitionId = transition.id
+            NativeReaderOpenDiagnostics.mark("animation-start", sessionId: appearanceSessionId)
             openTransitionDriver.start(id: transitionId, from: 0, to: 1, duration: duration) {
+                NativeReaderOpenDiagnostics.mark("animation-end", sessionId: appearanceSessionId)
                 if store.openingBookTransition?.id == transitionId {
                     store.openingBookTransition = nil
                 }
@@ -638,7 +643,7 @@ struct NativeReaderPage: View {
                 VStack(spacing: 16) {
                     if (loadingChromeVisible && activeOpenTransition == nil) || reader.error != nil {
                         Text(book.title).font(NativeTheme.font(21, relativeTo: .title2)).multilineTextAlignment(.center)
-                        if let error = reader.error { Text(error).foregroundStyle(NativeTheme.secondary).multilineTextAlignment(.center) }
+                        if let error = reader.error { Text(error).foregroundStyle(NativeTheme.secondary).multilineTextAlignment(.center).accessibilityIdentifier("reader.error") }
                         else { ProgressView(L("正在打开书籍…")) }
                     }
                 }.padding(32).frame(maxWidth: .infinity, maxHeight: .infinity).background(paper.ignoresSafeArea())
@@ -653,12 +658,14 @@ struct NativeReaderPage: View {
                         Spacer(minLength: 12)
                         Text(reader.position).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
                             .layoutPriority(1).accessibilityIdentifier("reader.position")
+                            .modifier(NativeReaderTestProgressValue(progress: reader.progress))
                     }.font(footerFont).foregroundStyle(NativeTheme.muted).padding(.horizontal, 24).frame(height: footerHeight)
                         // The page already reserves this footer space. Keep it
                         // transparent so the continuous ambient wash remains
                         // visible instead of ending at an opaque paper strip.
                         .allowsHitTesting(false)
                         .accessibilityElement(children: .contain).accessibilityIdentifier("reader.footer")
+                        .overlay(NativeReaderFooterTapTarget(action: { run("showChrome") }))
                 }
             }
         }

@@ -32,10 +32,15 @@ public partial class MainWindow
     private void ShowAllBooksButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (BlockNavigationWhileTransferring()) return;
+        var hadCollectionFilter = ViewModel.CollectionFilterId is not null
+            || ViewModel.CollectionFilterName is not null;
+        if (hadCollectionFilter)
+        {
+            ViewModel.CollectionFilterId = null;
+            ViewModel.CollectionFilterName = null;
+            ViewModel.RefreshView();
+        }
         ShowLibraryPage();
-        ViewModel.CollectionFilterId = null;
-        ViewModel.CollectionFilterName = null;
-        ViewModel.RefreshView();
     }
 
     private async void SearchBox_TextChanged(object? sender, TextChangedEventArgs e)
@@ -135,6 +140,8 @@ public partial class MainWindow
         LegalOverlay.IsVisible ||
         OnboardingOverlay.IsVisible || MessageOverlay.IsVisible
         || ConfirmationOverlay.IsVisible || CollectionNameOverlay.IsVisible
+        || KindleSyncDiffDetailsOverlay.IsVisible || KindleBackupPickerOverlay.IsVisible
+        || KindleSyncProgressOverlay.IsVisible
         || DevicePromptOverlay.IsVisible || DeviceModelInputOverlay.IsVisible
         || ImportFormatSelectionOverlay.IsVisible || ImportConflictOverlay.IsVisible;
 
@@ -203,8 +210,14 @@ public partial class MainWindow
 
     private async void MainWindow_GlobalKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || HasBlockingOverlayVisible())
+        if (e.Handled) return;
+        if (KindleSyncDiffDetailsOverlay.IsVisible && e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            KindleSyncDiffDetailsCloseButton_Click(this, new RoutedEventArgs());
             return;
+        }
+        if (HasBlockingOverlayVisible()) return;
         if (TryExitReadingMaterialsExport(e)) return;
         if (ReaderRoot.IsVisible && IsReaderReturnGesture(e) && !IsReaderTextInputFocused())
         {

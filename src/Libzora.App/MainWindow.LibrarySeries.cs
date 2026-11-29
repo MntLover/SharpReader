@@ -793,8 +793,8 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(stack.SeriesKey)) return Task.CompletedTask;
         _deviceSeriesFronts[stack.SeriesKey!] = member.Book.RelativePath;
         RebuildDeviceShelfBooks();
-        foreach (var candidate in DeviceBooks)
-            candidate.IsSelected = ReferenceEquals(candidate, member);
+        foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
+        SetDeviceShelfCardSelected(member, true);
         _deviceMultiSelectAnchor = member;
         UpdateDeviceBookSelectionUi();
         return Task.CompletedTask;

@@ -5,6 +5,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Libzora.Core;
 using Libzora.Infrastructure;
 
@@ -494,7 +495,10 @@ public partial class MainWindow
                 ? string.Join("、", task.BookTitles.Select(title => "《" + title + "》")) : string.Empty;
             var identity = isBatchImport ? T("批量导入") : task.Title + (names.Length > 0 ? " · " + names : string.Empty);
             var result = task.Status == BackgroundTaskStatus.Succeeded
-                ? task.UpdatedAtUtc.ToLocalTime().ToString("MM-dd HH:mm:ss") : string.Empty;
+                ? task.UpdatedAtUtc.ToLocalTime().ToString("MM-dd HH:mm:ss")
+                : task.Status == BackgroundTaskStatus.Canceled
+                    ? T("已取消") + " · " + task.UpdatedAtUtc.ToLocalTime().ToString("MM-dd HH:mm:ss")
+                    : string.Empty;
             var heading = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto,Auto"), ColumnSpacing = 8 };
             ToolTip.SetTip(heading, status + " · " + identity + (result.Length > 0 ? " · " + result : string.Empty));
             var statusIcon = CreateTaskHistoryIcon(task.Status switch
@@ -520,9 +524,12 @@ public partial class MainWindow
             Grid.SetColumn(resultText, 2);
             heading.Children.Add(resultText);
             var isTransferTask = task.Id == _transferTaskId;
+            var isKindleFullSyncTask = task.Id == _kindleFullSyncTaskId;
             var canCancel = task.Status is (BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued)
                 && ((isTransferTask && _isTransferring)
-                    || (task.CanCancel && !_displayOnlyTaskIds.Contains(task.Id)));
+                    || (isKindleFullSyncTask && _kindleFullSyncCancelAllowed && !_kindleFullSyncWriteLocked
+                        && !(_kindleFullSyncCancellation?.IsCancellationRequested ?? false))
+                    || (!isKindleFullSyncTask && task.CanCancel && !_displayOnlyTaskIds.Contains(task.Id)));
             if (canCancel || task.Status is not (BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued))
             {
                 var actionLabel = canCancel ? T("取消") : T("删除");
@@ -534,6 +541,7 @@ public partial class MainWindow
                     if (canCancel)
                     {
                         if (isTransferTask) RequestTransferStop();
+                        else if (isKindleFullSyncTask) CancelKindleFullSync();
                         else BackgroundTasks.Cancel(task.Id);
                         return;
                     }
@@ -549,7 +557,7 @@ public partial class MainWindow
                 heading.Children.Add(delete);
             }
             row.Children.Add(heading);
-            var stage = task.Status != BackgroundTaskStatus.Succeeded && task.Stage != task.Title
+            var stage = task.Status is not (BackgroundTaskStatus.Succeeded or BackgroundTaskStatus.Canceled) && task.Stage != task.Title
                 ? task.Stage : null;
             var hasProgress = task.ProgressTotal is > 0
                 && task.Status is BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued;
@@ -587,6 +595,20 @@ public partial class MainWindow
                 Padding = new Thickness(12, 7), BorderThickness = new Thickness(0, 0, 0, 1),
                 BorderBrush = AppAppearanceResources.GetBrush("HairlineBrush"), Child = row
             };
+            if (isKindleFullSyncTask
+                && _kindleFullSyncMinimized
+                && task.Status is BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued)
+            {
+                rowBorder.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
+                ToolTip.SetTip(rowBorder, T("点击展开同步进度窗口"));
+                rowBorder.PointerPressed += (_, args) =>
+                {
+                    if (args.Source is Avalonia.Visual source && source.GetVisualAncestors().OfType<Button>().Any())
+                        return;
+                    DismissBackgroundTaskFlyout();
+                    RestoreMinimizedKindleSyncOverlay();
+                };
+            }
             _backgroundTaskRowById[task.Id] = rowBorder;
             _backgroundTaskRows.Children.Add(rowBorder);
         }

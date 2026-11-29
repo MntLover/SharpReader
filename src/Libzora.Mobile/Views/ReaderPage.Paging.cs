@@ -80,7 +80,7 @@ public partial class ReaderPage
         var ticks = Stopwatch.GetTimestamp();
         var elapsed = (ticks - _scrollInertiaLastTicks) / (double)Stopwatch.Frequency;
         _scrollInertiaLastTicks = ticks;
-        var step = MobileReaderScrollPhysics.Advance(_scrollInertiaVelocityY, elapsed);
+        var step = MobileReaderScrollPhysics.Advance(_scrollInertiaVelocityY, elapsed, prose: IsEpubScrollMode);
         _scrollInertiaVelocityY = step.Velocity;
         scrollHost.ScrollByPixel(step.Distance);
         if (Math.Abs(_scrollInertiaVelocityY) < MobileReaderScrollPhysics.StopVelocity) StopScrollInertia();

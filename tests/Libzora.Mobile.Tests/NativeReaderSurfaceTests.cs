@@ -11,6 +11,8 @@ namespace Libzora.Mobile.Tests;
 [Collection("Mobile UI")]
 public sealed class NativeReaderSurfaceTests(MobileUiSession session)
 {
+    // Tests that drain search operations return a value so Dispatch awaits
+    // their asynchronous teardown before the next test opens a page.
     [Fact]
     public Task FailedNativeOpenShowsAnEventWithoutControlsOrOverwritingProgress() => session.Session.Dispatch(async () =>
     {
@@ -126,6 +128,7 @@ public sealed class NativeReaderSurfaceTests(MobileUiSession session)
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
+        return true;
     }, CancellationToken.None);
 
     [Fact]
@@ -159,8 +162,18 @@ public sealed class NativeReaderSurfaceTests(MobileUiSession session)
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             typeof(ReaderPage).GetField("_bookFile", flags)!.SetValue(reader, file);
             typeof(ReaderPage).GetField("_epubDocument", flags)!.SetValue(reader, document);
-            typeof(ReaderPage).GetField("_chapterIndex", flags)!.SetValue(reader, 2);
+            const int currentChapter = 2;
+            typeof(ReaderPage).GetField("_chapterIndex", flags)!.SetValue(reader, currentChapter);
             await modules.Reader.Data.InitializeAsync();
+
+            // Search reads the current chapter from the live host and the rest from the index.
+            using var host = new NativeReaderHost();
+            host.SetInitialViewportSize(390, 844);
+            var navigation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.NavigationCompleted += (_, result) => navigation.TrySetResult(result.IsSuccess);
+            host.Navigate(new Uri(chapterPaths[currentChapter]));
+            Assert.True(await navigation.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+            typeof(ReaderPage).GetField("_readerHost", flags)!.SetValue(reader, host);
 
             var collected = new List<NativeReaderSearchItem>();
             TaskCompletionSource<NativeReaderSearchBatch>? waitFinal = null;
@@ -211,6 +224,7 @@ public sealed class NativeReaderSurfaceTests(MobileUiSession session)
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
+        return true;
     }, CancellationToken.None);
 
     [Fact]
@@ -241,6 +255,10 @@ public sealed class NativeReaderSurfaceTests(MobileUiSession session)
             typeof(ReaderPage).GetField("_pdfPage", flags)!.SetValue(reader, 3);
             typeof(ReaderPage).GetField("_pdfPageCount", flags)!.SetValue(reader, pages.Length);
             typeof(ReaderPage).GetField("_pdfText", flags)!.SetValue(reader, pages);
+
+            // An invalid file path must fail before taking a data-operation lease.
+            Assert.Throws<InvalidOperationException>(() => reader.NativeStartSearch("needle"));
+            file.RelativePath = "search-fixture.pdf";
 
             var collected = new List<NativeReaderSearchItem>();
             TaskCompletionSource<NativeReaderSearchBatch>? waitFinal = null;
@@ -285,6 +303,7 @@ public sealed class NativeReaderSurfaceTests(MobileUiSession session)
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
+        return true;
     }, CancellationToken.None);
 
     [Fact]

@@ -93,7 +93,7 @@ public static partial class KindleClippingsParser
     /// </summary>
     public static IReadOnlyList<DisplayPair> PairForDisplay(IEnumerable<KindleClipping> clippings)
     {
-        var items = clippings.Where(item => item.Type != KindleClippingType.Bookmark).ToArray();
+        var items = clippings.ToArray();
         var pairedNotes = new HashSet<string>(StringComparer.Ordinal);
         var highlightNotes = new Dictionary<string, KindleClipping>(StringComparer.Ordinal);
         foreach (var clipping in items.Where(item => item.Type == KindleClippingType.Highlight))

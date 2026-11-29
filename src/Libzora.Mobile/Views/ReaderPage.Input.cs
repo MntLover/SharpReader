@@ -278,6 +278,9 @@ public partial class ReaderPage
 
     private void OnSurfacePressed(object? sender, PointerPressedEventArgs e)
     {
+        // The finger always wins: stop any coasting before selection, chrome
+        // or multi-touch branches can return early.
+        StopScrollInertia();
         TrackTouchPressed(e);
         // The native frontend draws its selection toolbar in SwiftUI, so the
         // Avalonia layer stays hidden while a selection is active.
@@ -376,8 +379,23 @@ public partial class ReaderPage
             e.Handled = true;
             return;
         }
-        if (_pressPoint is not { } start || _selectionArmed) return;
+        if (_pressPoint is not { } start) return;
         var current = e.GetPosition(ReaderPaper);
+        if (_selectionArmed)
+        {
+            // A deliberate vertical drag wins over a long-press word
+            // selection. Otherwise pressing for a moment before swiping froze
+            // the page and only produced a selection popup on release.
+            if (IsEpubScrollMode && Math.Abs(current.Y - start.Y) > TapSlop
+                && Math.Abs(current.Y - start.Y) >= Math.Abs(current.X - start.X))
+            {
+                _selectionArmed = false;
+                _expectSelection = false;
+                _longPress.Stop();
+                ClearSelection();
+            }
+            else return;
+        }
         var delta = current - _lastPanPoint;
         _lastPanPoint = current;
 
@@ -424,14 +442,21 @@ public partial class ReaderPage
         {
             var wasPanning = _panning;
             _panning = true;
+            // Press already stopped coasting. Repeated stop/flush calls here
+            // would force a SwiftUI state update on every tiny touch movement.
+            if (_scrollInertiaVelocityY != 0) StopScrollInertia();
             if (IsMangaZoomed)
             {
                 mangaHost.PanMangaBy(new Vector(-delta.X, -delta.Y));
             }
             else if (IsContinuousVerticalScroll)
             {
-                var dragDelta = wasPanning ? -delta.Y : start.Y - current.Y;
-                mangaHost.ScrollByPixel(IsEpubScrollMode ? MobileReaderScrollPhysics.ScaleDragDelta(dragDelta) : dragDelta);
+                // Catch up the recognition slop once, then retain every tiny
+                // signed increment. Dropping increments or multiplying them
+                // makes the touched word drift away from the held finger.
+                var dragDelta = MobileReaderScrollPhysics.DragDistance(
+                    start.Y, current.Y - delta.Y, current.Y, wasPanning);
+                mangaHost.ScrollByPixel(dragDelta);
             }
             e.Handled = true;
             return;

@@ -506,6 +506,120 @@ final class ActualBookOpenTests: XCTestCase {
         }
     }
 
+    /// Source names and paths stay in the external fixture manifest.
+    func testEveryProvidedBookOpensScrollsAndRestores() {
+        continueAfterFailure = true
+        let count = Int(ProcessInfo.processInfo.environment["LIBZORA_ACTUAL_BOOK_COUNT"] ?? "0") ?? 0
+        let protected = Set((ProcessInfo.processInfo.environment["LIBZORA_ACTUAL_PROTECTED_INDICES"] ?? "")
+            .split(separator: ",").compactMap { Int($0) })
+        XCTAssertGreaterThan(count, 0, "Set TEST_RUNNER_LIBZORA_ACTUAL_BOOK_COUNT to the fixture's unique book count")
+        guard count > 0 else { return }
+        let app = XCUIApplication(bundleIdentifier: "com.kingstacker.libzora.actualbookscheck")
+        app.launchArguments = ["--libzora-disable-restore", "--libzora-test-reader-open-metrics", "--libzora-test-reader-scroll-metrics"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.buttons["library.display"].waitForExistence(timeout: 60))
+        checkpoint("全量实书-真实书库封面")
+        for index in 1...count {
+            let prefix = String(format: "T%03d", index)
+            func visibleSearch() -> XCUIElement? {
+                app.textFields.matching(identifier: "library.search").allElementsBoundByIndex.first(where: { $0.isHittable })
+            }
+            if visibleSearch() == nil {
+                guard let toggle = app.buttons.matching(identifier: "library.search.toggle")
+                    .allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+                    XCTFail("The visible library search toggle is missing for \(prefix)")
+                    break
+                }
+                toggle.tap()
+            }
+            guard let search = visibleSearch() else {
+                XCTFail("The visible library search field is missing for \(prefix)")
+                break
+            }
+            search.tap()
+            let previous = search.value as? String ?? ""
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count) + prefix + "\n")
+            let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'book.' AND label CONTAINS %@", prefix)).firstMatch
+            guard book.waitForExistence(timeout: 15) else {
+                XCTFail("Missing fixture entry \(prefix)")
+                continue
+            }
+            for round in 0..<2 {
+                guard book.waitForExistence(timeout: 15) && book.isHittable else {
+                    XCTFail("Fixture entry \(prefix) is not tappable on round \(round)")
+                    break
+                }
+                let began = Date()
+                print("LIBZORA_READER_OPEN_UI actual_index=\(index) round=\(round) begin")
+                book.tap()
+                let position = app.staticTexts["reader.position"]
+                let error = app.staticTexts["reader.error"]
+                let ready = waitUntil(timeout: 90) { position.exists || error.exists }
+                if error.exists {
+                    checkpoint("全量实书-\(prefix)-\(round)-错误或受保护文件")
+                    XCTAssertTrue(protected.contains(index) && error.label.contains("DRM"),
+                                  "Only a source with the verified encryption marker may be rejected as DRM protected")
+                    print("LIBZORA_READER_OPEN_UI actual_index=\(index) expected_protected=\(protected.contains(index))")
+                    let close = app.buttons["reader.close"]
+                    if close.waitForExistence(timeout: 5) { close.tap() }
+                    else { app.terminate(); app.launch() }
+                    break
+                }
+                guard ready && position.exists else {
+                    print("LIBZORA_READER_AX_DUMP:\n\(app.debugDescription)")
+                    checkpoint("全量实书-\(prefix)-\(round)-打开失败")
+                    XCTFail("Fixture entry \(prefix) did not render a first page")
+                    app.terminate()
+                    app.launch()
+                    XCTAssertTrue(app.buttons["library.display"].waitForExistence(timeout: 60))
+                    break
+                }
+                let window = app.windows.firstMatch
+                let middle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                let deadline = Date().addingTimeInterval(15)
+                // Use the real footer action, not the center of a cover/image.
+                while !app.buttons["reader.close"].exists && Date() < deadline {
+                    position.tap()
+                    _ = app.buttons["reader.close"].waitForExistence(timeout: 2)
+                }
+                let close = app.buttons["reader.close"]
+                guard close.exists else {
+                    XCTFail("Fixture entry \(prefix) did not release its input overlay")
+                    app.terminate()
+                    app.launch()
+                    break
+                }
+                print("LIBZORA_READER_OPEN_UI actual_index=\(index) round=\(round) interactive_ms=\(Int(Date().timeIntervalSince(began) * 1000))")
+                if round == 0 {
+                    middle.tap()
+                    let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.66, dy: 0.7))
+                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -170)),
+                                withVelocity: .slow, thenHoldForDuration: 0.2)
+                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -170)),
+                                withVelocity: .fast, thenHoldForDuration: 0)
+                    XCTAssertTrue(position.exists, "\(prefix) must remain ready after scrolling")
+                    position.tap()
+                    XCTAssertTrue(close.waitForExistence(timeout: 10))
+                }
+                checkpoint("全量实书-\(prefix)-\(round)-正文与恢复")
+                close.tap()
+                let end = Date().addingTimeInterval(20)
+                while !book.isHittable && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+                XCTAssertTrue(book.isHittable, "\(prefix) must close back to its library card")
+            }
+        }
+    }
+
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        repeat {
+            if condition() { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < end
+        return condition()
+    }
+
     private func checkpoint(_ name: String) {
         print("LIBZORA_VISUAL_CHECKPOINT:\(name)")
         RunLoop.current.run(until: Date().addingTimeInterval(1.2))

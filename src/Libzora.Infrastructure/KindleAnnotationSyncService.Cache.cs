@@ -4,7 +4,7 @@ namespace Libzora.Infrastructure;
 
 public sealed partial class KindleAnnotationSyncService
 {
-    private readonly KindleAnnotationBookTextCache _deviceBookText = new();
+    private readonly KindleAnnotationBookTextCache _deviceBookText;
     private const int MaxCachedReaderBooks = 16;
     private readonly object _cacheGate = new();
     private readonly Dictionary<string, IReadOnlyList<BookContentChunk>> _readerChapterCache = new(StringComparer.Ordinal);

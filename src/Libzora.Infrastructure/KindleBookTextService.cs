@@ -475,7 +475,10 @@ internal static class KindleBookTextService
             start = -1;
             for (var index = 1; index < recordCount - 1; index++)
             {
-                if (!Magic(Record(index), "BOUNDARY") || !IsKf8(Record(index + 1))) continue;
+                var offset = offsets[index];
+                if (offsets[index + 1] - offset < 8
+                    || !data.AsSpan(offset, 8).SequenceEqual("BOUNDARY"u8)
+                    || !IsKf8(Record(index + 1))) continue;
                 start = index + 1;
                 break;
             }

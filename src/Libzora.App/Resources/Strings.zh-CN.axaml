@@ -194,7 +194,7 @@
     <x:String x:Key="Ui.Auto.1EF0F672AC552C01">Kindle 邮箱</x:String>
     <x:String x:Key="Ui.Auto.A654447A8C906AB1">字体管理</x:String>
     <x:String x:Key="Ui.Auto.8B62411F753D8465">字典管理</x:String>
-    <x:String x:Key="Ui.Auto.8A7525B1492FB848">笔记管理</x:String>
+    <x:String x:Key="Ui.Auto.8A7525B1492FB848">笔记书签</x:String>
     <x:String x:Key="Ui.Auto.ECDD3E4A16F4CD30">目录</x:String>
     <x:String x:Key="Ui.Auto.65479E3E408A6E35">书签</x:String>
     <x:String x:Key="Ui.Auto.5E23EC6A300DC60A">模式</x:String>
@@ -240,7 +240,7 @@
     <x:String x:Key="Ui.Auto.D40E1B4E4A622EB2">书内搜索</x:String>
     <x:String x:Key="Ui.Auto.DFFE0AC3F6015D93">书名 / 作者关键词</x:String>
     <x:String x:Key="Ui.Auto.D62E57A56D744F50">书名、划线、笔记或位置</x:String>
-    <x:String x:Key="Ui.Auto.C813DF885BD71685">书名、划线、笔记、读后思考或位置</x:String>
+    <x:String x:Key="Ui.Auto.C813DF885BD71685">书名、划线、笔记、书签、思考或位置</x:String>
     <x:String x:Key="Ui.Auto.C7FBA69838474F08">书库</x:String>
     <x:String x:Key="Ui.Auto.94B8975CA71011A2">书签</x:String>
     <x:String x:Key="Ui.Auto.7B77D050A183CB98">书签 / 批注</x:String>
@@ -643,7 +643,7 @@
     <x:String x:Key="Ui.Auto.A194128B29390AEF">移除所选</x:String>
     <x:String x:Key="Ui.Auto.FA133D5DE7088336">竖排排版（全局，仅支持单页）</x:String>
     <x:String x:Key="Ui.Auto.E71AC32B544B0EBF">端口</x:String>
-    <x:String x:Key="Ui.Auto.9CD1F9CD7B9AC663">笔记管理</x:String>
+    <x:String x:Key="Ui.Auto.9CD1F9CD7B9AC663">笔记书签</x:String>
     <x:String x:Key="Ui.Auto.737AC585CF7AD245">笔记批注默认收起</x:String>
     <x:String x:Key="Ui.Auto.94CC5EA6C71365C7">等线 DengXian</x:String>
     <x:String x:Key="Ui.Auto.B5F15473FDC0FEFE">筛选</x:String>
@@ -2876,6 +2876,8 @@
     <x:String x:Key="Ui.Auto.DF7861E631F239D8">已检查 {0} 本共同书籍，未发现批注差异。</x:String>
     <x:String x:Key="Ui.Auto.4F5C9E3758C5A864">批注同步未完成，电脑端已更新 {0} 项。请重新检查差异后重试。</x:String>
     <x:String x:Key="Ui.Auto.88ECF4F2B5A550CD">{0} 本书未处理（格式或书籍身份无法确认），两端内容保持原样。</x:String>
+    <x:String x:Key="Ui.Auto.140F857C1198AC59">未处理的书籍：{0}</x:String>
+    <x:String x:Key="Ui.Auto.DF9BF77EFBC1E1CE">PDF 批注和书签暂不支持同步，PDF 文件仍可双向传输。</x:String>
     <x:String x:Key="Ui.Auto.4285D4B04A33073F">会员即将到期</x:String>
     <x:String x:Key="Ui.Auto.4D9893AEAF357FC7">注册邮箱已验证。</x:String>
     <x:String x:Key="Ui.Auto.B0293746786D5756">注册邮箱尚未验证。验证后可找回密码。</x:String>
@@ -3103,4 +3105,28 @@
     <x:String x:Key="Ui.Auto.4A8D6841B4023EDF">确认导入</x:String>
     <x:String x:Key="Ui.Auto.1D37F7485A713282">已取消词典导入。</x:String>
     <x:String x:Key="Ui.Auto.72417882345558A3">导入词典文件</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterAll">全部</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterHighlights">划线</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterNotes">笔记</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterBookmarks">书签</x:String>
+    <x:String x:Key="Ui.ReadingMaterials.FilterReflections">思考</x:String>
+    <x:String x:Key="Ui.Auto.6250F0F11C4C9EE3">笔记书签</x:String>
+    <x:String x:Key="Ui.Auto.04B539AC5EF2BDB8">{0} 条资料</x:String>
+    <x:String x:Key="Ui.Auto.3C0C3D7375BFBE88">正在取消双向同步…</x:String>
+    <x:String x:Key="Ui.Auto.E1A041D53024CC13">已取消双向同步。</x:String>
+    <x:String x:Key="Ui.Auto.3C8146E87FAB50C5">点击展开同步进度窗口</x:String>
+    <x:String x:Key="Ui.Auto.D2E4919F4727A742">双向同步 Kindle</x:String>
+    <x:String x:Key="Ui.Auto.CFFC2B635FDBAF25">查看详细差异</x:String>
+    <x:String x:Key="Ui.Auto.7D31B59D20FF08BF">详细同步差异</x:String>
+    <x:String x:Key="Ui.Auto.84D398FF176BC861">共 {0} 本书涉及差异</x:String>
+    <x:String x:Key="Ui.Auto.EC59EC6EF1601F90">电脑 → Kindle · 发送书籍</x:String>
+    <x:String x:Key="Ui.Auto.EC28022314D79003">Kindle → 电脑 · 导入书籍</x:String>
+    <x:String x:Key="Ui.Auto.757F1D64826CC05A">Kindle → 电脑</x:String>
+    <x:String x:Key="Ui.Auto.A6B032DEBCCBA483">电脑 → Kindle</x:String>
+    <x:String x:Key="Ui.Auto.A0DA68E53B0BEF6E">更新笔记</x:String>
+    <x:String x:Key="Ui.Auto.D52AEC1840BDF91F">暂无逐条明细可显示。</x:String>
+    <x:String x:Key="Ui.Auto.FE70C68F7E9B537C">选中的 {0} 本书</x:String>
+    <x:String x:Key="Ui.Auto.AF5CC7E9E7D5E31A">Kindle 双向同步正在进行，请等待完成或取消后再操作设备。</x:String>
+    <x:String x:Key="Ui.Auto.33C73F5E4443B37F">批注：电脑 {0} 条，Kindle {1} 条 · 书签：电脑 {2} 个，Kindle {3} 个 · 待同步 {4} 项</x:String>
+    <x:String x:Key="Ui.Auto.840DF0F16177EE5D">有 {0} 本书的格式暂不支持同步，两端内容保持原样。</x:String>
 </ResourceDictionary>

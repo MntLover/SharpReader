@@ -146,7 +146,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                         });
                     }
                     var fallbackTitle = Path.GetFileNameWithoutExtension(fileName);
-                    await _scanCache.UpsertDeviceEntryAsync(new KindleScanCacheEntry
+                    var scanEntry = new KindleScanCacheEntry
                     {
                         DeviceIdentity = device.Identity,
                         RelativePath = uploadedEntry.RelativePath,
@@ -158,7 +158,23 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                         Authors = metadata.Authors?.Trim() ?? string.Empty,
                         CoverPath = coverPath,
                         IsDictionary = false
-                    }, cancellationToken).ConfigureAwait(false);
+                    };
+                    await _scanCache.UpsertDeviceEntryAsync(scanEntry, cancellationToken).ConfigureAwait(false);
+                    await KindleAnnotationBookTextCache.TryPrepopulateFromFileAsync(
+                        _paths,
+                        device,
+                        new KindleBook
+                        {
+                            RelativePath = scanEntry.RelativePath,
+                            Size = scanEntry.Size,
+                            ModifiedAt = scanEntry.ModifiedAt,
+                            Format = scanEntry.Format,
+                            Sha256 = scanEntry.Sha256,
+                            Title = scanEntry.Title,
+                            Authors = scanEntry.Authors
+                        },
+                        sourcePath,
+                        cancellationToken).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
                 {
@@ -178,23 +194,109 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
         }
     }
 
-    public Task RemoveBookAsync(KindleDevice device, KindleBook book, CancellationToken cancellationToken = default)
+    public async Task RemoveBookAsync(KindleDevice device, KindleBook book, CancellationToken cancellationToken = default)
     {
         if (!device.Profile.IsBookPath(book.RelativePath))
             throw new InvalidOperationException(UiText.Get("设备书籍路径无效。"));
-        return WithSessionAsync(device, session =>
+        var result = await RemoveBooksAsync(device, [book], cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (result.Failures.TryGetValue(book, out var error))
+            throw new KindleBookRemovalException(result, new IOException(error));
+    }
+
+    public async Task<KindleBookRemovalResult> RemoveBooksAsync(
+        KindleDevice device,
+        IReadOnlyList<KindleBook> books,
+        IProgress<TransferProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (books.Count == 0)
+            return new KindleBookRemovalResult([], new Dictionary<KindleBook, string>());
+
+        var invalid = books.Where(book => !device.Profile.IsBookPath(book.RelativePath)).ToArray();
+        var valid = books.Where(book => device.Profile.IsBookPath(book.RelativePath)).ToArray();
+        var removed = new List<KindleBook>(books.Count);
+        var failures = new Dictionary<KindleBook, string>();
+        foreach (var book in invalid)
+            failures[book] = UiText.Get("设备书籍路径无效。");
+
+        try
         {
-            var entry = session.Find(book.RelativePath)
-                ?? throw new FileNotFoundException("设备书籍不存在。", book.RelativePath);
-            var separator = entry.RelativePath.LastIndexOf('/');
-            var directory = separator > 0 ? entry.RelativePath[..separator] : string.Empty;
-            session.Delete(entry);
-            // Reading progress, bookmarks and annotations live in the matching
-            // .sdr folder; leaving it behind makes Amazon's device view think
-            // the book is still installed.
-            DeleteSidecarFolder(session, directory, entry.Name);
-            return true;
-        }, cancellationToken);
+            if (valid.Length > 0)
+            {
+                await WithSessionAsync(device, session =>
+                {
+                    // Resolve entries and sidecars before deleting so every lookup in the
+                    // same folder reuses the cached MTP directory listing.
+                    var targets = new List<(KindleBook Book, MtpEntry? Entry, MtpEntry? Sidecar)>(valid.Length);
+                    foreach (var book in valid)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var entry = session.Find(book.RelativePath);
+                        MtpEntry? sidecar = null;
+                        if (entry is not null)
+                        {
+                            var separator = entry.RelativePath.LastIndexOf('/');
+                            var directory = separator > 0 ? entry.RelativePath[..separator] : string.Empty;
+                            sidecar = FindSidecarFolder(session, directory, entry.Name);
+                        }
+                        targets.Add((book, entry, sidecar));
+                    }
+
+                    var processed = invalid.Length;
+                    foreach (var (book, entry, sidecar) in targets)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        try
+                        {
+                            if (entry is null)
+                                throw new FileNotFoundException("设备书籍不存在。", book.RelativePath);
+                            session.Delete(entry);
+                            // The book removal is committed even if sidecar cleanup fails.
+                            removed.Add(book);
+                            if (sidecar is not null)
+                                session.DeleteTree(sidecar);
+                        }
+                        catch (Exception exception) when (exception is not OperationCanceledException)
+                        {
+                            failures[book] = exception.Message;
+                        }
+                        processed++;
+                        progress?.Report(new TransferProgress(processed, books.Count, book.Title));
+                    }
+                    return true;
+                }, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (removed.Count > 0)
+                await _scanCache.RemoveDeviceEntriesAsync(device.Identity,
+                    removed.Select(item => item.RelativePath), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (removed.Count > 0)
+        {
+            // Cancellation or a later session failure must still invalidate committed removals.
+            try
+            {
+                await _scanCache.RemoveDeviceEntriesAsync(device.Identity,
+                    removed.Select(item => item.RelativePath), CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception cacheException)
+            {
+                Debug.WriteLine($"Updating removed MTP book cache failed: {cacheException.Message}");
+            }
+            foreach (var book in books.Where(book => !removed.Contains(book) && !failures.ContainsKey(book)))
+                failures[book] = exception.Message;
+            if (failures.Count == 0) failures[removed[^1]] = exception.Message;
+            throw new KindleBookRemovalException(new(removed, failures), exception);
+        }
+
+        return new KindleBookRemovalResult(removed, failures);
+    }
+
+    private static MtpEntry? FindSidecarFolder(MtpDeviceSession session, string directory, string fileName)
+    {
+        var sidecarName = Path.ChangeExtension(fileName, ".sdr");
+        var sidecarPath = string.IsNullOrEmpty(directory) ? sidecarName : $"{directory}/{sidecarName}";
+        return session.Find(sidecarPath) is { IsFolder: true } sidecar ? sidecar : null;
     }
 
     public async Task<string> ExportBookAsync(

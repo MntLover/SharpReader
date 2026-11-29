@@ -601,6 +601,7 @@ internal sealed partial class IOSNativeFrontend
                 return await service.GetBookSyncStatusesAsync(settings.DeviceId, settings.Settings, books, badgeToken);
             }, token);
         }
+        PlanLibraryReaderWarmup(books, dashboard.Books);
         _widgetSnapshots.Schedule();
         return Data(
             ("books", books.Select(book => BookData(book, progress.GetValueOrDefault(book.Id),

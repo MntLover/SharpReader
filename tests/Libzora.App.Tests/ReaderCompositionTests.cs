@@ -225,7 +225,7 @@ public sealed partial class SettingsTests
         public Task RevealFootnoteAsync(string fragmentId) => Task.CompletedTask;
         public (double Position, double Ratio, double ScrollWidth, double ScrollHeight, double ClientWidth, double ClientHeight) GetScrollState() => (9, 0.5, 100, 50, 50, 50);
         public string? GetCurrentNavigationFragment() => "section";
-        public string? GetCurrentPageQuote(int maxLength = 72) => BodyText;
+        public string? GetCurrentPageQuote(int maxLength = ReaderBookmarkPolicy.DefaultQuoteLength) => BodyText;
         public IReadOnlyList<ReaderSearchMatch> FindSearchMatches(string query) => [new(9, 4)];
         public void SetSearchHighlights(List<(int Start, int Length)>? hits, int? focusIndex) => Highlights = hits;
         public void ScrollToSearchHit(int index) => ScrolledSearchHit = index;

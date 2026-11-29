@@ -1,4 +1,7 @@
 using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.VisualTree;
 using Libzora.Core;
 using Libzora.Infrastructure;
 using Xunit;
@@ -7,6 +10,73 @@ namespace Libzora.Ui.Tests;
 
 public sealed partial class SettingsTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task KindleDatabaseBookmarkWithInternalTitleSuffixSharesLocalBookGroup(bool truncated) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var scenario = await LoadAnnotationScenarioAsync(scope);
+        await scope.Field<ReaderDataService>("_readerData").SaveBookmarkAsync(new ReaderBookmark
+        {
+            BookId = scenario.Book.Id, BookFileId = scenario.File.Id, ChapterPath = "chapter.xhtml",
+            Title = "Local bookmark"
+        });
+        var bookTitle = scenario.Book.Title;
+        if (truncated)
+        {
+            bookTitle = "Walden, and On The Duty Of Civil Disobedience";
+            await scope.Field<IBookLibraryService>("_library").RenameBookAsync(scenario.Book.Id, bookTitle);
+            Assert.Single(scope.Window.DeviceBooks).Book.Title = bookTitle;
+        }
+        var fallback = (truncated ? bookTitle[..31] : bookTitle) + ":00D8DD9F";
+        var databaseBookmark = new KindleClipping
+        {
+            Id = "kindle-db:fixture:bookmark", BookTitle = fallback, Type = KindleClippingType.Bookmark,
+            IsReadOnly = true, SourceBook = new("fixture", null, fallback), Content = "书签"
+        };
+        scenario.Service.NotesReader = _ => Task.FromResult<IReadOnlyList<KindleClipping>>([databaseBookmark, new()
+        {
+            Id = "txt-bookmark", BookTitle = fallback, Type = KindleClippingType.Bookmark, Content = "书签"
+        }, new()
+        {
+            Id = "kindle-db:unknown:bookmark", BookTitle = "Kkindle USB Pi Zhu Yan Zheng 2:3800FB00",
+            Type = KindleClippingType.Bookmark, IsReadOnly = true,
+            SourceBook = new("unknown", null, "Kkindle USB Pi Zhu Yan Zheng 2:3800FB00")
+        }]);
+        scope.Call("RequestKindleClippingReload", scenario.Device, false);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+
+        var group = Assert.Single(scope.Window.ReadingMaterialGroups, item => item.BookTitle == bookTitle);
+        Assert.True(group.IsMixedSource);
+        Assert.Equal(2, group.Items.Count);
+        Assert.All(group.Items, item => Assert.Equal(ReadingMaterialKind.Bookmark, item.Kind));
+        Assert.Same(databaseBookmark, Assert.Single(group.Items, item => item.Source == ReadingMaterialSource.Device).KindleClipping);
+        Assert.Equal(fallback, databaseBookmark.BookTitle);
+        Assert.Single(Assert.Single(scope.Window.ReadingMaterialGroups, item => item.BookTitle == fallback).Items);
+        Assert.Single(Assert.Single(scope.Window.ReadingMaterialGroups, item => item.BookTitle == "Kkindle USB Pi Zhu Yan Zheng 2").Items);
+
+        group.IsExpanded = true;
+        await Render();
+        var badges = scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>()
+            .Where(border => border.Classes.Contains("readingMaterialSourceBadge")
+                && border.DataContext is Stage3ReadingMaterialViewModel item && group.Items.Contains(item))
+            .ToArray();
+        Assert.Equal(2, badges.Length);
+        foreach (var badge in badges)
+        {
+            var item = Assert.IsType<Stage3ReadingMaterialViewModel>(badge.DataContext);
+            var text = Assert.IsType<TextBlock>(badge.Child);
+            Assert.Equal(item.SourceLabel, text.Text);
+            var resourcePrefix = item.Source == ReadingMaterialSource.Local
+                ? "ReadingMaterialLocal" : "ReadingMaterialDevice";
+            Assert.Equal(((ISolidColorBrush)AppAppearanceResources.GetBrush(resourcePrefix + "FillBrush")).Color,
+                Assert.IsAssignableFrom<ISolidColorBrush>(badge.Background).Color);
+            Assert.Equal(((ISolidColorBrush)AppAppearanceResources.GetBrush(resourcePrefix + "InkBrush")).Color,
+                Assert.IsAssignableFrom<ISolidColorBrush>(text.Foreground).Color);
+        }
+    });
+
     [Fact]
     public Task KindleClippingConcurrentPageLoadsShareOneDeviceRead() => Run(async () =>
     {

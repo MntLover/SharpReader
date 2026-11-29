@@ -14,7 +14,7 @@ public static partial class Azw3ReaderService
     {
         if (header.Length < 132 || !Magic(Slice(header, 16, 4), "MOBI")) throw Invalid();
         if (U32(header, 36) > 7) throw new NotSupportedException("此 MOBI 版本暂不支持。");
-        if (U16(header, 12) != 0) throw new NotSupportedException("此 MOBI 受 DRM 保护，无法在 Kreader 中打开。");
+        if (U16(header, 12) != 0) throw new NotSupportedException("此 MOBI 受 DRM 保护，无法打开。");
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var encoding = U32(header, 28) switch
         {

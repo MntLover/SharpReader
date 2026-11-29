@@ -173,11 +173,16 @@ public partial class MainWindow
         && left.RootPath.TrimEnd('/', '\\').Equals(right.RootPath.TrimEnd('/', '\\'), StringComparison.OrdinalIgnoreCase)
         && left.Profile.BooksDirectory.Equals(right.Profile.BooksDirectory, StringComparison.OrdinalIgnoreCase);
 
-    private async Task EnsureCurrentDeviceAsync(KindleDevice device)
+    private Task EnsureCurrentDeviceAsync(KindleDevice device) =>
+        EnsureCurrentDeviceCancellableAsync(device, _lifetimeCancellation.Token);
+
+    private async Task EnsureCurrentDeviceCancellableAsync(KindleDevice device, CancellationToken cancellationToken)
     {
         var message = T("设备连接已变化，请确认当前设备后重试。");
         if (_kindle is null || !IsCurrentDevice(device)) throw new IOException(message);
-        var detected = await DetectDevicesWithTimeoutAsync(_lifetimeCancellation.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCancellation.Token, cancellationToken);
+        var detected = await DetectDevicesWithTimeoutAsync(linked.Token);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!IsCurrentDevice(device)) throw new IOException(message);
         if (detected.Count == 1 && IsSameDevice(detected[0], device)) return;
         _acceptedDeviceId = null;

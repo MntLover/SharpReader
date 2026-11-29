@@ -92,6 +92,13 @@ public sealed class MacOSKindleDeviceService : IKindleDeviceService, IDeviceAtta
     public Task RemoveBookAsync(KindleDevice device, KindleBook book, CancellationToken cancellationToken = default) =>
         Service(device).RemoveBookAsync(device, book, cancellationToken);
 
+    public Task<KindleBookRemovalResult> RemoveBooksAsync(
+        KindleDevice device,
+        IReadOnlyList<KindleBook> books,
+        IProgress<TransferProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        Service(device).RemoveBooksAsync(device, books, progress, cancellationToken);
+
     public Task<string> ExportBookAsync(
         KindleDevice device,
         KindleBook book,

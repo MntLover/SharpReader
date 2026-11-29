@@ -2252,7 +2252,7 @@
                         </StackPanel>
                     </StackPanel>
                     <Grid x:Name="ReadingMaterialsToolbar" Grid.Row="1" Grid.ColumnSpan="2"
-                          Margin="6,0,6,14" ColumnDefinitions="*,170,Auto" ColumnSpacing="10">
+                          Margin="6,0,6,14" ColumnDefinitions="*,155,120,Auto" ColumnSpacing="10">
                         <TextBox x:Name="ReadingMaterialsSearchBox"
                                  Height="38"
                                  HorizontalAlignment="Stretch"
@@ -2268,7 +2268,19 @@
                             <ComboBoxItem Content="Local library" Tag="local" />
                             <ComboBoxItem Content="{DynamicResource Ui.Device.Current}" Tag="device" />
                         </ComboBox>
-                        <StackPanel x:Name="ReadingMaterialsNotesActions" Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <ComboBox x:Name="ReadingMaterialsTypeBox"
+                                  Grid.Column="2"
+                                  Height="38"
+                                  HorizontalAlignment="Stretch"
+                                  SelectedIndex="0"
+                                  SelectionChanged="ReadingMaterialsTypeBox_SelectionChanged">
+                            <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterAll}" Tag="all" />
+                            <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterHighlights}" Tag="highlight" />
+                            <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterNotes}" Tag="note" />
+                            <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterBookmarks}" Tag="bookmark" />
+                            <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterReflections}" Tag="reflection" />
+                        </ComboBox>
+                        <StackPanel x:Name="ReadingMaterialsNotesActions" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <Button x:Name="SyncKindleAnnotationsButton"
                                     Content="{DynamicResource Main.KindleAnnotationSync.Button}"
                                     ContentTemplate="{StaticResource LibraryAnnotationSyncActionContent}"
@@ -2312,10 +2324,11 @@
                         </StackPanel>
                     </Grid>
                 </Grid>
-                <StackPanel Grid.Row="1" Margin="6,0,6,8" Spacing="8">
-                    <TextBlock x:Name="ReadingMaterialsStatusText" Classes="pageDescription" Text="{DynamicResource Ui.Auto.5F83A944D270ED82}" />
+                <StackPanel Grid.Row="1" Margin="6,0,6,0" Spacing="0">
+                    <TextBlock x:Name="ReadingMaterialsStatusText" Classes="pageDescription" Margin="0,0,0,8" IsVisible="False" Text="{DynamicResource Ui.Auto.5F83A944D270ED82}" />
                     <Border x:Name="KindleAnnotationExperimentalNotice"
                             IsVisible="False"
+                            Margin="0,0,0,8"
                             Padding="10,8"
                             BorderThickness="3,0,0,0"
                             BorderBrush="{DynamicResource WarningBrush}"
@@ -2401,10 +2414,26 @@
                                                                           Click="ReadingMaterialSelectionChanged" />
                                                                 <StackPanel Grid.Column="1" Spacing="8">
                                                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsNotBookReflection}">
-                                                                        <Border Width="3"
-                                                                                CornerRadius="0"
-                                                                                Margin="0,2"
-                                                                                Background="{Binding ., Converter={x:Static local:ReaderAnnotationAccentBrushConverter.Instance}}" />
+                                                                        <Panel VerticalAlignment="Stretch">
+                                                                            <Border Classes="readingQuoteBar"
+                                                                                    Width="3"
+                                                                                    CornerRadius="0"
+                                                                                    Margin="0,2"
+                                                                                    IsVisible="{Binding IsNotBookmark}"
+                                                                                    Background="{Binding ., Converter={x:Static local:ReaderAnnotationAccentBrushConverter.Instance}}" />
+                                                                            <Path Classes="readingBookmarkGlyph"
+                                                                                  Width="14"
+                                                                                  Height="16"
+                                                                                  Margin="0,3,0,0"
+                                                                                  VerticalAlignment="Top"
+                                                                                  Stretch="Uniform"
+                                                                                  Stroke="{DynamicResource InkBrush}"
+                                                                                  StrokeThickness="1.5"
+                                                                                  StrokeLineCap="Round"
+                                                                                  StrokeJoin="Round"
+                                                                                  Data="M7 4.5h10v15l-5-4.2-5 4.2Z"
+                                                                                  IsVisible="{Binding IsBookmark}" />
+                                                                        </Panel>
                                                                         <local:JustifiedTextBlock Grid.Column="1"
                                                                                                   Text="{Binding QuoteLabel}"
                                                                                                   FontSize="13.5" LineHeight="22"
@@ -2422,9 +2451,27 @@
                                                                                               FontSize="13" LineHeight="21"
                                                                                               IsVisible="{Binding HasNote}"
                                                                                               TextWrapping="Wrap" />
-                                                                    <TextBlock Text="{Binding DateLabel}"
-                                                                               FontSize="11"
-                                                                               Foreground="{DynamicResource MutedInkBrush}" />
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <Border Classes="readingMaterialSourceBadge"
+                                                                                Classes.device="{Binding IsDeviceSource}">
+                                                                            <TextBlock Text="{Binding SourceLabel}" FontSize="11" FontWeight="SemiBold" />
+                                                                        </Border>
+                                                                        <TextBlock Text="{Binding BookmarkMetaLabel}"
+                                                                                   VerticalAlignment="Center"
+                                                                                   FontSize="11"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{DynamicResource InkBrush}"
+                                                                                   IsVisible="{Binding IsBookmark}" />
+                                                                        <TextBlock Text="·"
+                                                                                   VerticalAlignment="Center"
+                                                                                   FontSize="11"
+                                                                                   Foreground="{DynamicResource MutedInkBrush}"
+                                                                                   IsVisible="{Binding IsBookmark}" />
+                                                                        <TextBlock Text="{Binding DateLabel}"
+                                                                                   VerticalAlignment="Center"
+                                                                                   FontSize="11"
+                                                                                   Foreground="{DynamicResource MutedInkBrush}" />
+                                                                    </StackPanel>
                                                                 </StackPanel>
                                                             </Grid>
                                                         </Border>
@@ -3767,12 +3814,63 @@
                         <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
                             <TextBlock x:Name="ConfirmationMessageText" TextWrapping="Wrap" Foreground="{DynamicResource MutedInkBrush}" />
                         </ScrollViewer>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="7" Margin="0,8,0,0">
-                            <Button x:Name="ConfirmationCancelButton" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" Classes="quiet" Padding="13,7" Click="ConfirmationCancelButton_Click" />
-                            <Button x:Name="ConfirmationAlternativeButton" Classes="quiet" Padding="13,7" IsVisible="False" Click="ConfirmationAlternativeButton_Click" />
-                            <Button x:Name="ConfirmationOkButton" Content="{DynamicResource Ui.Auto.A3EA3C17B401BD2F}" Padding="13,7" Click="ConfirmationOkButton_Click" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,*" Margin="0,8,0,0">
+                            <Button x:Name="ConfirmationDetailButton"
+                                    Content="{DynamicResource Ui.Auto.CFFC2B635FDBAF25}"
+                                    Classes="quiet"
+                                    Padding="13,7"
+                                    IsVisible="False"
+                                    Click="ConfirmationDetailButton_Click" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="7">
+                                <Button x:Name="ConfirmationCancelButton" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" Classes="quiet" Padding="13,7" Click="ConfirmationCancelButton_Click" />
+                                <Button x:Name="ConfirmationAlternativeButton" Classes="quiet" Padding="13,7" IsVisible="False" Click="ConfirmationAlternativeButton_Click" />
+                                <Button x:Name="ConfirmationOkButton" Content="{DynamicResource Ui.Auto.A3EA3C17B401BD2F}" Padding="13,7" Click="ConfirmationOkButton_Click" />
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Kindle sync diff details overlay -->
+            <Grid x:Name="KindleSyncDiffDetailsOverlay"
+                  Grid.ColumnSpan="3"
+                  Background="#66000000"
+                  IsVisible="False"
+                  IsHitTestVisible="True"
+                  ZIndex="104">
+                <Border Width="580"
+                        MaxHeight="600"
+                        Padding="22"
+                        Background="{DynamicResource PaperBrush}"
+                        BorderBrush="{DynamicResource InkBrush}"
+                        BorderThickness="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                        <TextBlock x:Name="KindleSyncDiffDetailsTitleText"
+                                   Text="{DynamicResource Ui.Auto.7D31B59D20FF08BF}"
+                                   FontSize="18"
+                                   FontWeight="Bold" />
+                        <TextBlock x:Name="KindleSyncDiffDetailsSubtitleText"
+                                   Grid.Row="1"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource MutedInkBrush}" />
+                        <ScrollViewer Grid.Row="2"
+                                      MaxHeight="420"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="KindleSyncDiffDetailsBooksHost" Spacing="10" Margin="0,0,6,0" />
+                        </ScrollViewer>
+                        <StackPanel Grid.Row="3"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,4,0,0">
+                            <Button x:Name="KindleSyncDiffDetailsCloseButton"
+                                    Content="{DynamicResource Ui.Auto.3FD47EDCE45B3603}"
+                                    Padding="13,7"
+                                    Click="KindleSyncDiffDetailsCloseButton_Click" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
             </Grid>
 
@@ -3856,6 +3954,23 @@
                                    TextWrapping="Wrap"
                                    FontSize="12"
                                    Foreground="{DynamicResource MutedInkBrush}" />
+                        <StackPanel x:Name="KindleSyncProgressActionsRow"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Spacing="8"
+                                    Margin="0,4,0,0"
+                                    IsVisible="False">
+                            <Button x:Name="KindleSyncProgressMinimizeButton"
+                                    Content="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
+                                    Classes="quiet"
+                                    Padding="13,7"
+                                    Click="KindleSyncProgressMinimizeButton_Click" />
+                            <Button x:Name="KindleSyncProgressCancelButton"
+                                    Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
+                                    Classes="quiet"
+                                    Padding="13,7"
+                                    Click="KindleSyncProgressCancelButton_Click" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </Grid>

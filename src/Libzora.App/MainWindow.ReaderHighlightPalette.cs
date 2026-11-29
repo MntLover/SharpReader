@@ -23,6 +23,8 @@ public sealed class ReaderAnnotationAccentBrushConverter : IValueConverter
             _ => null
         };
         var isReaderTheme = string.Equals(parameter as string, "reader", StringComparison.OrdinalIgnoreCase);
+        if (value is Stage3ReadingMaterialViewModel { IsBookmark: true })
+            return AppAppearanceResources.GetBrush(isReaderTheme ? "ReaderInkBrush" : "InkBrush");
         if (TryGetHighlightBrush(annotation, isReaderTheme, out var brush))
             return brush;
         return AppAppearanceResources.GetBrush(isReaderTheme ? "ReaderBorderBrush" : "SubtleInkBrush");

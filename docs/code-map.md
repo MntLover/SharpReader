@@ -78,7 +78,8 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.Stage3DeviceExport.cs` | Export and delete device books. |
 | `MainWindow.KindleAnnotationSync.cs` | Kindle USB highlights, notes and bookmarks sync UI. |
 | `MainWindow.KindleFullSync.cs` | Unified Kindle USB two-way sync, rechecking bookmarks/highlights/notes for newly shared books after transfer. |
-| `MainWindow.Stage3ReadingMaterials.cs`, `MainWindow.Stage3ReadingMaterials.Kindle.cs` | Collected highlights and notes; coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. |
+| `MainWindow.KindleDiffDetails.cs` | Per-book Kindle sync difference details overlay shown from annotation and two-way sync confirmation prompts. |
+| `MainWindow.Stage3ReadingMaterials.cs`, `MainWindow.Stage3ReadingMaterials.Actions.cs`, `MainWindow.Stage3ReadingMaterials.Kindle.cs` | Collected highlights, bookmarks and notes; type filtering, delete/export actions, coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. |
 | `MainWindow.Stage3DeviceResources.cs` | Device fonts and dictionaries. |
 | `MainWindow.Stage3Dashboard.cs` | Reading dashboard, diagnostics, library trash. |
 | `MainWindow.Stage3ReaderAiSettings.cs` | Reader AI settings. |
@@ -149,16 +150,16 @@ Large services are split by responsibility so one change opens one file:
 | `LibzoraMcpTools.*.cs` + `McpResults.cs` | library, collections, content, devices, validation, projection, result records |
 | `NativePdfReaderHost.*.cs` + `PdfReaderLayout.cs` | interaction, annotation callouts, search, rendering, pointer, layout, view, auto-crop, dark coloring |
 | `NativeReaderHost.*.cs` | navigation, configuration, scrolling, bounded two-sided chapter previews, reversal/overflow-safe handoffs and committed-position guards (`.ContinuousScroll.cs`), annotations, search, content, page counts, layout, rendering, images, pointer, selection, capture |
-| `NativeReaderChapterContentCache.cs`, `NativeReaderHost.CacheWarmup.cs` | Bounded in-memory LRU of font-independent ordinary chapter parses and a small imported-book opening-window prewarm; only content-addressed EPUB roots, no expanded footnotes, and no cache pollution from whole-book pagination. |
+| `NativeReaderChapterContentCache.cs`, `NativeReaderHost.CacheWarmup.cs` | Bounded in-memory LRU of font-independent ordinary chapter parses and a two-chapter resume/neighbor opening-window prewarm; only content-addressed EPUB roots, no expanded footnotes, and no cache pollution from whole-book pagination. |
 | `NativeReaderHost.ScrollRendering.cs`, `NativeReaderScrollTileCache.cs` | iOS opt-in, byte-bounded transparent text tiles composited at the exact live scroll offset; visual-only cache invalidation, adjacent-tile prewarming, and current-pixel snapshot fallback. |
-| `MobileReaderCacheWarmup.cs`, `IOSNativeFrontend.ReaderCacheWarmup.cs` | Deduplicated import prewarming; single worker paused/drained before foreground reading, cache clearing and restoration. |
+| `MobileReaderCacheWarmup.cs`, `MobileReaderWarmupCatalog.cs`, `IOSNativeFrontend.ReaderCacheWarmup.cs` | Versioned idle/import preparation across the local library and one-time system-font discovery, refilling a bounded deduplicated worker; recent-reading chapter windows only, paused/drained before foreground reading, cache clearing and restoration. |
 | `XhtmlChapterLoader.*.cs` | flow, inline, blocks, footnotes, plain footnotes, external plain footnotes, plain figures, targets, links |
 | `S3SyncService.*.cs` | settings, sync entry, versions, state, snapshots, cleanup, download, encryption |
 | `WpdKindleAccess.*.cs` | devices, resources, annotations, books, shell items |
 | `KindleDeviceService.*.cs` | detection, books, transfer, resources, annotations, files, native |
 | `HorizontalComposer.*.cs` | line breaking, Knuth-Plass, line placement, line justification and runs, images, tables |
 | `GlyphShaper.cs` + `GlyphShaper.Variants.cs` | HarfBuzz shaping, system font loading, paired Latin/monospace and true Bold/Italic variants |
-| `ReaderPage.*.cs` (Mobile) | navigation (request generations and exact chapter matching), position, input, time-based inertia and serialized page/chapter turns (`.Paging.cs`, `MobileReaderScrollPhysics.cs`), iOS display-synchronized inertia and coalesced scroll chrome with exact pause/exit progress (`.Scroll.cs`), selection, footnote/figure detours and durable body progress, reading-time day accumulation/recovery (`.ReadingTime.cs`), chrome, lifecycle, native (actions, search), native presentation (revision-safe first drawn page) |
+| `ReaderPage.*.cs` (Mobile) | navigation (request generations and exact chapter matching), position, input, one-to-one held-finger tracking with release-only enhanced time-based inertia and serialized page/chapter turns (`.Input.cs`, `.Paging.cs`, `MobileReaderScrollPhysics.cs`), iOS display-synchronized inertia and coalesced scroll chrome with exact pause/exit progress (`.Scroll.cs`), selection, footnote/figure detours and durable body progress, reading-time day accumulation/recovery (`.ReadingTime.cs`), chrome, lifecycle, native (actions, search), native presentation (revision-safe first drawn page) |
 | `BookReflectionService.cs` + `BookReflectionFormatting.cs` | book-level reflection persistence, Markdown normalization, preview and citation helpers |
 | `BookReflectionPage.axaml.cs` + `BookReflectionCitationSheet.axaml.cs` (Mobile) | mobile reflection editor, Markdown preview and annotation citation picker |
 | `MobileShell.*.cs` | shell state, sheets, bars |
@@ -192,6 +193,8 @@ Large services are split by responsibility so one change opens one file:
   `NativeReaderOpenPolicy.swift` — revision-safe latest-intent queue and active-open deduplication;
   `NativeBridge.Footnotes.swift` — session-scoped footnote event routing and isolated late-footer-refresh regression hooks.
 - `NativeReaderEntryPresentation.swift`, `NativeReaderPresentationPolicy.swift` — first-drawn-frame and viewport acknowledgement gating, stable loading cover and cancellation.
+- `NativeReaderFooterTapTarget.swift` — transparent native footer input without merging chapter/position accessibility labels or opening a book illustration.
+- `NativeReaderOpenDiagnostics.swift` — opt-in Debug request/first-frame/error-frame/3D-flight timing without book identifiers or content (`--libzora-test-reader-open-metrics`); `tests/Libzora.Mobile.iOS.UITests/analyze-reader-open-timings.py` pairs stages with externally numbered real-book attempts.
 - `NativePageSlideTransition.swift`, `NativeDisplayFrame.swift`, `NativeReaderSnapshot.swift` — native display commits and renderer-owned pixel snapshots for GPU-composited reader slides and cover closes; only library and reading-dashboard sessions use 3D book animations.
 - `NativeBridge.Navigation.swift`, `NativeWidgetNavigationPolicy.swift` — latest-intent widget link routing, icon-first cold entry and tab handoffs that finish before backend teardown, without resetting live tab/navigation trees.
 - `Libzora.Reader/Native{Pdf,}ReaderHost.Presentation.cs` — optional Core presentation-frame capability, notifying only after the current page was drawn.
@@ -215,7 +218,8 @@ Large services are split by responsibility so one change opens one file:
 - `NativeUI/NativeAppleSignIn.swift` — native Sign in with Apple coordinator (SHA-256 nonce) and HIG button used by `NativeAccount.swift` for sign-in and Apple ID linking.
 - `tests/Libzora.Mobile.iOS.UITests/NativeReadingStatsTests.swift` / `prepare-reading-stats-preview.py` — independent covered-book reading/listening palette captures and entry status-bar timing regressions.
 - `tests/Libzora.Mobile.Tests/ReaderPageTransitionTests.ContinuousRegression.cs`, `tests/Libzora.Tests/ReaderContinuousProgressTests.cs`, `NativeReaderChapterContentCacheTests.cs` — scroll/seek percentage round trips, exact signed carry, reversal, committed-only saving, note-cache isolation, completion task ownership and cache bounds.
-- `tests/Libzora.Mobile.iOS.UITests/` and `.LogicTests/` — behaviour contracts; `WidgetHomeScreenTests` verifies real medium-widget book switches and, with `prepare-reader-scroll-preview.py`, finger-distance scrolling and bidirectional short-chapter handoffs; `NativeDataSafetyUITests` / `prepare-ios-safety-preview.py` use an independent covered-book/PDF/TXT fixture bundle for deletion, onboarding, editing and file-action regressions.
+- `tests/Libzora.Mobile.iOS.UITests/ActualBookImportHarness/`, `prepare-actual-books-preview.py`, `ActualBookOpenTests` — isolated, real import/cover pipeline for all supplied EPUB/PDF/TXT/MOBI files, including safely repackaged expanded EPUBs; external source manifest and numbered two-pass open/scroll/restore captures.
+- `tests/Libzora.Mobile.iOS.UITests/` and `.LogicTests/` — behaviour contracts; `WidgetHomeScreenTests` verifies real medium-widget book switches and, with `prepare-reader-scroll-preview.py`, finger-distance scrolling and bidirectional short-chapter handoffs; held-touch checkpoints plus `check-reader-held-drag.py` measure actual pixel displacement and release drift, with equal-distance velocity and multi-book open checks in the same suite; `NativeDataSafetyUITests` / `prepare-ios-safety-preview.py` use an independent covered-book/PDF/TXT fixture bundle for deletion, onboarding, editing and file-action regressions.
 
 ## Where to look for common tasks
 
@@ -237,6 +241,9 @@ Large services are split by responsibility so one change opens one file:
 | Plugin API | `docs/plugins.md`, `src/Libzora.Core/` plugin contracts |
 
 ## Build and test
+
+- Kindle USB sync regressions: `tests/Libzora.App.Tests/KindleAnnotationProgressTests.cs`, `KindleBookmarkFullSyncTests.cs`, `KindleFullSyncCompletionTests.cs`, `KindleLibraryLayoutTests.cs`, and `tests/Libzora.Tests/KindleAnnotationTextCacheTests.cs` cover task ownership, modal safety, partial outcomes, post-import skipped annotations and exact-edition text reuse.
+- `tests/Libzora.App.Tests/KindleSettingsExitTests.cs` verifies that changing Kindle delivery settings does not create an unrelated cloud-sync draft or block quitting when no sync key is configured.
 
 ```bash
 # Desktop (macOS example)
