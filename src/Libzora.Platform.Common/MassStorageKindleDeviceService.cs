@@ -70,6 +70,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         var books = await Task.Run(() =>
         {
             var enumerated = new List<KindleBook>();
+            var discovered = new List<KindleBook>();
             foreach (var path in EnumerateFiles(documents))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -87,11 +88,19 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                     };
                     SetFallbackMetadata(book);
                     enumerated.Add(book);
+                    discovered.Add(CloneBook(book));
+                    if (enumerated.Count == 1 || discovered.Count >= 16)
+                    {
+                        progress?.Report(new KindleScanProgress(KindleScanStage.Discovered, discovered.ToArray(), [], 0, 0));
+                        discovered.Clear();
+                    }
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
 
+            if (discovered.Count > 0)
+                progress?.Report(new KindleScanProgress(KindleScanStage.Discovered, discovered.ToArray(), [], 0, 0));
             return enumerated;
         }, cancellationToken).ConfigureAwait(false);
         var cached = await _scanCache.GetDeviceEntriesAsync(device.Identity, cancellationToken).ConfigureAwait(false);
@@ -111,12 +120,14 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         foreach (var book in books)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new KindleScanProgress(KindleScanStage.Enriched, [CloneBook(book)], [], processed, books.Count));
             var source = ResolveWithinRoot(device.RootPath, book.RelativePath, documents);
             var isDictionary = false;
             try
             {
                 if (cached.TryGetValue(book.RelativePath.Replace('/', '\\').TrimStart('\\'), out var entry)
                     && entry.Matches(book.Size, book.ModifiedAt)
+                    && (book.Size <= MaximumMetadataFileSize || entry.IsDictionary || entry.LargeMetadataAttempted)
                     && (entry.CoverPath is null || File.Exists(entry.CoverPath)))
                 {
                     isDictionary = entry.IsDictionary;
@@ -140,7 +151,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                     DeviceIdentity = device.Identity, RelativePath = book.RelativePath,
                     Size = book.Size, ModifiedAt = book.ModifiedAt, Format = book.Format,
                     Title = book.Title, Authors = book.Authors, Sha256 = book.Sha256,
-                    CoverPath = book.CoverPath, IsDictionary = isDictionary
+                    CoverPath = book.CoverPath, IsDictionary = isDictionary, LargeMetadataAttempted = true
                 });
                 if (!isDictionary) visible.Add(book);
             }
@@ -152,7 +163,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             processed++;
             if (isDictionary) removed.Add(book.RelativePath);
             else changed.Add(CloneBook(book));
-            if (changed.Count + removed.Count >= 8 || processed == books.Count)
+            if (changed.Count + removed.Count > 0)
             {
                 progress?.Report(new KindleScanProgress(
                     KindleScanStage.Enriched, changed.ToArray(), removed.ToArray(), processed, books.Count));

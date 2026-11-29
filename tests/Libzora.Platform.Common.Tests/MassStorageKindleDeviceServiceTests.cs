@@ -53,6 +53,38 @@ public sealed class MassStorageKindleDeviceServiceTests
         finally { TryDelete(root); }
     }
 
+    [Fact]
+    public async Task LargeBookRetriesLegacyCacheOnceEvenWhenCoverIsMissing()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            Directory.CreateDirectory(documents);
+            using (var file = File.Create(Path.Combine(documents, "large.epub")))
+                file.SetLength(128L * 1024 * 1024 + 1);
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            var metadata = new CountingMetadataService();
+            var device = new KindleDevice { RootPath = kindle, Transport = KindleTransport.MassStorage };
+            var service = new MassStorageKindleDeviceService(paths, metadata, [root]);
+            Assert.Equal("Coverless", Assert.Single(await service.ScanBooksAsync(device)).Title);
+            Assert.Equal(1, metadata.Reads);
+
+            var cachePath = Path.Combine(paths.Data, "kindle-scan-cache.json");
+            var cache = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(cachePath))!;
+            cache["Entries"]!.AsArray()[0]!.AsObject().Remove("LargeMetadataAttempted");
+            await File.WriteAllTextAsync(cachePath, cache.ToJsonString());
+            service = new MassStorageKindleDeviceService(paths, metadata, [root]);
+            Assert.Equal("Coverless", Assert.Single(await service.ScanBooksAsync(device)).Title);
+            Assert.Equal(2, metadata.Reads);
+            service = new MassStorageKindleDeviceService(paths, metadata, [root]);
+            await service.ScanBooksAsync(device);
+            Assert.Equal(2, metadata.Reads);
+        }
+        finally { TryDelete(root); }
+    }
+
     private sealed class CountingMetadataService : IMetadataService
     {
         public int Reads;

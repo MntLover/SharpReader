@@ -112,7 +112,8 @@ public sealed class KindleBook
 public enum KindleScanStage
 {
     Enumerated,
-    Enriched
+    Enriched,
+    Discovered
 }
 
 public sealed record KindleScanProgress(

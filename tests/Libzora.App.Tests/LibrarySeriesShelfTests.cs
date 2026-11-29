@@ -87,6 +87,74 @@ public sealed partial class SettingsTests
     });
 
     [Fact]
+    public Task DeviceNumberedSeriesSpansPaginationAndIncludesUnknownAuthor() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create(new AppSettings
+        {
+            UiLanguage = "zh-CN", OnboardingCompleted = true, NetworkEnabled = false,
+            AutoUpdateCheckEnabled = false, AutoConnectDevice = false, StackBookSeries = true
+        });
+        for (var i = 0; i < 199; i++)
+            scope.Window.DeviceBooks.Add(new KindleBookCardViewModel(new KindleBook
+            {
+                RelativePath = $"docs/a{i:000}.azw3", Title = $"A {i:000}", Authors = "其他"
+            }));
+        for (var i = 1; i <= 10; i++)
+            scope.Window.DeviceBooks.Add(new KindleBookCardViewModel(new KindleBook
+            {
+                RelativePath = $"docs/series-{i:00}.azw3",
+                Title = $"星海冒险 - {i:00} {(i == 1 ? "第一篇" : i == 10 ? "第十篇" : "分冊故事")}",
+                Authors = i == 10 ? "未知作者" : "作者甲,作者乙"
+            }));
+
+        InvokeApplyDeviceBookFilter(scope.Window);
+        var stack = Assert.Single(scope.Window.VisibleDeviceShelfBooks, card => card.IsSeriesStack);
+        Assert.Equal(10, stack.SeriesCount);
+        Assert.Equal("星海冒险", stack.DisplayTitle);
+        Assert.EndsWith("10 第十篇", stack.SeriesMembers[9].Title);
+        Assert.False(scope.Get<Control>("DevicePaginationBar").IsVisible);
+        Assert.Equal(209, scope.Window.VisibleDeviceBooks.Count);
+        typeof(MainWindow).GetMethod("SetDeviceShelfCardSelected", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [stack, true]);
+        var selected = scope.Call<IReadOnlyList<KindleBookCardViewModel>>("GetSelectedDeviceBooks");
+        Assert.Equal(Enumerable.Range(1, 10).Select(i => $"docs/series-{i:00}.azw3"),
+            selected.Select(card => card.Book.RelativePath));
+        var menu = scope.Call<ContextMenu>("BuildDeviceBookContextMenu", stack, true);
+        Assert.Contains(menu.Items.OfType<MenuItem>(), item => item.Header?.ToString()?.Contains("（10）") == true);
+        await scope.Call<Task>("PromoteDeviceSeriesVolume", stack, stack.SeriesMembers[9]);
+        var promoted = Assert.Single(scope.Window.VisibleDeviceShelfBooks, card => card.IsSeriesStack);
+        var ordered = (IReadOnlyList<KindleBookCardViewModel>)typeof(MainWindow)
+            .GetMethod("OrderDeviceSeriesMembers", BindingFlags.Static | BindingFlags.NonPublic)!
+            .Invoke(null, [promoted])!;
+        Assert.Equal(Enumerable.Range(1, 10).Select(i => $"docs/series-{i:00}.azw3"),
+            ordered.Select(card => card.Book.RelativePath));
+
+        scope.Get<ToggleSwitch>("StackBookSeriesCheck").IsChecked = false;
+        Assert.Equal(200, scope.Window.VisibleDeviceShelfBooks.Count);
+        Assert.True(scope.Get<Control>("DevicePaginationBar").IsVisible);
+        scope.Get<Button>("DeviceNextPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(9, scope.Window.VisibleDeviceShelfBooks.Count);
+    });
+
+    [Fact]
+    public Task DeviceNumberedSeriesDoesNotAssignUnknownAuthorWhenAmbiguous() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create(new AppSettings
+        {
+            UiLanguage = "zh-CN", OnboardingCompleted = true, NetworkEnabled = false,
+            AutoUpdateCheckEnabled = false, AutoConnectDevice = false, StackBookSeries = true
+        });
+        foreach (var (index, author) in new[] { (1, "甲"), (2, "乙"), (3, "未知作者") })
+            scope.Window.DeviceBooks.Add(new KindleBookCardViewModel(new KindleBook
+            {
+                RelativePath = $"docs/{index}.azw3", Title = $"同名系列 - {index:00} 故事", Authors = author
+            }));
+        InvokeApplyDeviceBookFilter(scope.Window);
+        Assert.Equal(3, scope.Window.VisibleDeviceShelfBooks.Count);
+        Assert.All(scope.Window.VisibleDeviceShelfBooks, card => Assert.False(card.IsSeriesStack));
+    });
+
+    [Fact]
     public Task SeriesBadgeKeepsContrastOnHoverAndSendMenusOfferVolumeAndAllChoices() => Run(async () =>
     {
         var sentPaths = new List<string>();
@@ -318,6 +386,11 @@ public sealed partial class SettingsTests
         var strip = scope.Get<StackPanel>("SeriesShelfItemsHost");
         var detailPane = scope.Get<Border>("LibraryDetailPane");
         Assert.True(overlay.IsVisible);
+        var titleMask = scope.Get<Border>("SeriesTitleControlsMask");
+        Assert.True(titleMask.IsVisible);
+        Assert.Equal(overlay.Opacity, titleMask.Opacity, 3);
+        Assert.True(titleMask.IsHitTestVisible);
+        Assert.True(titleMask.ZIndex > scope.Get<StackPanel>("ReaderTitleControls").ZIndex);
         Assert.Equal(1, Grid.GetColumn(overlay));
         Assert.Equal(1, Grid.GetColumnSpan(overlay));
         Assert.Equal(Avalonia.Layout.VerticalAlignment.Bottom, panel.VerticalAlignment);

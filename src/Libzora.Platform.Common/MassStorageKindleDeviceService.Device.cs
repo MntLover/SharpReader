@@ -80,7 +80,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
 
     private async Task EnrichBookAsync(KindleDevice device, KindleBook book, string source, CancellationToken cancellationToken)
     {
-        if (book.Size <= 0 || book.Size > MaximumMetadataFileSize) return;
+        if (book.Size <= 0) return;
         try
         {
             var metadata = await _metadata.ReadMetadataAsync(source, cancellationToken);

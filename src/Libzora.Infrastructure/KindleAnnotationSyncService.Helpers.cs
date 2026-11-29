@@ -99,20 +99,21 @@ public sealed partial class KindleAnnotationSyncService
             // Search chunks normalize text; annotation coordinates must instead
             // use exactly the same stream as the native reader.
             var chapters = new List<BookContentChunk>();
+#if NET10_0_OR_GREATER
             for (var index = 0; index < document.Chapters.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-#if NET10_0_OR_GREATER
                 var body = await Task.Run(() => new XhtmlChapterLoader().Load(
                     document.Chapters[index], cancellationToken).BodyText, cancellationToken);
                 chapters.Add(new BookContentChunk(0, book.Id, file.Id, readerHash!, index, 0,
                     document.ChapterTitles.ElementAtOrDefault(index) ?? string.Empty,
                     Path.GetRelativePath(document.RootPath, document.Chapters[index]).Replace('\\', '/'),
                     0, body.Length, body, 0));
+            }
 #else
+            if (document.Chapters.Count > 0)
                 throw new NotSupportedException("当前运行环境不支持精确的阅读器批注定位。");
 #endif
-            }
             return chapters;
         }
         catch (Exception exception) when (exception is IOException

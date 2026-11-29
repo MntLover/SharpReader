@@ -769,11 +769,9 @@ public partial class MainWindow
         var members = stack.SeriesMembers;
         if (members.Count < 2) return members;
 
-        var stacks = BookSeriesGrouping.Stacks(members.Select(card => new BookSeriesCandidate(
-            card.Book.RelativePath,
-            card.Book.Title,
-            card.Book.Authors,
-            FileTitles: [Path.GetFileNameWithoutExtension(card.Book.RelativePath)])));
+        var candidates = BuildDeviceSeriesCandidates(members,
+            new Dictionary<string, (string? Series, double? SeriesIndex)>(StringComparer.OrdinalIgnoreCase));
+        var stacks = BookSeriesGrouping.Stacks(members.Select(card => candidates[card]));
         if (stacks.Count == 1)
         {
             var byPath = members.ToDictionary(card => card.Book.RelativePath, StringComparer.Ordinal);

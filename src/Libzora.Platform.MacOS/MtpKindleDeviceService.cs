@@ -15,7 +15,12 @@ namespace Libzora.Platform.MacOS;
 public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDeviceAttachmentProbe
 {
     private const ushort AmazonVendorId = 0x1949;
-    private const long MaximumMetadataFileSize = 128L * 1024 * 1024;
+    private const long LegacyMetadataSizeLimit = 128L * 1024 * 1024;
+
+    // Older scans cached large, unexamined books with no hash. Dictionaries
+    // legitimately have no hash, so preserve those successfully classified entries.
+    internal static bool IsLegacySkippedMetadata(long size, bool isDictionary, string? sha256) =>
+        size > LegacyMetadataSizeLimit && !isDictionary && string.IsNullOrWhiteSpace(sha256);
     private const string AnnotationRoot = "system/ksdk/.annotations";
     private const string AnnotationFileName = "ksdk_annotation_v1.db";
     private const string ThumbnailDirectory = "system/thumbnails";

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Xunit;
 
 namespace Libzora.Ui.Tests;
@@ -36,7 +37,7 @@ public sealed partial class SettingsTests
                 using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(
                     new Avalonia.PixelSize((int)Math.Ceiling(tip.Bounds.Width), (int)Math.Ceiling(tip.Bounds.Height)));
                 bitmap.Render(tip);
-                bitmap.Save(Path.Combine(output, "reader-full-title.png"));
+                bitmap.Save(Path.Combine(output, "reader-full-title.png"), PngBitmapEncoderOptions.Default);
             }
             Capture(scope.Window, "reader-long-title-tooltip");
         }

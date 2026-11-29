@@ -100,6 +100,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
         using var session = OpenSession(device);
         var documents = device.Profile.BooksDirectory;
         var books = new List<KindleBook>();
+        var discovered = new List<KindleBook>();
         foreach (var entry in session.Enumerate(documents))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -114,7 +115,15 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
             };
             SetFallbackMetadata(book);
             books.Add(book);
+            discovered.Add(CloneBook(book));
+            if (books.Count == 1 || discovered.Count >= 16)
+            {
+                progress?.Report(new KindleScanProgress(KindleScanStage.Discovered, discovered.ToArray(), [], 0, 0));
+                discovered.Clear();
+            }
         }
+        if (discovered.Count > 0)
+            progress?.Report(new KindleScanProgress(KindleScanStage.Discovered, discovered.ToArray(), [], 0, 0));
 
         progress?.Report(new KindleScanProgress(
             KindleScanStage.Enumerated,
@@ -135,12 +144,13 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
             foreach (var book in books)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                progress?.Report(new KindleScanProgress(KindleScanStage.Enriched, [CloneBook(book)], [], processed, books.Count));
                 var isDictionary = false;
-                var downloadedOverMtp = false;
                 try
                 {
                     if (cached.TryGetValue(book.RelativePath.Replace('/', '\\').TrimStart('\\'), out var entry)
                         && entry.Matches(book.Size, book.ModifiedAt)
+                        && !IsLegacySkippedMetadata(entry.Size, entry.IsDictionary, entry.Sha256)
                         && (entry.CoverPath is null || File.Exists(entry.CoverPath)))
                     {
                         isDictionary = entry.IsDictionary;
@@ -152,10 +162,9 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                     }
                     else
                     {
-                        var remote = session.Find(book.RelativePath);
-                        if (remote is not null && book.Size <= MaximumMetadataFileSize)
+                        var remote = session.Find(book.RelativePath)
+                            ?? throw new FileNotFoundException("设备书籍不存在。", book.RelativePath);
                         {
-                            downloadedOverMtp = true;
                             var staged = Path.Combine(
                                 stagingDirectory,
                                 $"{Guid.NewGuid():N}{Path.GetExtension(book.FileName)}");
@@ -214,7 +223,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                 processed++;
                 if (isDictionary) removed.Add(book.RelativePath);
                 else changed.Add(CloneBook(book));
-                if (downloadedOverMtp || changed.Count + removed.Count >= 8 || processed == books.Count)
+                if (changed.Count + removed.Count > 0)
                 {
                     progress?.Report(new KindleScanProgress(
                         KindleScanStage.Enriched,
