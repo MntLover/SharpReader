@@ -107,14 +107,20 @@ public sealed class WindowsInstanceActivationServer : IDisposable
                 PipeDirection.InOut,
                 PipeOptions.None);
             pipe.Connect(unchecked((int)ClientConnectTimeout.TotalMilliseconds));
-            pipe.ReadTimeout = unchecked((int)ClientReplyTimeout.TotalMilliseconds);
             pipe.Write(payload, 0, payload.Length);
             pipe.Flush();
-            return pipe.ReadByte() == Acknowledged[0];
+            // Pipe streams do not support ReadTimeout; wait on the read itself
+            // so a stalled primary instance cannot block the second launch.
+            using var replyTimeout = new CancellationTokenSource(ClientReplyTimeout);
+            var reply = new byte[1];
+            var read = pipe.ReadAsync(reply.AsMemory(), replyTimeout.Token)
+                .AsTask().GetAwaiter().GetResult();
+            return read == 1 && reply[0] == Acknowledged[0];
         }
         catch (Exception exception) when (exception is IOException
             or UnauthorizedAccessException
             or TimeoutException
+            or OperationCanceledException
             or PlatformNotSupportedException
             or ObjectDisposedException)
         {

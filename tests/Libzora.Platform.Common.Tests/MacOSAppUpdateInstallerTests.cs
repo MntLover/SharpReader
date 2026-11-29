@@ -18,11 +18,12 @@ public sealed class MacOSAppUpdateInstallerTests
     [Fact]
     public void FindBundlePathResolvesMacOsAppBundleAndIgnoresLooseDirectories()
     {
+        var expectedBundle = Path.GetFullPath("/Applications/Libzora.app");
         var bundle = MacOSAppUpdateInstaller.FindBundlePath("/Applications/Libzora.app/Contents/MacOS");
-        Assert.Equal("/Applications/Libzora.app", bundle);
+        Assert.Equal(expectedBundle, bundle);
 
         var universalBundle = MacOSAppUpdateInstaller.FindBundlePath("/Applications/Libzora.app/Contents/MacOS/arm64");
-        Assert.Equal("/Applications/Libzora.app", universalBundle);
+        Assert.Equal(expectedBundle, universalBundle);
 
         Assert.Null(MacOSAppUpdateInstaller.FindBundlePath("/tmp/Libzora/bin/Debug/net10.0"));
     }
