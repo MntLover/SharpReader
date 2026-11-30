@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Libzora.Core;
 using Xunit;
@@ -164,7 +165,7 @@ public sealed partial class SettingsTests
                 new Avalonia.PixelSize((int)Math.Ceiling(presenter.Bounds.Width), (int)Math.Ceiling(presenter.Bounds.Height)),
                 new Avalonia.Vector(96, 96));
             bitmap.Render(presenter);
-            bitmap.Save(Path.Combine(output, "task-history-details.png"));
+            bitmap.Save(Path.Combine(output, "task-history-details.png"), PngBitmapEncoderOptions.Default);
         }
         delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Until(() => center.GetSnapshot().Count == 0);
@@ -226,7 +227,7 @@ public sealed partial class SettingsTests
                 new Avalonia.PixelSize((int)Math.Ceiling(presenter.Bounds.Width), (int)Math.Ceiling(presenter.Bounds.Height)),
                 new Avalonia.Vector(96, 96));
             bitmap.Render(presenter);
-            bitmap.Save(Path.Combine(output, "task-flyout-empty.png"));
+            bitmap.Save(Path.Combine(output, "task-flyout-empty.png"), PngBitmapEncoderOptions.Default);
         }
         var center = scope.Field<Libzora.Infrastructure.BackgroundTaskCenterService>("_backgroundTasks");
         var handle = center.Start("测试导入", BackgroundTaskKind.Import,
@@ -257,8 +258,9 @@ public sealed partial class SettingsTests
         Assert.True(scope.Field<int>("_settingsSearchSelectedIndex") >= 0);
         await Render();
         Capture(scope.Window, "settings-search-keyboard");
-        var selected = Assert.Single(scope.Get<ItemsControl>("SettingsSearchResults").GetVisualDescendants()
-            .OfType<Button>().Where(button => button.Classes.Contains("selected")));
+        var selected = Assert.Single(
+            scope.Get<ItemsControl>("SettingsSearchResults").GetVisualDescendants().OfType<Button>(),
+            button => button.Classes.Contains("selected"));
         Assert.Equal(new Avalonia.Thickness(0), selected.BorderThickness);
         scope.Call("SettingsSearchBox_KeyDown", null, new Avalonia.Input.KeyEventArgs
         { Key = Avalonia.Input.Key.Escape });

@@ -1,3 +1,4 @@
+using Libzora.Platform.MacOS;
 using Libzora.Platform.MacOS.Mtp;
 using Xunit;
 
@@ -5,6 +6,17 @@ namespace Libzora.Platform.Common.Tests;
 
 public sealed class MacOSMtpDirectoryListingTests
 {
+    [Theory]
+    [InlineData(134217728L, false, "", false)]
+    [InlineData(134217729L, false, "", true)]
+    [InlineData(134217729L, false, null, true)]
+    [InlineData(134217729L, false, "abc123", false)]
+    [InlineData(134217729L, true, "", false)]
+    public void LegacySkippedLargeBooksAreRetried(long size, bool isDictionary, string? hash, bool expected)
+    {
+        Assert.Equal(expected, MtpKindleDeviceService.IsLegacySkippedMetadata(size, isDictionary, hash));
+    }
+
     [Fact]
     public void EmptyListingWithoutNativeErrorsIsAGenuineEmptyDirectory()
     {

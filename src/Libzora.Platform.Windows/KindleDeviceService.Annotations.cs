@@ -354,6 +354,8 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         progress?.Report(new(KindleAnnotationSyncStage.PreparingWrite));
         if (!device.Profile.SupportsClippings)
             throw new NotSupportedException(UiText.Get("当前设备暂不支持回退 Kindle 批注备份。"));
+        if (_paths is null)
+            throw new NotSupportedException(UiText.Get("当前运行环境没有可用的 Kindle 批注备份目录。"));
 
         var backupHash = await KindleAnnotationBackupStore.ValidateBackupFileAsync(
             backup.LocalBackupPath, backup.Sha256, cancellationToken);

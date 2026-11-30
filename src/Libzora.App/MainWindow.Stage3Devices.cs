@@ -250,6 +250,7 @@ public partial class MainWindow
         CancelKindleAnnotationAnalysis();
         ResetKindleAnnotationSyncPrompt();
         _deviceBookScanGeneration++;
+        DeviceScanPopup.IsVisible = false;
         _deviceBookScanCancellation?.Cancel();
         _deviceBookScanCancellation = null;
         _deviceBookScanTask = null;
@@ -380,6 +381,10 @@ public partial class MainWindow
         _deviceBookScanFailed = false;
 
         DevicePageStatusText.Text = T("正在扫描设备书籍…");
+        DeviceScanPopupText.Text = DevicePageStatusText.Text;
+        DeviceScanPopupBookText.Text = string.Empty;
+        DeviceScanPopupProgress.IsIndeterminate = true;
+        DeviceScanPopup.IsVisible = true;
         DeviceBookEmptyText.Text = T("正在读取设备书库…");
         if (DeviceBooks.Count == 0)
             DeviceBookEmptyState.IsVisible = true;
@@ -409,6 +414,7 @@ public partial class MainWindow
             var books = await _kindle.ScanBooksProgressivelyAsync(device, progress, cancellationToken);
             if (!IsCurrentDevice(device) || scanGeneration != _deviceBookScanGeneration) return;
 
+            DeviceScanPopup.IsVisible = false;
             // Progress<T> posts callbacks to the UI dispatcher. Invalidate
             // queued partial updates before applying the authoritative final
             // snapshot so a late callback cannot resurrect a dictionary entry.
@@ -424,11 +430,15 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
             if (scanGeneration == _deviceBookScanGeneration)
+            {
+                DeviceScanPopup.IsVisible = false;
                 _deviceBookScanGeneration++;
+            }
         }
         catch (Exception exception)
         {
             if (scanGeneration != _deviceBookScanGeneration || !IsCurrentDevice(device)) return;
+            DeviceScanPopup.IsVisible = false;
             _deviceBookScanGeneration++;
             _deviceBookScanFailed = true;
             if (DeviceBooks.Count == 0)
@@ -451,9 +461,30 @@ public partial class MainWindow
 
     private void ApplyDeviceBookScanProgress(KindleScanProgress progress)
     {
+        if (progress.Stage == KindleScanStage.Discovered)
+        {
+            if (!_deviceBooksShowingCache)
+            {
+                foreach (var book in progress.Books)
+                    if (FindDeviceBookCard(book.RelativePath) is null) AddDeviceBookCard(book);
+                DeviceBookCountText.Text = DeviceBooks.Count.ToString();
+                ApplyDeviceBookFilter(resetPage: false);
+            }
+            DeviceScanPopupBookText.Text = progress.Books.LastOrDefault()?.Title ?? string.Empty;
+            return;
+        }
         DevicePageStatusText.Text = progress.Stage == KindleScanStage.Enumerated && progress.Total == 0
             ? T("已读取设备书库，正在整理…")
             : T("正在读取设备书籍：{0} / {1}，并补充书籍信息…", progress.Processed, progress.Total);
+        DeviceScanPopupText.Text = DevicePageStatusText.Text;
+        DeviceScanPopupProgress.IsIndeterminate = progress.Total <= 0;
+        if (progress.Total > 0)
+        {
+            DeviceScanPopupProgress.Maximum = progress.Total;
+            DeviceScanPopupProgress.Value = Math.Clamp(progress.Processed, 0, progress.Total);
+        }
+        if (progress.Stage == KindleScanStage.Enriched && progress.Books.Count > 0)
+            DeviceScanPopupBookText.Text = progress.Books[^1].Title;
         if (progress.Stage == KindleScanStage.Enumerated)
         {
             ReplaceDeviceBookCards(progress.Books, resetPage: true);

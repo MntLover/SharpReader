@@ -203,7 +203,8 @@ public sealed class BookMetadataService : IMetadataService
         string path,
         CancellationToken cancellationToken)
     {
-        const long maximumContainerSize = 128L * 1024 * 1024;
+        // Kindle metadata parsing currently loads the entire container into memory.
+        const long maximumContainerSize = 512L * 1024 * 1024;
         var file = new FileInfo(path);
         if (!file.Exists || file.Length <= 0 || file.Length > maximumContainerSize)
             return (null, null, null);

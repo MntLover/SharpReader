@@ -27,12 +27,27 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         IProgress<KindleScanProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        var objectIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var discovered = new List<KindleBook>();
+        var discoveryStarted = false;
+        void ReportDiscovered(KindleBook book)
+        {
+            SetFallbackMetadata(book);
+            discovered.Add(CloneBook(book));
+            if (discoveryStarted && discovered.Count < 16) return;
+            progress?.Report(new KindleScanProgress(KindleScanStage.Discovered, discovered.ToArray(), [], 0, 0));
+            discovered.Clear();
+            discoveryStarted = true;
+        }
         var enumerated = device.Transport == KindleTransport.Wpd
             ? await Task.Run(
                 () => WpdKindleAccess.ScanBooks(device,
-                    device.Profile.BookFormats.Select(format => "." + format).ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken),
+                    device.Profile.BookFormats.Select(format => "." + format).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                    cancellationToken, objectIds, ReportDiscovered),
                 cancellationToken).ConfigureAwait(false)
-            : await Task.Run(() => EnumerateMassStorageBooks(device, cancellationToken), cancellationToken).ConfigureAwait(false);
+            : await Task.Run(() => EnumerateMassStorageBooks(device, cancellationToken, ReportDiscovered), cancellationToken).ConfigureAwait(false);
+        if (discovered.Count > 0)
+            progress?.Report(new KindleScanProgress(KindleScanStage.Discovered, discovered.ToArray(), [], 0, 0));
         foreach (var book in enumerated) SetFallbackMetadata(book);
 
         var cachedEntries = _scanCache is null
@@ -49,6 +64,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
             var key = NormalizeDevicePath(book.RelativePath);
             if (cachedEntries.TryGetValue(key, out var cached)
                 && cached.Matches(book.Size, book.ModifiedAt)
+                && !NeedsLargeWpdBookRescan(device, book, cached.Sha256, cached.IsDictionary)
                 // A successful scan may legitimately find no cover. Cache that
                 // outcome too, rather than copying the entire MTP book again.
                 && (cached.CoverPath is null || File.Exists(cached.CoverPath)))
@@ -83,15 +99,22 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         {
             var stopWpdEnrichment = false;
             cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new KindleScanProgress(
+                KindleScanStage.Enriched, [CloneBook(book)], [], processed, enumerated.Count));
             var isDictionary = false;
             var cacheable = true;
             using var enrichmentTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            enrichmentTimeout.CancelAfter(TimeSpan.FromSeconds(45));
+            // Large MTP books need more time to transfer than small ones.
+            var timeoutSeconds = device.Transport == KindleTransport.Wpd
+                ? Math.Clamp(45d * Math.Max(1d, (double)book.Size / MaximumMetadataFileSize), 45d, 1800d)
+                : 45d;
+            enrichmentTimeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
             var enrichment = Task.Run(async () =>
             {
                 if (device.Transport == KindleTransport.Wpd)
                 {
-                    isDictionary = await EnrichWpdBookAsync(device, book, wpdSession, enrichmentTimeout.Token);
+                    objectIds.TryGetValue(book.RelativePath, out var objectId);
+                    isDictionary = await EnrichWpdBookAsync(device, book, wpdSession, enrichmentTimeout.Token, objectId);
                 }
                 else
                 {
@@ -124,6 +147,9 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 stopWpdEnrichment = device.Transport == KindleTransport.Wpd;
             }
 
+            if (device.Transport == KindleTransport.Wpd && book.Size > MaximumMetadataFileSize
+                && IsWpdMetadataFormat(book.Format) && string.IsNullOrWhiteSpace(book.Sha256))
+                cacheable = false;
             processed++;
             if (cacheable) currentEntries.Add(CreateCacheEntry(device, book, isDictionary));
             if (isDictionary)
@@ -138,7 +164,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 changed.Add(book);
             }
 
-            if (changed.Count + removed.Count >= 8 || processed == enumerated.Count)
+            if (changed.Count + removed.Count > 0)
             {
                 progress?.Report(new KindleScanProgress(
                     KindleScanStage.Enriched,
@@ -174,7 +200,8 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
 
     private static IReadOnlyList<KindleBook> EnumerateMassStorageBooks(
         KindleDevice device,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<KindleBook>? onBookFound = null)
     {
         if (!Directory.Exists(device.RootPath))
             throw new IOException("设备已断开，请重新连接并解锁设备后重试。");
@@ -190,14 +217,16 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
             try
             {
                 var info = new FileInfo(path);
-                books.Add(new KindleBook
+                var book = new KindleBook
                 {
                     RelativePath = Path.GetRelativePath(device.RootPath, path),
                     Format = Path.GetExtension(path).TrimStart('.').ToLowerInvariant(),
                     Size = info.Length,
                     ModifiedAt = info.LastWriteTimeUtc,
                     IsManagedByLibzora = false
-                });
+                };
+                books.Add(book);
+                onBookFound?.Invoke(book);
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -255,15 +284,23 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         return firstSegment.Equals("dictionaries", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsWpdMetadataFormat(string format) =>
+        format is "epub" or "pdf" or "mobi" or "azw" or "azw3" or "kfx";
+
+    internal static bool NeedsLargeWpdBookRescan(KindleDevice device, KindleBook book, string? sha256, bool isDictionary) =>
+        device.Transport == KindleTransport.Wpd && book.Size > MaximumMetadataFileSize
+        && IsWpdMetadataFormat(book.Format) && !isDictionary && string.IsNullOrWhiteSpace(sha256);
+
     internal async Task<bool> EnrichWpdBookAsync(
         KindleDevice device,
         KindleBook book,
         WpdKindleAccess.WpdSession? session,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? objectId = null)
     {
         SetFallbackMetadata(book);
-        if (_coverCacheDirectory is null || book.Size <= 0 || book.Size > MaximumMetadataFileSize) return false;
-        if (book.Format is not ("epub" or "pdf" or "mobi" or "azw" or "azw3" or "kfx")) return false;
+        if (_coverCacheDirectory is null || book.Size <= 0) return false;
+        if (!IsWpdMetadataFormat(book.Format)) return false;
         // A sidecar from a previous scan already owns the hash, title,
         // authors and cover for this exact size+mtime. Skip the MTP copy.
         if (TryApplyCachedWpdMetadata(device, book, out var cachedIsDictionary))
@@ -274,7 +311,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         try
         {
             var localPath = session is not null
-                ? WpdKindleAccess.CopyBookToLocal(session, device, book, stagingDirectory, cancellationToken)
+                ? WpdKindleAccess.CopyBookToLocal(session, device, book, stagingDirectory, cancellationToken, objectId)
                 : await Task.Run(
                     () => WpdKindleAccess.CopyBookToLocal(device, book, stagingDirectory, cancellationToken),
                     cancellationToken);
@@ -395,8 +432,8 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         try
         {
             var sidecar = JsonSerializer.Deserialize<WpdBookSidecar>(File.ReadAllText(path));
-            if (sidecar is null) return false;
-            book.Sha256 = sidecar.Sha256 ?? string.Empty;
+            if (sidecar is null || string.IsNullOrWhiteSpace(sidecar.Sha256)) return false;
+            book.Sha256 = sidecar.Sha256;
             if (!string.IsNullOrWhiteSpace(sidecar.Title)) book.Title = sidecar.Title.Trim();
             if (!string.IsNullOrWhiteSpace(sidecar.Authors)) book.Authors = sidecar.Authors.Trim();
             book.CoverPath = FindCachedCover(device, book);

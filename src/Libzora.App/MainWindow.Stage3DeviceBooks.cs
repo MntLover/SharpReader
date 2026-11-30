@@ -188,28 +188,22 @@ public partial class MainWindow
 
         _filteredDeviceBooks = filtered.ToArray();
         if (resetPage) _devicePageIndex = 0;
-        _devicePageCount = Math.Max(1, (int)Math.Ceiling(_filteredDeviceBooks.Count / (double)DevicePageSize));
-        if (_devicePageIndex >= _devicePageCount) _devicePageIndex = _devicePageCount - 1;
-        VisibleDeviceBooks.ReplaceAll(_filteredDeviceBooks
-            .Skip(_devicePageIndex * DevicePageSize)
-            .Take(DevicePageSize));
         RebuildDeviceShelfBooks();
-        UpdateDeviceBookPaginationUi();
         UpdateDeviceBookEmptyState();
     }
 
     private void RebuildDeviceShelfBooks(bool? stackingEnabled = null)
     {
         var query = DeviceBookSearchBox?.Text?.Trim() ?? string.Empty;
-        var enabled = (stackingEnabled ?? _appSettings.StackBookSeries) && query.Length == 0;
-        var page = VisibleDeviceBooks.ToArray();
+        var enabled = (stackingEnabled ?? StackBookSeriesCheck?.IsChecked ?? _appSettings.StackBookSeries) && query.Length == 0;
+        var books = _filteredDeviceBooks;
         var seriesByDevicePath = new Dictionary<string, (string? Series, double? SeriesIndex)>(StringComparer.OrdinalIgnoreCase);
-        if (enabled && page.Length >= 2 && ViewModel.Books.Count > 0)
+        if (enabled && books.Count >= 2 && ViewModel.Books.Count > 0)
         {
             var localById = ViewModel.Books.ToDictionary(card => card.Book.Id, card => card.Book);
             var comparison = BookLibraryComparer.Compare(
                 ViewModel.Books.Select(card => card.Book),
-                page.Select(card => card.Book));
+                books.Select(card => card.Book));
             foreach (var pair in comparison.Matches ?? [])
             {
                 if (localById.TryGetValue(pair.LocalBookId, out var localBook)
@@ -219,25 +213,65 @@ public partial class MainWindow
                 }
             }
         }
+        var deviceCandidates = BuildDeviceSeriesCandidates(books, seriesByDevicePath);
         var shelf = SeriesShelfProjection.Project(
-            page,
+            books,
             enabled,
-            card =>
-            {
-                seriesByDevicePath.TryGetValue(card.Book.RelativePath, out var matchedSeries);
-                return new BookSeriesCandidate(
-                    card.Book.RelativePath,
-                    card.Book.Title,
-                    card.Book.Authors,
-                    Series: matchedSeries.Series,
-                    SeriesIndex: matchedSeries.SeriesIndex,
-                    FileTitles: [Path.GetFileNameWithoutExtension(card.Book.FileName)]);
-            },
+            card => deviceCandidates[card],
             card => card.Book.RelativePath,
             (card, key, title, members) => card.SetSeriesMembers(key, title, members),
             _deviceSeriesFronts);
-        VisibleDeviceShelfBooks.ReplaceAll(shelf);
+        _devicePageCount = Math.Max(1, (int)Math.Ceiling(shelf.Count / (double)DevicePageSize));
+        if (_devicePageIndex >= _devicePageCount) _devicePageIndex = _devicePageCount - 1;
+        var page = shelf.Skip(_devicePageIndex * DevicePageSize).Take(DevicePageSize).ToArray();
+        VisibleDeviceShelfBooks.ReplaceAll(page);
+        VisibleDeviceBooks.ReplaceAll(page.SelectMany(GetDeviceShelfCardBooks));
+        UpdateDeviceBookPaginationUi();
     }
+
+    private static readonly Regex DeviceNumberedTitle = new(
+        @"^(.+?)\s+[-–—]\s*(\d{1,3})\s+\S.*$",
+        RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(250));
+
+    private static Dictionary<KindleBookCardViewModel, BookSeriesCandidate> BuildDeviceSeriesCandidates(
+        IReadOnlyList<KindleBookCardViewModel> books,
+        IReadOnlyDictionary<string, (string? Series, double? SeriesIndex)> seriesByPath)
+    {
+        var candidates = new Dictionary<KindleBookCardViewModel, BookSeriesCandidate>();
+        var numbered = new List<(KindleBookCardViewModel Card, string Name, int Index)>();
+        foreach (var card in books)
+        {
+            seriesByPath.TryGetValue(card.Book.RelativePath, out var matched);
+            candidates[card] = new BookSeriesCandidate(card.Book.RelativePath, card.Book.Title, card.Book.Authors,
+                matched.Series, matched.SeriesIndex, [Path.GetFileNameWithoutExtension(card.Book.FileName)]);
+            if (!string.IsNullOrWhiteSpace(matched.Series)) continue;
+            var match = DeviceNumberedTitle.Match(card.Book.Title.Normalize(NormalizationForm.FormKC).Trim());
+            if (match.Success && int.TryParse(match.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var index))
+                numbered.Add((card, match.Groups[1].Value.Trim(), index));
+        }
+
+        foreach (var group in numbered.GroupBy(item => item.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (group.Select(item => item.Index).Distinct().Count() < 2) continue;
+            var authors = group.Select(item => item.Card.Book.Authors.Trim())
+                .Where(author => !UnknownDeviceAuthor(author))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            foreach (var item in group)
+            {
+                var candidate = candidates[item.Card];
+                var author = UnknownDeviceAuthor(candidate.Authors) && authors.Length == 1
+                    ? authors[0] : candidate.Authors;
+                candidates[item.Card] = candidate with { Title = $"{item.Name} Vol. {item.Index}", Authors = author };
+            }
+        }
+        return candidates;
+    }
+
+    private static bool UnknownDeviceAuthor(string author) =>
+        string.IsNullOrWhiteSpace(author)
+        || author.Trim().Equals("未知作者", StringComparison.OrdinalIgnoreCase)
+        || author.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase)
+        || author.Trim().Equals("Unknown Author", StringComparison.OrdinalIgnoreCase);
 
     private static string DevicePinyinStamp(KindleBookCardViewModel card) =>
         $"{card.Book.Title}\u001f{card.Book.Authors}\u001f{card.Book.FileName}";
@@ -278,7 +312,7 @@ public partial class MainWindow
 
     private void UpdateDeviceBookPaginationUi()
     {
-        DevicePaginationBar.IsVisible = _filteredDeviceBooks.Count > DevicePageSize;
+        DevicePaginationBar.IsVisible = _devicePageCount > 1;
         DevicePreviousPageButton.Content = T("上一页");
         DeviceNextPageButton.Content = T("下一页");
         DevicePreviousPageButton.IsEnabled = _devicePageIndex > 0;

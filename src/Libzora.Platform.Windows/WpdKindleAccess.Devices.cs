@@ -112,7 +112,9 @@ internal static partial class WpdKindleAccess
     public static IReadOnlyList<KindleBook> ScanBooks(
         KindleDevice device,
         IReadOnlySet<string> supportedExtensions,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDictionary<string, string>? objectIds = null,
+        Action<KindleBook>? onBookFound = null)
     {
         var books = new List<KindleBook>();
         dynamic? shell = null;
@@ -155,7 +157,7 @@ internal static partial class WpdKindleAccess
 
                     var extension = Path.GetExtension(name);
                     if (!supportedExtensions.Contains(extension) || !device.Profile.IsBookPath(relativePath)) continue;
-                    books.Add(new KindleBook
+                    var book = new KindleBook
                     {
                         RelativePath = relativePath,
                         Format = extension.TrimStart('.').ToLowerInvariant(),
@@ -163,7 +165,14 @@ internal static partial class WpdKindleAccess
                         ModifiedAt = ReadDateTimeOffsetProperty(child, "System.DateModified"),
                         Sha256 = string.Empty,
                         IsManagedByLibzora = false
-                    });
+                    };
+                    books.Add(book);
+                    if (objectIds is not null)
+                    {
+                        try { objectIds[relativePath] = GetWpdObjectId(child); }
+                        catch (Exception exception) when (exception is COMException or IOException) { }
+                    }
+                    onBookFound?.Invoke(book);
                 }
             }
         }

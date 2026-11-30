@@ -29,6 +29,18 @@ public sealed class KindleDeviceTests
     }
 
     [Fact]
+    public void LargeWpdBooksSkippedByOldScannerAreRetried()
+    {
+        var device = new KindleDevice { Transport = KindleTransport.Wpd };
+        var book = new KindleBook { Format = "azw3", Size = 129L * 1024 * 1024 };
+        Assert.True(KindleDeviceService.NeedsLargeWpdBookRescan(device, book, "", false));
+        Assert.False(KindleDeviceService.NeedsLargeWpdBookRescan(device, book, "hash", false));
+        Assert.False(KindleDeviceService.NeedsLargeWpdBookRescan(device, book, "", true));
+        book.Size = 128L * 1024 * 1024;
+        Assert.False(KindleDeviceService.NeedsLargeWpdBookRescan(device, book, "", false));
+    }
+
+    [Fact]
     public async Task PdfFirstPageCoverIsExtractedAndReusedByWpdMetadataCache()
     {
         var root = Path.Combine(Path.GetTempPath(), "LibzoraTests", Guid.NewGuid().ToString("N"));
@@ -140,8 +152,9 @@ public sealed class KindleDeviceTests
                 device,
                 new TestHelpers.InlineProgress<KindleScanProgress>(updates.Add));
 
-            Assert.Equal(KindleScanStage.Enumerated, updates.First().Stage);
+            Assert.Equal(KindleScanStage.Discovered, updates.First().Stage);
             Assert.Empty(Assert.Single(updates.First().Books).Sha256);
+            Assert.Contains(updates, update => update.Stage == KindleScanStage.Enumerated);
             Assert.Contains(updates, update => update.Stage == KindleScanStage.Enriched);
             Assert.NotEmpty(Assert.Single(books).Sha256);
         }
