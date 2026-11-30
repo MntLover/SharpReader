@@ -101,6 +101,14 @@ public partial class MainWindow
         if (membership is not null && membership.AccountId == status.User?.Id && membership.Region == status.Region)
             _accountNavigationMembership = membership;
         _syncAccountStatus = status;
+        RefreshAccountNavigationText();
+        UpdateAccountSyncPresentation();
+        UpdateS3SettingsDraftState();
+    }
+
+    private void RefreshAccountNavigationText()
+    {
+        if (_syncAccountStatus is not { } status) return;
         var tier = AccountVisuals.Tier(_accountNavigationMembership);
         AccountNavigationText.Text = UiText.Get(status.IsLoggedIn ? "已登录" : "登录");
         AccountNavigationIcon.Data = AccountVisuals.MembershipIcon(tier, status.IsLoggedIn);
@@ -109,8 +117,6 @@ public partial class MainWindow
         var tooltip = status.IsLoggedIn ? status.User!.Username + "\n" + region
             + (_accountNavigationMembership is null ? "" : " · " + UiText.Get(MemberEntitlements.TierName(tier))) : region;
         AccountNavigationButton.SetValue(Avalonia.Controls.ToolTip.TipProperty, tooltip);
-        UpdateAccountSyncPresentation();
-        UpdateS3SettingsDraftState();
     }
 
     private void UpdateAccountSyncPresentation()

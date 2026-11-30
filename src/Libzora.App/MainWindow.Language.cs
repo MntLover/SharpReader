@@ -10,6 +10,24 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private void RefreshLanguageSelectors()
+    {
+        var suppressAutoSave = _suppressAppSettingsAutoSave;
+        var updatingOnboarding = _onboardingUpdatingLanguage;
+        _suppressAppSettingsAutoSave = true;
+        _onboardingUpdatingLanguage = true;
+        try
+        {
+            SelectLanguageItem(UiLanguageBox, UiText.CurrentLanguage);
+            SelectLanguageItem(OnboardingLanguageBox, UiText.CurrentLanguage);
+        }
+        finally
+        {
+            _suppressAppSettingsAutoSave = suppressAutoSave;
+            _onboardingUpdatingLanguage = updatingOnboarding;
+        }
+    }
+
     private static void SelectLanguageItem(ComboBox box, string? language)
     {
         var normalized = UiText.NormalizeLanguage(language);

@@ -56,7 +56,7 @@ public partial class MainWindow
             {
                 if (_appSettings.PendingUpdateDownloadedAt is not null)
                 {
-                    AboutUpdateStatusText.Text = T("更新成功，当前版本 {0}", currentVersion);
+                    SetLocalizedStatusText(AboutUpdateStatusText, () => T("更新成功，当前版本 {0}", currentVersion));
                     _ = ShowMessageAsync(T("更新成功"), T("已更新至 {0}。可在“关于”中检查是否有更新版本。", currentVersion));
                 }
                 _pendingUpdateVersion = null;
@@ -77,9 +77,10 @@ public partial class MainWindow
                 _appSettings.PendingUpdateReleaseNotes,
                 _appSettings.PendingUpdateReleaseNotesEnglish,
                 packageReady: true);
-            AboutUpdateStatusText.Text = _appSettings.PendingUpdateInstallStartedAt is not null
+            var installWasStarted = _appSettings.PendingUpdateInstallStartedAt is not null;
+            SetLocalizedStatusText(AboutUpdateStatusText, () => installWasStarted
                 ? T("上次安装未完成，点击更新按钮重试 {0}", storedVersion)
-                : T("更新包已下载，点击更新按钮安装 {0}", storedVersion);
+                : T("更新包已下载，点击更新按钮安装 {0}", storedVersion));
             return;
         }
 
@@ -91,7 +92,7 @@ public partial class MainWindow
             storedVersion,
             _appSettings.PendingUpdateReleaseNotes,
             _appSettings.PendingUpdateReleaseNotesEnglish);
-        AboutUpdateStatusText.Text = T("发现新版本 {0}", storedVersion);
+        SetLocalizedStatusText(AboutUpdateStatusText, () => T("发现新版本 {0}", storedVersion));
     }
 
     private async Task CheckForUpdatesAfterStartupAsync(CancellationToken cancellationToken)
@@ -169,7 +170,7 @@ public partial class MainWindow
         // during Click leaves the pressed/disabled rectangle on screen.
         CheckForUpdatesButton.Classes.Add("updating");
         ToolTip.SetIsOpen(CheckForUpdatesButton, false);
-        AboutUpdateStatusText.Text = T("正在检查更新…");
+        SetLocalizedStatusText(AboutUpdateStatusText, () => T("正在检查更新…"));
         try
         {
             var currentVersion = ApplicationVersion.GetDisplayVersion(typeof(MainWindow).Assembly);
@@ -197,13 +198,13 @@ public partial class MainWindow
 
             if (update is null)
             {
-                AboutUpdateStatusText.Text = T("当前 {0} 已是最新版本", currentVersion);
+                SetLocalizedStatusText(AboutUpdateStatusText, () => T("当前 {0} 已是最新版本", currentVersion));
                 if (userInitiated)
                     await ShowMessageAsync(T("检查更新"), T("当前版本 {0} 已是最新版本。", currentVersion));
                 return;
             }
 
-            AboutUpdateStatusText.Text = T("发现新版本 {0}", update.Version);
+            SetLocalizedStatusText(AboutUpdateStatusText, () => T("发现新版本 {0}", update.Version));
             if (!userInitiated) return;
             if (TryGetPendingUpdatePackage(out var readyPath, out var readyVersion))
             {
@@ -222,12 +223,13 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            AboutUpdateStatusText.Text = T("已取消");
+            SetLocalizedStatusText(AboutUpdateStatusText, () => T("已取消"));
         }
         catch (Exception exception)
         {
             SoftwareLog.ErrorWithoutMessage("update.check", exception);
-            AboutUpdateStatusText.Text = T("检查更新失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(AboutUpdateStatusText, () => T("检查更新失败：{0}", UiText.Localize(errorMessage)));
             if (userInitiated)
                 await ShowMessageAsync(T("更新失败"), UiText.Localize(exception.Message));
         }
@@ -273,21 +275,22 @@ public partial class MainWindow
         if (!_updateService!.CanInstall)
         {
             OpenReleasePage(update.ReleasePage);
-            AboutUpdateStatusText.Text = _updateService.UnavailableReason;
+            var unavailableReason = _updateService.UnavailableReason;
+            SetLocalizedStatusText(AboutUpdateStatusText, () => UiText.Localize(unavailableReason));
             return;
         }
 
         var packagePath = await RunUpdateTaskAsync(
             $"Libzora {update.Version}", async (context, token) =>
             {
-                context.ReportProgress(T("正在下载"), 0, 100);
+                context.ReportLocalizedProgress(() => T("正在下载"), 0, 100);
                 var progress = new Progress<AppUpdateDownloadProgress>(value =>
-                    context.ReportProgress(T("正在下载"),
+                    context.ReportLocalizedProgress(() => T("正在下载"),
                         value.TotalBytes is > 0 ? (int)value.Percentage : null,
                         value.TotalBytes is > 0 ? 100 : null));
                 var path = await _updateService.DownloadAsync(update, progress, token);
                 await MarkPendingUpdateReadyAsync(update, path);
-                context.ReportProgress(T("下载完成"), 100, 100);
+                context.ReportLocalizedProgress(() => T("下载完成"), 100, 100);
                 return path;
             });
         await PromptPendingUpdateInstallAsync(packagePath, update.Version);
@@ -391,7 +394,7 @@ public partial class MainWindow
             update.ReleaseNotes,
             update.ReleaseNotesEnglish,
             packageReady: true);
-        AboutUpdateStatusText.Text = T("更新包已下载，点击更新按钮安装 {0}", update.Version);
+        SetLocalizedStatusText(AboutUpdateStatusText, () => T("更新包已下载，点击更新按钮安装 {0}", update.Version));
         try
         {
             await _appSettingsStore.SaveAsync(_appSettings);
@@ -424,7 +427,7 @@ public partial class MainWindow
             {
                 await ClearPendingUpdateStateAsync();
                 HideUpdateBadge();
-                AboutUpdateStatusText.Text = T("更新包已失效，请重新检查更新");
+                SetLocalizedStatusText(AboutUpdateStatusText, () => T("更新包已失效，请重新检查更新"));
                 return;
             }
 
@@ -448,7 +451,7 @@ public partial class MainWindow
                 if (!await PrepareSettingsForExitAsync()) return;
                 _appSettings = _appSettings with { PendingUpdateInstallStartedAt = DateTimeOffset.Now };
                 await _appSettingsStore.SaveAsync(_appSettings);
-                AboutUpdateStatusText.Text = T("正在启动安装程序…");
+                SetLocalizedStatusText(AboutUpdateStatusText, () => T("正在启动安装程序…"));
                 _updateService!.LaunchInstaller(packagePath);
                 _allowWindowCloseForPendingUpdate = true;
                 if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -460,7 +463,7 @@ public partial class MainWindow
             {
                 SoftwareLog.ErrorWithoutMessage("update.install", exception);
                 _allowWindowCloseForPendingUpdate = false;
-                AboutUpdateStatusText.Text = T("安装未启动，更新包已保留，可点击更新按钮重试");
+                SetLocalizedStatusText(AboutUpdateStatusText, () => T("安装未启动，更新包已保留，可点击更新按钮重试"));
                 await ShowMessageAsync(T("更新失败"), T("{0}\n\n更新包已保留，可重试安装。安装日志：{1}", UiText.Localize(exception.Message), packagePath + ".install.log"));
             }
         }

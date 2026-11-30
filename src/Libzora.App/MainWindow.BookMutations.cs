@@ -446,20 +446,23 @@ public partial class MainWindow
             await RunTrackedTaskAsync(T("格式转换"), BackgroundTaskKind.FormatConversion, async (context, token) =>
             {
                 context.ReportBooks([card.Title]);
-                context.ReportProgress(UiText.Localize(initialProgress.Message), 0, 100);
+                context.ReportLocalizedProgress(
+                    () => T("准备将 {0} 转换为 {1}…", sourceFile.Format.ToUpperInvariant(), target.ToUpperInvariant()), 0, 100);
                 var progress = new Progress<FormatConversionProgress>(value =>
                 {
                     if (token.IsCancellationRequested) return;
-                    context.ReportProgress(T("{0} → {1}：{2}", sourceFile.Format.ToUpperInvariant(),
+                    context.ReportLocalizedProgress(() => T("{0} → {1}：{2}", sourceFile.Format.ToUpperInvariant(),
                         target.ToUpperInvariant(), UiText.Localize(value.Message)), value.RoundedPercentage, 100);
                     SetTaskStatus(T("格式转换：{0}%", value.RoundedPercentage));
                 });
                 await ConvertSingleBookFileAsync(card, sourceFile, target, progress, token, sourcePath, () =>
-                    context.ReportProgress(T("正在写入书库…"), 100, 100));
+                    context.ReportLocalizedProgress(() => T("正在写入书库…"), 100, 100));
                 await RefreshLibraryAsync();
-                context.ReportProgress(T("已为《{0}》添加 {1} 格式。", card.Title, target.ToUpperInvariant()), 100, 100);
+                context.ReportLocalizedProgress(
+                    () => T("已为《{0}》添加 {1} 格式。", card.Title, target.ToUpperInvariant()), 100, 100);
                 return true;
-            }, _conversionCancellation.Token, allowRetry: false);
+            }, _conversionCancellation.Token, allowRetry: false,
+                localizedTitleFactory: () => T("格式转换"));
             SetTaskStatus(T("已为《{0}》添加 {1} 格式。", card.Title, target.ToUpperInvariant()));
         }
         catch (OperationCanceledException)

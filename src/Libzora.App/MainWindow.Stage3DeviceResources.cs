@@ -472,7 +472,8 @@ public partial class MainWindow
                         DictionaryImportProgressBar.Value = update.Percent ?? 0;
                     });
                     var imported = await RecordResourceOperationAsync(T("导入本地词典"), Path.GetFileNameWithoutExtension(path), token => Task.Run(() => _dictionaryService.ImportAsync(path,
-                        cancellationToken: token, progress: progress), token), _lifetimeCancellation.Token);
+                        cancellationToken: token, progress: progress), token), _lifetimeCancellation.Token,
+                        localizedTitleFactory: () => T("导入本地词典"));
                     if (knownIds.Add(imported.Id)) importedCount++;
                     else skippedDuplicateCount++;
                 }
@@ -543,7 +544,9 @@ public partial class MainWindow
         var resourceChanged = false;
         try
         {
-            ShowTransferToast(T("导入设备资源"), T("正在导入 {0} 个文件…", paths.Length), progress: 0);
+            ShowTransferToast(T("导入设备资源"), T("正在导入 {0} 个文件…", paths.Length), progress: 0,
+                localizedTitleFactory: () => T("导入设备资源"),
+                localizedStageFactory: () => T("正在导入 {0} 个文件…", paths.Length));
             for (var index = 0; index < paths.Length; index++)
             {
                 var path = paths[index];
@@ -554,9 +557,12 @@ public partial class MainWindow
                     resourceKind,
                     path,
                     progress: CreateRecordedTransferProgress(null),
-                    cancellationToken: token), _lifetimeCancellation.Token);
+                    cancellationToken: token), _lifetimeCancellation.Token,
+                    localizedTitleFactory: () => resourceKind == KindleResourceKind.Font ? T("导入设备字体") : T("导入设备词典"));
                 resourceChanged = true;
-                ShowTransferToast(T("导入设备资源"), T("正在导入 {0}…", Path.GetFileName(path)), progress: (index + 1) * 100 / paths.Length);
+                ShowTransferToast(T("导入设备资源"), T("正在导入 {0}…", Path.GetFileName(path)), progress: (index + 1) * 100 / paths.Length,
+                    localizedTitleFactory: () => T("导入设备资源"),
+                    localizedStageFactory: () => T("正在导入 {0}…", Path.GetFileName(path)));
             }
             InvalidateCurrentDeviceResourceCaches();
             if (CurrentDevice is { } currentDevice && !await RefreshDeviceResourceCachesAsync(currentDevice))
@@ -605,11 +611,14 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(path)) return;
         await TrackDeviceOperationAsync(async () =>
         {
-            ShowTransferToast(T("导出设备资源"), T("导出设备资源"), isIndeterminate: true);
+            ShowTransferToast(T("导出设备资源"), T("导出设备资源"), isIndeterminate: true,
+                localizedTitleFactory: () => T("导出设备资源"),
+                localizedStageFactory: () => T("导出设备资源"));
             try
             {
                 await EnsureCurrentDeviceAsync(device);
-                await RecordResourceActionAsync(resource.Kind == KindleResourceKind.Font ? T("导出设备字体") : T("导出设备词典"), Path.GetFileNameWithoutExtension(resource.FileName), token => _kindle.ExportResourceAsync(device, resource, path, token), _lifetimeCancellation.Token);
+                await RecordResourceActionAsync(resource.Kind == KindleResourceKind.Font ? T("导出设备字体") : T("导出设备词典"), Path.GetFileNameWithoutExtension(resource.FileName), token => _kindle.ExportResourceAsync(device, resource, path, token), _lifetimeCancellation.Token,
+                    localizedTitleFactory: () => resource.Kind == KindleResourceKind.Font ? T("导出设备字体") : T("导出设备词典"));
                 DeviceResourceStatusText.Text = T("已导出 {0}", resource.FileName);
                 ShowTransferToast(T("导出设备资源"), T("已导出 {0}", resource.FileName), progress: 100, autoHide: true, completed: true);
             }
@@ -630,11 +639,14 @@ public partial class MainWindow
         if (!await ConfirmAsync(T("删除设备资源"), T("确定删除设备文件 {0} 吗？", resource.RelativePath))) return;
         await TrackDeviceOperationAsync(async () =>
         {
-            ShowTransferToast(T("删除设备资源"), T("删除设备资源"), isIndeterminate: true);
+            ShowTransferToast(T("删除设备资源"), T("删除设备资源"), isIndeterminate: true,
+                localizedTitleFactory: () => T("删除设备资源"),
+                localizedStageFactory: () => T("删除设备资源"));
             try
             {
                 await EnsureCurrentDeviceAsync(device);
-                await RecordResourceActionAsync(resource.Kind == KindleResourceKind.Font ? T("删除设备字体") : T("删除设备词典"), Path.GetFileNameWithoutExtension(resource.FileName), token => _kindle.RemoveResourceAsync(device, resource, token), _lifetimeCancellation.Token);
+                await RecordResourceActionAsync(resource.Kind == KindleResourceKind.Font ? T("删除设备字体") : T("删除设备词典"), Path.GetFileNameWithoutExtension(resource.FileName), token => _kindle.RemoveResourceAsync(device, resource, token), _lifetimeCancellation.Token,
+                    localizedTitleFactory: () => resource.Kind == KindleResourceKind.Font ? T("删除设备字体") : T("删除设备词典"));
                 InvalidateCurrentDeviceResourceCaches();
                 RemoveDeletedDeviceResourceFromCacheAndView(device, resource);
                 await PersistDeviceAuxiliaryCacheBestEffortAsync(device);

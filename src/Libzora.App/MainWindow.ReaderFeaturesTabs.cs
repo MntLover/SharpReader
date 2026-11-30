@@ -77,11 +77,13 @@ public partial class MainWindow
         ReaderSearchPanel.IsVisible = true;
     }
 
-    private void ShowReaderSearchStatus(string? message)
+    private void ShowReaderSearchStatus(string? source, params object?[] args)
     {
-        ReaderSearchStatusText.Text = message ?? string.Empty;
-        ReaderSearchStatusText.IsVisible = message is not null;
-        ReaderSearchResultList.IsVisible = message is null;
+        SetLocalizedStatusText(
+            ReaderSearchStatusText,
+            source is null ? null : () => T(source, args));
+        ReaderSearchStatusText.IsVisible = source is not null;
+        ReaderSearchResultList.IsVisible = source is null;
     }
 
     private void ReaderSearchToolbarButton_Click(object? sender, RoutedEventArgs e)
@@ -107,11 +109,12 @@ public partial class MainWindow
 
         ApplyReaderPanelLayout();
         ShowReaderSearchTab();
+        _readerSearchJumpSequence++;
         ReaderTocSearchBox.PlaceholderText = T("搜索整本书…");
         ReaderTocSearchBox.Text = _readerSearchQuery;
         ShowReaderSearchStatus(string.IsNullOrWhiteSpace(_readerSearchQuery)
-            ? T("输入关键词，实时搜索整本书。")
-            : ReaderSearchResults.Count > 0 ? null : T("正在本地搜索…"));
+            ? "输入关键词，实时搜索整本书。"
+            : ReaderSearchResults.Count > 0 ? null : "正在本地搜索…");
         ReaderTocSearchBox.Focus();
         if (!string.IsNullOrWhiteSpace(_readerSearchQuery) && ReaderSearchResults.Count == 0)
         {
@@ -126,7 +129,9 @@ public partial class MainWindow
             _readerSearchQuery = ReaderTocSearchBox.Text?.Trim() ?? string.Empty;
         _readerSearchVisible = false;
         _readerWholeSearchSequence++;
+        _readerSearchJumpSequence++;
         _readerWholeSearchCancellation?.Cancel();
+        ShowReaderSearchStatus(null);
         ReaderSearchPanel.IsVisible = false;
         ReaderTocSearchBox.Text = string.Empty;
         if (_readerSearchPreviousBookmarkTabActive && restorePreviousLayout)

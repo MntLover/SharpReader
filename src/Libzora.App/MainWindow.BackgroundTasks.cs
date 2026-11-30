@@ -33,6 +33,8 @@ public partial class MainWindow
     private BackgroundTaskContext? _transferTaskContext;
     private TaskCompletionSource? _transferTaskCompletion;
     private string? _transferTaskTitle;
+    private Func<string>? _transferTaskTitleFactory;
+    private Func<string>? _taskProgressPopupTextFactory;
     private Guid? _transferTaskId;
     private int? _transferTaskProgress;
     private int? _transferTaskProgressTotal;
@@ -63,23 +65,40 @@ public partial class MainWindow
             if (!_genericTaskActive || _genericTaskContext is not null) return;
             _genericTaskCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var completion = _genericTaskCompletion;
-            var handle = BackgroundTasks.Start(TaskProgressPopupText.Text ?? T("后台任务"), BackgroundTaskKind.Other,
+            var fallbackTitle = TaskProgressPopupText.Text ?? T("后台任务");
+            var handle = BackgroundTasks.Start(fallbackTitle, BackgroundTaskKind.Other,
                 async (context, token) =>
                 {
                     _genericTaskContext = context;
                     UpdateGenericTaskProgress();
                     await completion.Task.WaitAsync(token);
-                }, _lifetimeCancellation.Token, allowRetry: false);
+                }, _lifetimeCancellation.Token, allowRetry: false,
+                localizedTitleFactory: _taskProgressPopupTextFactory);
             _displayOnlyTaskIds.Add(handle.Id);
         });
     }
 
+    private void SetTaskProgressPopupText(Func<string> textFactory)
+    {
+        _taskProgressPopupTextFactory = textFactory;
+        TaskProgressPopupText.Text = textFactory();
+    }
+
+    private void SetTaskProgressPopupText(string text)
+    {
+        _taskProgressPopupTextFactory = null;
+        TaskProgressPopupText.Text = text;
+    }
+
     private void UpdateGenericTaskProgress()
     {
-        if (!_genericTaskActive) return;
-        _genericTaskContext?.ReportProgress(TaskProgressPopupText.Text,
-            TaskProgressPopupBar.IsIndeterminate ? null : (int)TaskProgressPopupBar.Value,
-            TaskProgressPopupBar.IsIndeterminate ? null : (int)TaskProgressPopupBar.Maximum);
+        if (!_genericTaskActive || _genericTaskContext is not { } context) return;
+        var current = TaskProgressPopupBar.IsIndeterminate ? null : (int?)TaskProgressPopupBar.Value;
+        var total = TaskProgressPopupBar.IsIndeterminate ? null : (int?)TaskProgressPopupBar.Maximum;
+        if (_taskProgressPopupTextFactory is { } textFactory)
+            context.ReportLocalizedProgress(textFactory, current, total);
+        else
+            context.ReportProgress(TaskProgressPopupText.Text, current, total);
     }
 
     private void EndGenericTaskRecord()
@@ -88,31 +107,49 @@ public partial class MainWindow
         _genericTaskCompletion?.TrySetResult();
         _genericTaskCompletion = null;
         _genericTaskContext = null;
+        _taskProgressPopupTextFactory = null;
     }
 
     private void UpdateTransferTaskRecord(string title, string message, double? progress,
-        bool isIndeterminate, bool autoHide, bool completed)
+        bool isIndeterminate, bool autoHide, bool completed,
+        Func<string>? localizedTitleFactory = null, Func<string>? localizedStageFactory = null)
     {
-        if (_transferTaskCompletion is not null && _transferTaskTitle != title)
+        var sameLocalizedTask = localizedTitleFactory is not null
+            && _transferTaskTitleFactory is not null
+            && string.Equals(_transferTaskTitleFactory(), localizedTitleFactory(), StringComparison.Ordinal);
+        if (_transferTaskCompletion is not null && _transferTaskTitle != title && !sameLocalizedTask)
             EndTransferTaskRecord(new OperationCanceledException(T("任务已切换")));
         if (_transferTaskCompletion is null && !autoHide && !completed)
         {
             _transferTaskTitle = title;
+            _transferTaskTitleFactory = localizedTitleFactory;
             _transferTaskCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var completion = _transferTaskCompletion;
             var handle = BackgroundTasks.Start(title, BackgroundTaskKind.Other, async (context, token) =>
             {
                 _transferTaskContext = context;
                 await completion.Task.WaitAsync(token);
-            }, _lifetimeCancellation.Token, allowRetry: false);
+            }, _lifetimeCancellation.Token, allowRetry: false,
+                localizedTitleFactory: localizedTitleFactory);
             _transferTaskId = handle.Id;
             _displayOnlyTaskIds.Add(handle.Id);
         }
+        else if (localizedTitleFactory is not null)
+        {
+            _transferTaskTitleFactory = localizedTitleFactory;
+        }
+        if (_transferTaskCompletion is not null) _transferTaskTitle = title;
         _transferTaskProgress = !isIndeterminate && progress.HasValue
             ? (int)Math.Clamp(progress.Value, 0, 100)
             : null;
         _transferTaskProgressTotal = _transferTaskProgress.HasValue ? 100 : null;
-        _transferTaskContext?.ReportProgress(message, _transferTaskProgress, _transferTaskProgressTotal);
+        if (_transferTaskContext is { } context)
+        {
+            if (localizedStageFactory is not null)
+                context.ReportLocalizedProgress(localizedStageFactory, _transferTaskProgress, _transferTaskProgressTotal);
+            else
+                context.ReportProgress(message, _transferTaskProgress, _transferTaskProgressTotal);
+        }
         if (completed || autoHide)
             EndTransferTaskRecord(completed ? null : new InvalidOperationException(message));
     }
@@ -124,23 +161,25 @@ public partial class MainWindow
         _transferTaskCompletion = null;
         _transferTaskContext = null;
         _transferTaskTitle = null;
+        _transferTaskTitleFactory = null;
         _transferTaskId = null;
         _transferTaskProgress = null;
         _transferTaskProgressTotal = null;
         HideBackgroundTaskFlyoutIfAutoOpened();
     }
 
-    private void ReportTransferTaskStage(string stage)
-    {
+    private void ReportTransferTaskStage(string stage) =>
         _transferTaskContext?.ReportProgress(stage, _transferTaskProgress, _transferTaskProgressTotal);
-    }
+
+    private void ReportTransferTaskStage(Func<string> stageFactory) =>
+        _transferTaskContext?.ReportLocalizedProgress(stageFactory, _transferTaskProgress, _transferTaskProgressTotal);
 
     private IProgress<TransferProgress> CreateRecordedTransferProgress(IProgress<TransferProgress>? original)
     {
         var context = _resourceTaskContext.Value;
         return new RecordedTransferProgress(value =>
         {
-            context?.ReportProgress(UiText.Localize(value.Message), (int)value.Percentage, 100);
+            context?.ReportLocalizedProgress(() => UiText.Localize(value.Message), (int)value.Percentage, 100);
             original?.Report(value);
         });
     }
@@ -242,7 +281,7 @@ public partial class MainWindow
 
     private async Task<T> RunTrackedTaskAsync<T>(string title, BackgroundTaskKind kind,
         Func<BackgroundTaskContext, CancellationToken, Task<T>> operation, CancellationToken cancellationToken,
-        bool allowRetry = true)
+        bool allowRetry = true, Func<string>? localizedTitleFactory = null)
     {
         T result = default!;
         ExceptionDispatchInfo? failure = null;
@@ -260,14 +299,15 @@ public partial class MainWindow
                 failure = ExceptionDispatchInfo.Capture(exception);
                 throw;
             }
-        }, cancellationToken, allowRetry);
+        }, cancellationToken, allowRetry, localizedTitleFactory);
         await handle.Completion;
         failure?.Throw();
         return result;
     }
 
     private Task<T> RecordResourceOperationAsync<T>(string action, string name,
-        Func<CancellationToken, Task<T>> operation, CancellationToken token) =>
+        Func<CancellationToken, Task<T>> operation, CancellationToken token,
+        Func<string>? localizedTitleFactory = null) =>
         RunTrackedTaskAsync(action, BackgroundTaskKind.Other, async (context, cancellationToken) =>
         {
             context.ReportBooks([name]);
@@ -275,15 +315,16 @@ public partial class MainWindow
             _resourceTaskContext.Value = context;
             try { return await operation(cancellationToken); }
             finally { _resourceTaskContext.Value = previous; }
-        }, token, allowRetry: false);
+        }, token, allowRetry: false, localizedTitleFactory: localizedTitleFactory);
 
     private async Task RecordResourceActionAsync(string action, string name,
-        Func<CancellationToken, Task> operation, CancellationToken token) =>
+        Func<CancellationToken, Task> operation, CancellationToken token,
+        Func<string>? localizedTitleFactory = null) =>
         await RecordResourceOperationAsync(action, name, async cancellationToken =>
         {
             await operation(cancellationToken);
             return true;
-        }, token);
+        }, token, localizedTitleFactory);
 
     private void BackgroundTasksButton_Click(object? sender, RoutedEventArgs e)
     {

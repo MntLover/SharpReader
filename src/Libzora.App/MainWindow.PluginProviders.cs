@@ -333,11 +333,12 @@ public partial class MainWindow
         CancelReaderTranslationRequest();
         _readerTranslationPluginTitle = PluginTitle(plugin, provider.Id, provider.Title);
         ReaderTranslationProviderText.Text = _readerTranslationPluginTitle;
+        _readerTranslationFailureTextFactory = null;
         ReaderTranslationResultText.Text = string.Empty;
         ReaderTranslationCopyButton.IsEnabled = false;
         ReaderTranslationAnnotateButton.IsEnabled = false;
         _readerTranslationBusy = true;
-        ReaderTranslationStatusText.Text = T("正在翻译…");
+        SetReaderTranslationStatus(() => T("正在翻译…"));
         var requestSequence = ++_readerTranslationRequestSequence;
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ReaderToken);
         _readerTranslationCancellation = cancellation;
@@ -362,8 +363,9 @@ public partial class MainWindow
                 throw new InvalidOperationException(result.Error ?? "插件翻译失败。");
             var text = PluginProviderResults.ParseTranslation(result.Value)
                 ?? throw new InvalidDataException("翻译返回了空结果，请重试或切换翻译引擎。");
+            _readerTranslationFailureTextFactory = null;
             ReaderTranslationResultText.Text = text;
-            ReaderTranslationStatusText.Text = T("翻译已完成");
+            SetReaderTranslationStatus(() => T("翻译已完成"));
             ReaderTranslationCopyButton.IsEnabled = true;
             ReaderTranslationAnnotateButton.IsEnabled = true;
         }
@@ -375,8 +377,11 @@ public partial class MainWindow
             if (requestSequence != _readerTranslationRequestSequence
                 || !ReferenceEquals(_readerTranslationCancellation, cancellation))
                 return;
-            ReaderTranslationResultText.Text = T("翻译失败：{0}", UiText.Localize(exception.Message));
-            ReaderTranslationStatusText.Text = T("请重试或切换翻译引擎。");
+            var errorMessage = exception.Message;
+            Func<string> failureTextFactory = () => T("翻译失败：{0}", UiText.Localize(errorMessage));
+            _readerTranslationFailureTextFactory = failureTextFactory;
+            ReaderTranslationResultText.Text = failureTextFactory();
+            SetReaderTranslationStatus(() => T("请重试或切换翻译引擎。"));
         }
         finally
         {

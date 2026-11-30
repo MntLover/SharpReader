@@ -69,20 +69,21 @@ public partial class MainWindow
                     StringComparer.OrdinalIgnoreCase);
             SetTaskStatus(T("正在导入 {0} 个位置…", inputPaths.Length));
             ShowTaskProgressPopup();
-            TaskProgressPopupText.Text = T("正在导入 {0} 个位置…", inputPaths.Length);
+            SetTaskProgressPopupText(() => T("正在导入 {0} 个位置…", inputPaths.Length));
             var importTitle = T("书库导入");
             var importOutcome = await RunTrackedTaskAsync(importTitle, BackgroundTaskKind.Import, async (context, token) =>
             {
             context.ReportBooks(inputPaths.Select(Path.GetFileNameWithoutExtension).Select(name => name ?? string.Empty).ToArray());
             using var progress = new CoalescingUiProgress<TransferProgress>(value =>
             {
-                var message = string.IsNullOrWhiteSpace(value.Message)
+                string BuildMessage() => string.IsNullOrWhiteSpace(value.Message)
                     ? T("正在导入：{0:0}%", value.Percentage)
                     : UiText.Localize(value.Message);
-                context.ReportProgress(message, (int)value.Percentage, 100);
+                var message = BuildMessage();
+                context.ReportLocalizedProgress(BuildMessage, (int)value.Percentage, 100);
                 SetTaskStatus(message);
                 TaskProgressPopupBar.Value = value.Percentage;
-                TaskProgressPopupText.Text = message;
+                SetTaskProgressPopupText(BuildMessage);
             });
             var imported = await ViewModel.ImportAsync(
                 inputPaths,
@@ -96,7 +97,7 @@ public partial class MainWindow
             context.ReportBooks(imported.Items.Select(item => item.Book?.Title
                 ?? (item.BookId is { } id ? importedTitles.GetValueOrDefault(id) : null)
                 ?? Path.GetFileNameWithoutExtension(item.SourcePath)).ToArray());
-            context.ReportProgress(T("正在补齐阅读格式"));
+            context.ReportLocalizedProgress(() => T("正在补齐阅读格式"));
             var generated = await AutoGenerateReaderFormatsForImportsAsync(imported, token, requestedFormats, context);
             await RefreshLibraryMatchRecordsAsync(token);
             await RefreshCollectionsAsync();
@@ -107,9 +108,9 @@ public partial class MainWindow
                 : generated.GeneratedCount > 0
                     ? T("；已补齐 {0} 个 EPUB/AZW3 文件", generated.GeneratedCount)
                     : string.Empty;
-            context.ReportProgress(BuildImportSummary(imported, formatSummary));
+            context.ReportLocalizedProgress(() => BuildImportSummary(imported, formatSummary));
             return (Result: imported, AutomaticFormats: generated);
-            }, _lifetimeCancellation.Token);
+            }, _lifetimeCancellation.Token, localizedTitleFactory: () => T("书库导入"));
             var result = importOutcome.Result;
             var automaticFormats = importOutcome.AutomaticFormats;
             HideTaskProgressPopup();

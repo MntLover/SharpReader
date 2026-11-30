@@ -14,6 +14,22 @@ public partial class MainWindow
     private int _readerDictionaryRequestSequence;
     private bool _suppressReaderDictionaryPopupClosed;
 
+    private void SetReaderDictionaryLocalStatus(string? source, params object?[] args)
+    {
+        ReaderDictionaryLocalStatusText.IsVisible = source is not null;
+        SetLocalizedStatusText(
+            ReaderDictionaryLocalStatusText,
+            source is null ? null : () => T(source, args));
+    }
+
+    private void SetReaderDictionaryWikipediaStatus(string? source, params object?[] args)
+    {
+        ReaderDictionaryWikipediaStatusText.IsVisible = source is not null;
+        SetLocalizedStatusText(
+            ReaderDictionaryWikipediaStatusText,
+            source is null ? null : () => T(source, args));
+    }
+
     private async Task PerformReaderSelectionDictionaryAsync(bool preservePopup = false)
     {
         var term = (_readerPendingSelection ?? string.Empty).Trim();
@@ -22,24 +38,22 @@ public partial class MainWindow
         if (!preservePopup) HideReaderSelectionPopup();
         _readerDictionaryWikipediaArticle = null;
         ReaderDictionaryTermText.Text = term;
-        ReaderDictionaryLocalStatusText.Text = T("正在查本地词典…");
-        ReaderDictionaryLocalStatusText.IsVisible = true;
+        SetReaderDictionaryLocalStatus("正在查本地词典…");
         ReaderDictionaryEntries.SetEntries([]);
         ReaderDictionaryEntries.TermRequested -= ReaderDictionaryTermRequested;
         ReaderDictionaryEntries.TermRequested += ReaderDictionaryTermRequested;
         ReaderDictionaryWikipediaExtractText.Text = string.Empty;
-        ReaderDictionaryWikipediaStatusText.IsVisible = true;
         ReaderDictionaryWikipediaResultPanel.IsVisible = false;
         ReaderDictionaryWikipediaOpenButton.IsEnabled = false;
         StartReaderPluginDictionaryLookup(term);
 
         var canSearchWikipedia = _appSettings.NetworkEnabled
             && term.Length <= MaximumWikipediaSelectionLength;
-        ReaderDictionaryWikipediaStatusText.Text = !_appSettings.NetworkEnabled
-            ? T("网络功能已关闭；本地词典仍可用。")
+        SetReaderDictionaryWikipediaStatus(!_appSettings.NetworkEnabled
+            ? "网络功能已关闭；本地词典仍可用。"
             : !canSearchWikipedia
-                ? T("选中的内容太长，请只选一个词或短语查询维基百科。")
-                : T("正在查询维基百科…");
+                ? "选中的内容太长，请只选一个词或短语查询维基百科。"
+                : "正在查询维基百科…");
 
         ReaderDictionaryPopup.MaxHeight = Math.Min(500, Math.Max(1, ReaderWebViewHost.Bounds.Height - 16));
         ShowReaderPopupNearSelection(
@@ -65,10 +79,9 @@ public partial class MainWindow
             {
                 var entries = await localTask;
                 if (!IsCurrentReaderDictionaryRequest(requestSequence, cancellation)) return;
-                ReaderDictionaryLocalStatusText.Text = entries.Count == 0
-                    ? T("没有找到本地释义。请先在字典管理中导入本地词典。")
-                    : string.Empty;
-                ReaderDictionaryLocalStatusText.IsVisible = entries.Count == 0;
+                SetReaderDictionaryLocalStatus(entries.Count == 0
+                    ? "没有找到本地释义。请先在字典管理中导入本地词典。"
+                    : null);
                 ReaderDictionaryEntries.SetEntries(entries);
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -78,10 +91,9 @@ public partial class MainWindow
             catch (Exception exception)
             {
                 if (!IsCurrentReaderDictionaryRequest(requestSequence, cancellation)) return;
-                ReaderDictionaryLocalStatusText.Text = T(
+                SetReaderDictionaryLocalStatus(
                     "本地词典查询失败：{0}",
                     UiText.Localize(exception.Message));
-                ReaderDictionaryLocalStatusText.IsVisible = true;
             }
 
             if (wikipediaTask is null) return;
@@ -91,14 +103,13 @@ public partial class MainWindow
                 if (!IsCurrentReaderDictionaryRequest(requestSequence, cancellation)) return;
                 if (article is null)
                 {
-                    ReaderDictionaryWikipediaStatusText.Text = T("没有找到同名维基百科条目。普通词义请查本地词典。");
+                    SetReaderDictionaryWikipediaStatus("没有找到同名维基百科条目。普通词义请查本地词典。");
                     return;
                 }
 
                 _readerDictionaryWikipediaArticle = article;
                 ReaderDictionaryWikipediaExtractText.Text = article.Extract;
-                ReaderDictionaryWikipediaStatusText.Text = string.Empty;
-                ReaderDictionaryWikipediaStatusText.IsVisible = false;
+                SetReaderDictionaryWikipediaStatus(null);
                 ReaderDictionaryWikipediaOpenButton.IsEnabled = true;
                 ReaderDictionaryWikipediaResultPanel.IsVisible = true;
             }
@@ -108,7 +119,7 @@ public partial class MainWindow
             catch (Exception exception)
             {
                 if (!IsCurrentReaderDictionaryRequest(requestSequence, cancellation)) return;
-                ReaderDictionaryWikipediaStatusText.Text = T(
+                SetReaderDictionaryWikipediaStatus(
                     "维基百科查询失败：{0}",
                     UiText.Localize(exception.Message));
             }
@@ -158,7 +169,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            ReaderDictionaryWikipediaStatusText.Text = UiText.Localize(exception.Message);
+            SetReaderDictionaryWikipediaStatus(UiText.Localize(exception.Message));
         }
     }
 
@@ -166,6 +177,8 @@ public partial class MainWindow
     {
         if (_suppressReaderDictionaryPopupClosed) return;
         CancelReaderDictionaryRequest();
+        SetReaderDictionaryLocalStatus(null);
+        SetReaderDictionaryWikipediaStatus(null);
         ClearReaderSelectionAfterDictionary();
     }
 
@@ -185,6 +198,8 @@ public partial class MainWindow
             }
         }
 
+        SetReaderDictionaryLocalStatus(null);
+        SetReaderDictionaryWikipediaStatus(null);
         if (clearSelection)
             ClearReaderSelectionAfterDictionary();
     }

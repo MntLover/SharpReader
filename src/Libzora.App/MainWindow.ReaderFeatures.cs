@@ -23,6 +23,7 @@ public partial class MainWindow
     private const int MaxReaderAnnotations = 5_000;
     private const int MaxReaderBookmarks = 5_000;
     private int _readerWholeSearchSequence;
+    private int _readerSearchJumpSequence;
     private CancellationTokenSource? _readerWholeSearchCancellation;
     private readonly SemaphoreSlim _readerWholeSearchGate = new(1, 1);
     private int _readerPdfSearchSequence;

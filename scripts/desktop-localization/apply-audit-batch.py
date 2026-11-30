@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Desktop-only translation batch: the strings that were absent from every
-catalog before the localization audit (sync, device and annotation messages).
-"""
+"""Apply audited desktop-only translations for UI copy missing from language maps."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "scripts/desktop-localization"
 
 TRANSLATIONS = {
@@ -371,7 +369,7 @@ TRANSLATIONS = {
         "it": "Caricamento voce…", "pt": "Carregando entrada…", "ja": "項目を読み込み中…", "ko": "항목을 불러오는 중…",
     },
     "正常": {
-        "de": "Normal", "fr": "Normal", "es": "Normal", "it": "Normale", "pt": "Normal", "ja": "正常", "ko": "정상",
+        "de": "Regulär", "fr": "Normal", "es": "Normal", "it": "Normale", "pt": "Normal", "ja": "通常", "ko": "일반",
     },
     "注意": {
         "de": "Warnung", "fr": "Avertissement", "es": "Advertencia", "it": "Avviso", "pt": "Aviso", "ja": "注意", "ko": "주의",
@@ -431,6 +429,350 @@ TRANSLATIONS = {
         "pt": "(Posição da página {0:0.0}%, {1:0.0}%)",
         "ja": "（ページ位置 {0:0.0}%、{1:0.0}%）",
         "ko": "(페이지 위치 {0:0.0}%, {1:0.0}%)",
+    },
+    "HTTP 模式通过 token 鉴权；token 由你在 Libzora 设置中提供，接入说明不会包含 token 明文。": {
+        "de": "HTTP verwendet Token-Authentifizierung. Hinterlegen Sie das Token in den Libzora-Einstellungen; die Einrichtungsanleitung enthält es nie im Klartext.",
+        "fr": "Le mode HTTP utilise l’authentification par jeton. Renseignez le jeton dans les paramètres de Libzora ; les instructions ne l’incluent jamais en clair.",
+        "es": "El modo HTTP usa autenticación mediante token. Configura el token en Libzora; las instrucciones nunca lo incluyen en texto claro.",
+        "it": "La modalità HTTP usa l’autenticazione tramite token. Inserisci il token nelle impostazioni di Libzora; le istruzioni non lo includono mai in chiaro.",
+        "pt": "O modo HTTP usa autenticação por token. Informe o token nas configurações do Libzora; as instruções nunca o exibem em texto simples.",
+        "ja": "HTTP モードではトークン認証を使用します。Libzora の設定でトークンを指定してください。接続手順にトークンの平文は含まれません。",
+        "ko": "HTTP 모드는 토큰 인증을 사용합니다. Libzora 설정에서 토큰을 입력하세요. 연결 안내에는 토큰 원문이 포함되지 않습니다.",
+    },
+    "Libzora 备份": {
+        "de": "Libzora-Sicherung", "fr": "Sauvegarde Libzora", "es": "Copia de seguridad de Libzora",
+        "it": "Backup di Libzora", "pt": "Backup do Libzora", "ja": "Libzora バックアップ", "ko": "Libzora 백업",
+    },
+    "Libzora 将等待正在进行的传输完成，再停止访问设备。完成后可拔出连接线。": {
+        "de": "Libzora wartet, bis laufende Übertragungen abgeschlossen sind, und beendet dann den Gerätezugriff. Danach können Sie das Kabel abziehen.",
+        "fr": "Libzora attendra la fin des transferts en cours avant d’arrêter l’accès à l’appareil. Vous pourrez ensuite débrancher le câble.",
+        "es": "Libzora esperará a que terminen las transferencias en curso antes de dejar de acceder al dispositivo. Después podrás desconectar el cable.",
+        "it": "Libzora attenderà il completamento dei trasferimenti in corso prima di interrompere l’accesso al dispositivo. Poi potrai scollegare il cavo.",
+        "pt": "O Libzora aguardará o fim das transferências em andamento antes de encerrar o acesso ao dispositivo. Depois, você poderá desconectar o cabo.",
+        "ja": "Libzora は転送の完了を待ってからデバイスへのアクセスを停止します。その後、ケーブルを取り外せます。",
+        "ko": "Libzora는 진행 중인 전송이 끝날 때까지 기다린 뒤 기기 접근을 중지합니다. 완료되면 케이블을 분리할 수 있습니다.",
+    },
+    "Libzora-备份-{0}{1}": {
+        "de": "Libzora-Sicherung-{0}{1}", "fr": "Libzora-sauvegarde-{0}{1}", "es": "Libzora-copia-de-seguridad-{0}{1}",
+        "it": "Libzora-backup-{0}{1}", "pt": "Libzora-backup-{0}{1}", "ja": "Libzora-バックアップ-{0}{1}", "ko": "Libzora-백업-{0}{1}",
+    },
+    "Libzora-软件日志-{0}.zip": {
+        "de": "Libzora-App-Protokolle-{0}.zip", "fr": "Libzora-journaux-app-{0}.zip", "es": "Libzora-registros-app-{0}.zip",
+        "it": "Libzora-log-app-{0}.zip", "pt": "Libzora-registros-app-{0}.zip", "ja": "Libzora-アプリログ-{0}.zip", "ko": "Libzora-앱 로그-{0}.zip",
+    },
+    "Libzora-阅读数据-{0}.csv": {
+        "de": "Libzora-Lesedaten-{0}.csv", "fr": "Libzora-données-lecture-{0}.csv", "es": "Libzora-datos-lectura-{0}.csv",
+        "it": "Libzora-dati-lettura-{0}.csv", "pt": "Libzora-dados-leitura-{0}.csv", "ja": "Libzora-読書データ-{0}.csv", "ko": "Libzora-독서 데이터-{0}.csv",
+    },
+    "Libzora-阅读资料-{0}.{1}": {
+        "de": "Libzora-Lesematerial-{0}.{1}", "fr": "Libzora-documents-lecture-{0}.{1}", "es": "Libzora-material-lectura-{0}.{1}",
+        "it": "Libzora-materiali-lettura-{0}.{1}", "pt": "Libzora-materiais-leitura-{0}.{1}", "ja": "Libzora-読書資料-{0}.{1}", "ko": "Libzora-독서 자료-{0}.{1}",
+    },
+    "京华老宋体（默认）": {
+        "de": "Jinghua Old Song (Standard)", "fr": "Jinghua Old Song (par défaut)", "es": "Jinghua Old Song (predeterminada)",
+        "it": "Jinghua Old Song (predefinito)", "pt": "Jinghua Old Song (padrão)", "ja": "京華老宋体（デフォルト）", "ko": "징화 구송체(기본값)",
+    },
+    "关于 Libzora": {
+        "de": "Über Libzora", "fr": "À propos de Libzora", "es": "Acerca de Libzora", "it": "Informazioni su Libzora",
+        "pt": "Sobre o Libzora", "ja": "Libzora について", "ko": "Libzora 정보",
+    },
+    "发现 {0}（{1}）。是否连接到 Libzora？": {
+        "de": "{0} ({1}) gefunden. Mit Libzora verbinden?", "fr": "{0} ({1}) détecté. Se connecter à Libzora ?",
+        "es": "Se encontró {0} ({1}). ¿Conectarlo a Libzora?", "it": "Trovato {0} ({1}). Connetterlo a Libzora?",
+        "pt": "{0} ({1}) encontrado. Conectar ao Libzora?", "ja": "{0}（{1}）が見つかりました。Libzora に接続しますか？",
+        "ko": "{0}({1})을(를) 찾았습니다. Libzora에 연결할까요?",
+    },
+    "同步 Kindle 批注": {
+        "de": "Kindle-Anmerkungen synchronisieren", "fr": "Synchroniser les annotations Kindle", "es": "Sincronizar anotaciones de Kindle",
+        "it": "Sincronizza annotazioni Kindle", "pt": "Sincronizar anotações do Kindle", "ja": "Kindle の注釈を同期", "ko": "Kindle 주석 동기화",
+    },
+    "同步快照版本 {0} 高于当前版本。请先升级 Libzora。": {
+        "de": "Die Sync-Snapshot-Version {0} ist neuer als die aktuelle Version. Aktualisieren Sie zuerst Libzora.",
+        "fr": "La version {0} de l’instantané de synchronisation est plus récente. Mettez d’abord Libzora à jour.",
+        "es": "La versión {0} de la instantánea de sincronización es posterior a la actual. Actualiza Libzora primero.",
+        "it": "La versione {0} dello snapshot di sincronizzazione è più recente. Aggiorna prima Libzora.",
+        "pt": "A versão {0} do snapshot de sincronização é mais recente que a atual. Atualize o Libzora primeiro.",
+        "ja": "同期スナップショットのバージョン {0} は現在のバージョンより新しいです。先に Libzora を更新してください。",
+        "ko": "동기화 스냅샷 버전 {0}이(가) 현재 버전보다 높습니다. 먼저 Libzora를 업그레이드하세요.",
+    },
+    "回退 Kindle 批注备份": {
+        "de": "Kindle-Anmerkungssicherung wiederherstellen", "fr": "Restaurer la sauvegarde des annotations Kindle",
+        "es": "Restaurar copia de seguridad de anotaciones de Kindle", "it": "Ripristinare il backup delle annotazioni Kindle",
+        "pt": "Restaurar o backup de anotações do Kindle", "ja": "Kindle の注釈バックアップを復元", "ko": "Kindle 주석 백업 복원",
+    },
+    "导入 EPUB、PDF、MOBI、AZW3 或 TXT 文件开始阅读。": {
+        "de": "Importieren Sie eine EPUB-, PDF-, MOBI-, AZW3- oder TXT-Datei, um mit dem Lesen zu beginnen.",
+        "fr": "Importez un fichier EPUB, PDF, MOBI, AZW3 ou TXT pour commencer à lire.",
+        "es": "Importa un archivo EPUB, PDF, MOBI, AZW3 o TXT para empezar a leer.",
+        "it": "Importa un file EPUB, PDF, MOBI, AZW3 o TXT per iniziare a leggere.",
+        "pt": "Importe um arquivo EPUB, PDF, MOBI, AZW3 ou TXT para começar a ler.",
+        "ja": "EPUB、PDF、MOBI、AZW3、TXT ファイルを読み込むと読書を開始できます。",
+        "ko": "EPUB, PDF, MOBI, AZW3 또는 TXT 파일을 가져와 읽기를 시작하세요.",
+    },
+    "导入 Libzora 备份": {
+        "de": "Libzora-Sicherung importieren", "fr": "Importer une sauvegarde Libzora", "es": "Importar copia de seguridad de Libzora",
+        "it": "Importa backup di Libzora", "pt": "Importar backup do Libzora", "ja": "Libzora のバックアップをインポート", "ko": "Libzora 백업 가져오기",
+    },
+    "导出 Libzora 备份": {
+        "de": "Libzora-Sicherung exportieren", "fr": "Exporter une sauvegarde Libzora", "es": "Exportar copia de seguridad de Libzora",
+        "it": "Esporta backup di Libzora", "pt": "Exportar backup do Libzora", "ja": "Libzora のバックアップをエクスポート", "ko": "Libzora 백업 내보내기",
+    },
+    "当前版本：{0}\n目标版本：{1}\n\n更新包已下载并校验。点击后将退出 Libzora，显示安装进度，完成后自动打开新版本。\n如安装失败，可重新打开 Libzora 重试。\n\n现在安装吗？": {
+        "de": "Aktuelle Version: {0}\nZielversion: {1}\n\nDas Update wurde heruntergeladen und überprüft. Beim Fortfahren wird Libzora beendet, der Installationsfortschritt angezeigt und anschließend die neue Version geöffnet.\nFalls die Installation fehlschlägt, öffnen Sie Libzora erneut und versuchen Sie es noch einmal.\n\nJetzt installieren?",
+        "fr": "Version actuelle : {0}\nVersion cible : {1}\n\nLa mise à jour a été téléchargée et vérifiée. En continuant, Libzora se fermera, affichera la progression de l’installation puis ouvrira la nouvelle version.\nEn cas d’échec, rouvrez Libzora et réessayez.\n\nInstaller maintenant ?",
+        "es": "Versión actual: {0}\nVersión de destino: {1}\n\nLa actualización se descargó y verificó. Al continuar, Libzora se cerrará, mostrará el progreso de instalación y abrirá la nueva versión al terminar.\nSi falla la instalación, vuelve a abrir Libzora e inténtalo de nuevo.\n\n¿Instalar ahora?",
+        "it": "Versione attuale: {0}\nVersione di destinazione: {1}\n\nL’aggiornamento è stato scaricato e verificato. Continuando, Libzora si chiuderà, mostrerà l’avanzamento dell’installazione e aprirà la nuova versione al termine.\nSe l’installazione non riesce, riapri Libzora e riprova.\n\nInstallare ora?",
+        "pt": "Versão atual: {0}\nVersão de destino: {1}\n\nA atualização foi baixada e verificada. Ao continuar, o Libzora será encerrado, mostrará o progresso da instalação e abrirá a nova versão ao terminar.\nSe a instalação falhar, abra o Libzora novamente e tente outra vez.\n\nInstalar agora?",
+        "ja": "現在のバージョン：{0}\n対象バージョン：{1}\n\n更新プログラムはダウンロードされ、検証済みです。続行すると Libzora を終了してインストールの進行状況を表示し、完了後に新しいバージョンを起動します。\nインストールに失敗した場合は、Libzora を再度開いてやり直してください。\n\n今すぐインストールしますか？",
+        "ko": "현재 버전: {0}\n대상 버전: {1}\n\n업데이트를 다운로드하고 검증했습니다. 계속하면 Libzora가 종료되고 설치 진행률이 표시되며, 완료 후 새 버전이 열립니다.\n설치에 실패하면 Libzora를 다시 열어 재시도하세요.\n\n지금 설치할까요?",
+    },
+    "所选位置没有 EPUB、PDF、MOBI、AZW3 或 TXT 文件。": {
+        "de": "Am ausgewählten Speicherort wurden keine EPUB-, PDF-, MOBI-, AZW3- oder TXT-Dateien gefunden.",
+        "fr": "Aucun fichier EPUB, PDF, MOBI, AZW3 ou TXT n’a été trouvé à l’emplacement choisi.",
+        "es": "No se encontraron archivos EPUB, PDF, MOBI, AZW3 o TXT en la ubicación seleccionada.",
+        "it": "Nella posizione selezionata non sono stati trovati file EPUB, PDF, MOBI, AZW3 o TXT.",
+        "pt": "Nenhum arquivo EPUB, PDF, MOBI, AZW3 ou TXT foi encontrado no local selecionado.",
+        "ja": "選択した場所に EPUB、PDF、MOBI、AZW3、TXT ファイルがありません。",
+        "ko": "선택한 위치에 EPUB, PDF, MOBI, AZW3 또는 TXT 파일이 없습니다.",
+    },
+    "打开 Libzora": {
+        "de": "Libzora öffnen", "fr": "Ouvrir Libzora", "es": "Abrir Libzora", "it": "Apri Libzora",
+        "pt": "Abrir o Libzora", "ja": "Libzora を開く", "ko": "Libzora 열기",
+    },
+    "拖入的文件或文件夹中没有 EPUB、PDF、MOBI、AZW3 或 TXT 书籍文件。": {
+        "de": "Die abgelegten Dateien und Ordner enthalten keine EPUB-, PDF-, MOBI-, AZW3- oder TXT-Bücher.",
+        "fr": "Les fichiers et dossiers déposés ne contiennent aucun livre EPUB, PDF, MOBI, AZW3 ou TXT.",
+        "es": "Los archivos y carpetas soltados no contienen libros EPUB, PDF, MOBI, AZW3 o TXT.",
+        "it": "I file e le cartelle trascinati non contengono libri EPUB, PDF, MOBI, AZW3 o TXT.",
+        "pt": "Os arquivos e pastas arrastados não contêm livros EPUB, PDF, MOBI, AZW3 ou TXT.",
+        "ja": "ドロップしたファイルやフォルダーに EPUB、PDF、MOBI、AZW3、TXT の書籍がありません。",
+        "ko": "끌어 놓은 파일이나 폴더에 EPUB, PDF, MOBI, AZW3 또는 TXT 책 파일이 없습니다.",
+    },
+    "插件": {
+        "de": "Erweiterungen", "fr": "Extensions", "es": "Complementos", "it": "Estensioni", "pt": "Extensões", "ja": "プラグイン", "ko": "플러그인",
+    },
+    "收藏夹管理": {
+        "de": "Favoriten verwalten", "fr": "Gérer les favoris", "es": "Administrar favoritos", "it": "Gestisci preferiti",
+        "pt": "Gerenciar favoritos", "ja": "お気に入りを管理", "ko": "즐겨찾기 관리",
+    },
+    "无法访问系统钥匙串，已保存的凭据暂时读不出来。为避免覆盖它们，本次运行不会保存这些设置。请解锁钥匙串后重启 Libzora。": {
+        "de": "Der System-Schlüsselbund ist nicht verfügbar; gespeicherte Anmeldedaten können nicht gelesen werden. Damit sie nicht überschrieben werden, werden diese Einstellungen während dieser Sitzung nicht gespeichert. Entsperren Sie den Schlüsselbund und starten Sie Libzora neu.",
+        "fr": "Le trousseau système est inaccessible ; les identifiants enregistrés ne peuvent pas être lus. Pour éviter de les écraser, ces paramètres ne seront pas enregistrés pendant cette session. Déverrouillez le trousseau puis redémarrez Libzora.",
+        "es": "No se puede acceder al llavero del sistema y no es posible leer las credenciales guardadas. Para evitar sobrescribirlas, estos ajustes no se guardarán durante esta sesión. Desbloquea el llavero y reinicia Libzora.",
+        "it": "Impossibile accedere al portachiavi di sistema e leggere le credenziali salvate. Per evitare di sovrascriverle, queste impostazioni non verranno salvate in questa sessione. Sblocca il portachiavi e riavvia Libzora.",
+        "pt": "Não foi possível acessar as chaves do sistema, então as credenciais salvas não podem ser lidas. Para evitar sobrescrevê-las, estas configurações não serão salvas nesta sessão. Desbloqueie as chaves e reinicie o Libzora.",
+        "ja": "システムのキーチェーンにアクセスできず、保存済みの認証情報を読み取れません。上書きを防ぐため、今回の実行中は設定を保存しません。キーチェーンのロックを解除して Libzora を再起動してください。",
+        "ko": "시스템 키체인에 접근할 수 없어 저장된 자격 증명을 읽을 수 없습니다. 덮어쓰기를 방지하기 위해 이번 실행 중에는 설정을 저장하지 않습니다. 키체인을 잠금 해제한 뒤 Libzora를 다시 시작하세요.",
+    },
+    "请为我接入 Libzora 的 MCP 服务。": {
+        "de": "Hilf mir, den MCP-Dienst von Libzora einzurichten.", "fr": "Aidez-moi à connecter le service MCP de Libzora.",
+        "es": "Ayúdame a configurar el servicio MCP de Libzora.", "it": "Aiutami a configurare il servizio MCP di Libzora.",
+        "pt": "Ajude-me a configurar o serviço MCP do Libzora.", "ja": "Libzora の MCP サービスへの接続を設定してください。", "ko": "Libzora MCP 서비스를 연결하도록 도와주세요.",
+    },
+    "请检查数据目录后重启 Libzora。": {
+        "de": "Überprüfen Sie das Datenverzeichnis und starten Sie Libzora neu.", "fr": "Vérifiez le dossier de données puis redémarrez Libzora.",
+        "es": "Comprueba la carpeta de datos y reinicia Libzora.", "it": "Controlla la cartella dei dati e riavvia Libzora.",
+        "pt": "Verifique a pasta de dados e reinicie o Libzora.", "ja": "データフォルダーを確認してから Libzora を再起動してください。", "ko": "데이터 폴더를 확인한 뒤 Libzora를 다시 시작하세요.",
+    },
+    "跟随正文": {
+        "de": "Am Fließtext ausrichten", "fr": "Suivre le corps du texte", "es": "Seguir el texto", "it": "Segui il testo",
+        "pt": "Acompanhar o texto", "ja": "本文に合わせる", "ko": "본문에 맞춤",
+    },
+    "这不是受支持的 Libzora 同步配置文件。": {
+        "de": "Dies ist keine unterstützte Libzora-Synchronisierungskonfiguration.", "fr": "Ce fichier de configuration de synchronisation Libzora n’est pas pris en charge.",
+        "es": "Este no es un archivo de configuración de sincronización de Libzora compatible.", "it": "Questo file di configurazione della sincronizzazione di Libzora non è supportato.",
+        "pt": "Este não é um arquivo de configuração de sincronização do Libzora compatível.", "ja": "これは Libzora がサポートする同期設定ファイルではありません。", "ko": "지원되는 Libzora 동기화 구성 파일이 아닙니다.",
+    },
+    "退出 Libzora": {
+        "de": "Libzora beenden", "fr": "Quitter Libzora", "es": "Salir de Libzora", "it": "Esci da Libzora",
+        "pt": "Sair do Libzora", "ja": "Libzora を終了", "ko": "Libzora 종료",
+    },
+    "选择新的 Libzora 数据目录": {
+        "de": "Neues Libzora-Datenverzeichnis auswählen", "fr": "Choisir un nouveau dossier de données Libzora",
+        "es": "Seleccionar una nueva carpeta de datos de Libzora", "it": "Scegli una nuova cartella dati di Libzora",
+        "pt": "Selecionar uma nova pasta de dados do Libzora", "ja": "新しい Libzora データフォルダーを選択", "ko": "새 Libzora 데이터 폴더 선택",
+    },
+    "重试": {
+        "de": "Erneut versuchen", "fr": "Réessayer", "es": "Reintentar", "it": "Riprova", "pt": "Tentar novamente", "ja": "再試行", "ko": "다시 시도",
+    },
+    "隐藏 Libzora": {
+        "de": "Libzora ausblenden", "fr": "Masquer Libzora", "es": "Ocultar Libzora", "it": "Nascondi Libzora",
+        "pt": "Ocultar o Libzora", "ja": "Libzora を隠す", "ko": "Libzora 숨기기",
+    },
+    "状态": {
+        "de": "Zustand", "fr": "État", "es": "Estado", "it": "Stato", "pt": "Estado", "ja": "状態", "ko": "상태",
+    },
+    "原文": {
+        "de": "Originaltext", "fr": "Texte original", "es": "Texto original", "it": "Testo originale",
+        "pt": "Texto original", "ja": "原文", "ko": "원문",
+    },
+    "QQ 邮箱": {
+        "de": "QQ-Mail", "fr": "E-mail QQ", "es": "Correo QQ", "it": "Posta QQ", "pt": "E-mail QQ", "ja": "QQ メール", "ko": "QQ 메일",
+    },
+    "163 邮箱": {
+        "de": "163-Mail", "fr": "E-mail 163", "es": "Correo 163", "it": "Posta 163", "pt": "E-mail 163", "ja": "163 メール", "ko": "163 메일",
+    },
+    "问题反馈": {
+        "de": "Rückmeldung", "fr": "Commentaires", "es": "Comentarios", "it": "Invia un commento",
+        "pt": "Enviar comentários", "ja": "フィードバック", "ko": "의견 보내기",
+    },
+    "链接": {
+        "de": "Verknüpfung", "fr": "Lien", "es": "Enlace", "it": "Collegamento", "pt": "Ligação", "ja": "リンク", "ko": "링크",
+    },
+    "代码": {
+        "de": "Quellcode", "fr": "Code", "es": "Código", "it": "Codice", "pt": "Código", "ja": "コード", "ko": "코드",
+    },
+    "可选": {
+        "de": "Wahlweise", "fr": "Facultatif", "es": "Opcional", "it": "Facoltativo", "pt": "Opcional", "ja": "任意", "ko": "선택 사항",
+    },
+    "在线": {
+        "de": "Im Internet", "fr": "En ligne", "es": "En línea", "it": "In linea", "pt": "Na internet", "ja": "オンライン", "ko": "온라인",
+    },
+    "中文章节（第 X 章 / 回 / 节）": {
+        "de": "Chinesische Kapitel (第 X 章 / 回 / 节)", "fr": "Chapitres chinois (第 X 章 / 回 / 节)",
+        "es": "Capítulos chinos (第 X 章 / 回 / 节)", "it": "Capitoli cinesi (第 X 章 / 回 / 节)",
+        "pt": "Capítulos chineses (第 X 章 / 回 / 节)", "ja": "中国語の章（第 X 章 / 回 / 节）", "ko": "중국어 장(第 X 章 / 回 / 节)",
+    },
+    "导出": {
+        "de": "Exportieren", "fr": "Exporter", "es": "Exportar", "it": "Esporta", "pt": "Exportar", "ja": "エクスポート", "ko": "내보내기",
+    },
+    "标签": {
+        "de": "Schlagwörter", "fr": "Étiquettes", "es": "Etiquetas", "it": "Etichette", "pt": "Etiquetas", "ja": "タグ", "ko": "태그",
+    },
+    "确定": {
+        "de": "Bestätigen", "fr": "Confirmer", "es": "Confirmar", "it": "Conferma", "pt": "Confirmar", "ja": "確定", "ko": "확인",
+    },
+    "端口": {
+        "de": "Port", "fr": "Port", "es": "Puerto", "it": "Porta", "pt": "Porta", "ja": "ポート", "ko": "포트",
+    },
+    "筛选": {
+        "de": "Filtern", "fr": "Filtrer", "es": "Filtrar", "it": "Filtra", "pt": "Filtrar", "ja": "絞り込む", "ko": "필터",
+    },
+    "橙色": {
+        "de": "Orange", "fr": "Orange", "es": "Naranja", "it": "Arancione", "pt": "Laranja", "ja": "オレンジ色", "ko": "주황색",
+    },
+    "维基百科（联网）": {
+        "de": "Wikipedia (im Internet)", "fr": "Wikipédia (en ligne)", "es": "Wikipedia (en línea)", "it": "Wikipedia (online)",
+        "pt": "Wikipédia (online)", "ja": "Wikipedia（オンライン）", "ko": "위키백과(온라인)",
+    },
+    "ISBN：{0}": {
+        "de": "ISBN: {0}", "fr": "ISBN : {0}", "es": "ISBN: {0}", "it": "ISBN: {0}", "pt": "ISBN: {0}", "ja": "ISBN：{0}", "ko": "ISBN: {0}",
+    },
+    "{0:0.#} 分钟": {
+        "de": "{0:0.#} Min.", "fr": "{0:0.#} min", "es": "{0:0.#} min", "it": "{0:0.#} min", "pt": "{0:0.#} min", "ja": "{0:0.#} 分", "ko": "{0:0.#}분",
+    },
+    "{0}（{1}）": {
+        "de": "{0} ({1})", "fr": "{0} ({1})", "es": "{0} ({1})", "it": "{0} ({1})", "pt": "{0} ({1})", "ja": "{0}（{1}）", "ko": "{0}({1})",
+    },
+    "“{0}”": {
+        "de": "„{0}“", "fr": "« {0} »", "es": "«{0}»", "it": "«{0}»", "pt": "“{0}”", "ja": "「{0}」", "ko": "“{0}”",
+    },
+    "《{0}》": {
+        "de": "„{0}“", "fr": "« {0} »", "es": "«{0}»", "it": "«{0}»", "pt": "“{0}”", "ja": "『{0}』", "ko": "《{0}》",
+    },
+    "《{0}》（{1}）": {
+        "de": "„{0}“ ({1})", "fr": "« {0} » ({1})", "es": "«{0}» ({1})", "it": "«{0}» ({1})",
+        "pt": "“{0}” ({1})", "ja": "『{0}』（{1}）", "ko": "《{0}》({1})",
+    },
+    "{0}：{1}": {
+        "de": "{0}: {1}", "fr": "{0} : {1}", "es": "{0}: {1}", "it": "{0}: {1}", "pt": "{0}: {1}", "ja": "{0}：{1}", "ko": "{0}: {1}",
+    },
+    "封面": {
+        "de": "Titelbild", "fr": "Couverture", "es": "Portada", "it": "Copertina", "pt": "Capa", "ja": "表紙", "ko": "표지",
+    },
+    "文本": {
+        "de": "Textinhalt", "fr": "Texte", "es": "Texto", "it": "Testo", "pt": "Texto", "ja": "テキスト", "ko": "텍스트",
+    },
+    "标签：{0}": {
+        "de": "Schlagwörter: {0}", "fr": "Étiquettes : {0}", "es": "Etiquetas: {0}", "it": "Etichette: {0}",
+        "pt": "Etiquetas: {0}", "ja": "タグ：{0}", "ko": "태그: {0}",
+    },
+    "版本 {0}": {
+        "de": "Ausgabe {0}", "fr": "Version {0}", "es": "Versión {0}", "it": "Versione {0}",
+        "pt": "Versão {0}", "ja": "バージョン {0}", "ko": "버전 {0}",
+    },
+    "版本：{0}": {
+        "de": "Version: {0}", "fr": "Version : {0}", "es": "Versión: {0}", "it": "Versione: {0}",
+        "pt": "Versão: {0}", "ja": "バージョン：{0}", "ko": "버전: {0}",
+    },
+    "自动": {
+        "de": "Automatisch", "fr": "Automatique", "es": "Automático", "it": "Automatico", "pt": "Automático", "ja": "自動", "ko": "자동",
+    },
+    "Kindle Paperwhite 11 代": {
+        "de": "Kindle Paperwhite, 11. Generation", "fr": "Kindle Paperwhite de 11e génération", "es": "Kindle Paperwhite de 11.ª generación",
+        "it": "Kindle Paperwhite di 11ª generazione", "pt": "Kindle Paperwhite de 11ª geração", "ja": "Kindle Paperwhite 第11世代", "ko": "Kindle Paperwhite 11세대",
+    },
+    "Kindle Paperwhite 12 代": {
+        "de": "Kindle Paperwhite, 12. Generation", "fr": "Kindle Paperwhite de 12e génération", "es": "Kindle Paperwhite de 12.ª generación",
+        "it": "Kindle Paperwhite di 12ª generazione", "pt": "Kindle Paperwhite de 12ª geração", "ja": "Kindle Paperwhite 第12世代", "ko": "Kindle Paperwhite 12세대",
+    },
+    "Kindle Scribe 1 代": {
+        "de": "Kindle Scribe, 1. Generation", "fr": "Kindle Scribe de 1re génération", "es": "Kindle Scribe de 1.ª generación",
+        "it": "Kindle Scribe di 1ª generazione", "pt": "Kindle Scribe de 1ª geração", "ja": "Kindle Scribe 第1世代", "ko": "Kindle Scribe 1세대",
+    },
+    "Kindle Scribe 2 代": {
+        "de": "Kindle Scribe, 2. Generation", "fr": "Kindle Scribe de 2e génération", "es": "Kindle Scribe de 2.ª generación",
+        "it": "Kindle Scribe di 2ª generazione", "pt": "Kindle Scribe de 2ª geração", "ja": "Kindle Scribe 第2世代", "ko": "Kindle Scribe 2세대",
+    },
+    "Kindle Scribe 3 代": {
+        "de": "Kindle Scribe, 3. Generation", "fr": "Kindle Scribe de 3e génération", "es": "Kindle Scribe de 3.ª generación",
+        "it": "Kindle Scribe di 3ª generazione", "pt": "Kindle Scribe de 3ª geração", "ja": "Kindle Scribe 第3世代", "ko": "Kindle Scribe 3세대",
+    },
+    "Kindle（基础版）": {
+        "de": "Kindle (Basismodell)", "fr": "Kindle (modèle de base)", "es": "Kindle (modelo básico)", "it": "Kindle (modello base)",
+        "pt": "Kindle (modelo básico)", "ja": "Kindle（ベーシックモデル）", "ko": "Kindle(기본형)",
+    },
+    "Libzora-S3连接参数-{0}{1}": {
+        "de": "Libzora-S3-Verbindungsdaten-{0}{1}", "fr": "Libzora-S3-paramètres-connexion-{0}{1}",
+        "es": "Libzora-S3-parámetros-conexión-{0}{1}", "it": "Libzora-S3-parametri-connessione-{0}{1}",
+        "pt": "Libzora-S3-parâmetros-conexão-{0}{1}", "ja": "Libzora-S3-接続設定-{0}{1}", "ko": "Libzora-S3-연결 설정-{0}{1}",
+    },
+    "米色": {
+        "de": "Beige", "fr": "Beige", "es": "Beis", "it": "Beige", "pt": "Bege", "ja": "ベージュ", "ko": "베이지",
+    },
+    "排版": {
+        "de": "Layout", "fr": "Mise en page", "es": "Diseño", "it": "Impaginazione", "pt": "Diagramação", "ja": "レイアウト", "ko": "레이아웃",
+    },
+    "更新": {
+        "de": "Aktualisierungen", "fr": "Mises à jour", "es": "Actualizaciones", "it": "Aggiornamenti", "pt": "Atualizações", "ja": "更新", "ko": "업데이트",
+    },
+    "版本 {0} · {1}": {
+        "de": "Ausgabe {0} · {1}", "fr": "Version {0} · {1}", "es": "Versión {0} · {1}", "it": "Versione {0} · {1}",
+        "pt": "Versão {0} · {1}", "ja": "バージョン {0} · {1}", "ko": "버전 {0} · {1}",
+    },
+    "中国区": {
+        "de": "China", "fr": "Chine", "es": "China", "it": "Cina", "pt": "China", "ja": "中国", "ko": "중국",
+    },
+    "买断订阅": {
+        "de": "Dauerzugang", "fr": "Accès à vie", "es": "Acceso de por vida", "it": "Accesso a vita",
+        "pt": "Acesso vitalício", "ja": "買い切りプラン", "ko": "평생 이용권",
+    },
+    "插件功能": {
+        "de": "Erweiterungsfunktionen", "fr": "Fonctions des extensions", "es": "Funciones de complementos",
+        "it": "Funzioni delle estensioni", "pt": "Funções das extensões", "ja": "プラグイン機能", "ko": "플러그인 기능",
+    },
+    "永久买断": {
+        "de": "Dauerkauf", "fr": "Achat à vie", "es": "Compra de por vida", "it": "Acquisto a vita",
+        "pt": "Compra vitalícia", "ja": "買い切り", "ko": "영구 구매",
+    },
+    "右开": {
+        "de": "Von rechts nach links", "fr": "De droite à gauche", "es": "De derecha a izquierda", "it": "Da destra a sinistra",
+        "pt": "Da direita para a esquerda", "ja": "右から左", "ko": "오른쪽에서 왼쪽",
+    },
+    "左开": {
+        "de": "Von links nach rechts", "fr": "De gauche à droite", "es": "De izquierda a derecha", "it": "Da sinistra a destra",
+        "pt": "Da esquerda para a direita", "ja": "左から右", "ko": "왼쪽에서 오른쪽",
+    },
+    "Kindle → 电脑": {
+        "de": "Kindle → Computer", "fr": "Kindle → Ordinateur", "es": "Kindle → Ordenador", "it": "Kindle → Computer",
+        "pt": "Kindle → Computador", "ja": "Kindle → パソコン", "ko": "Kindle → 컴퓨터",
+    },
+    "电脑 → Kindle": {
+        "de": "Computer → Kindle", "fr": "Ordinateur → Kindle", "es": "Ordenador → Kindle", "it": "Computer → Kindle",
+        "pt": "Computador → Kindle", "ja": "パソコン → Kindle", "ko": "컴퓨터 → Kindle",
+    },
+    "系统": {
+        "de": "System", "fr": "Système", "es": "Sistema", "it": "Sistema", "pt": "Sistema", "ja": "システム", "ko": "시스템",
     },
 }
 

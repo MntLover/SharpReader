@@ -207,6 +207,32 @@ public partial class MainWindow
         => SendReaderAiQuestionCoreAsync(question, requestKind, clearDraft, retryContext, retryHistory,
             clearDraft ? ReaderAiDraftImages.Select(item => item.Attachment).ToArray() : []);
 
+    private void SetReaderAiBusyStatus(
+        int requestSequence,
+        CancellationToken cancellationToken,
+        string source,
+        params object?[] args)
+    {
+        if (!_readerAiBusy
+            || cancellationToken.IsCancellationRequested
+            || requestSequence != _readerAiRequestSequence)
+        {
+            return;
+        }
+
+        SetLocalizedStatusText(ReaderAiStatusText, () => T(source, args));
+    }
+
+    private void SetReaderAiFinalStatus(
+        int requestSequence,
+        string source,
+        params object?[] args)
+    {
+        if (requestSequence != _readerAiRequestSequence) return;
+        SetLocalizedStatusText(ReaderAiStatusText, null);
+        ReaderAiStatusText.Text = T(source, args);
+    }
+
     private async Task SendReaderAiQuestionCoreAsync(
         string question,
         ReaderAiRequestKind requestKind,
@@ -242,6 +268,7 @@ public partial class MainWindow
             ClearReaderAiDraftImages();
         }
         foreach (var message in ReaderAiMessages) message.CanRetry = false;
+        var requestSequence = ++_readerAiRequestSequence;
         _readerAiBusy = true;
         SetReaderAiBusyState(true);
         _readerAiCancellation?.Cancel();
@@ -258,7 +285,7 @@ public partial class MainWindow
         QueueReaderAiScrollToEnd(force: true);
         ReaderAiEmptyState.IsVisible = false;
         ReaderAiSources.Clear();
-        ReaderAiStatusText.Text = T("正在查找书中相关内容…");
+        SetReaderAiBusyStatus(requestSequence, token, "正在查找书中相关内容…");
         UpdateReaderAiScope();
         UiReaderAiContext? requestContext = retryContext;
         var requiresBookEvidence = requestKind is ReaderAiRequestKind.ChapterSummary or ReaderAiRequestKind.BookSummary;
@@ -273,7 +300,7 @@ public partial class MainWindow
                 SetReaderAiRetrievalStatus("尚未进行向量检索。");
             var context = requestContext = retryContext is not null
                 ? new UiReaderAiContext(retryContext.Text, retryContext.Sources.Select(CloneReaderAiSource).ToArray(), retryContext.SelectedText, retryContext.WebSearch)
-                : await BuildReaderAiContextAsync(question, requestKind, token);
+                : await BuildReaderAiContextAsync(question, requestKind, requestSequence, token);
             assistantMessage.SetSources(context.Sources);
             token.ThrowIfCancellationRequested();
             foreach (var source in context.Sources) ReaderAiSources.Add(source);
@@ -282,8 +309,14 @@ public partial class MainWindow
                 throw new InvalidOperationException(T("没有可用的书籍文本；扫描版 PDF 需要先进行文字识别。"));
             if (!requiresBookEvidence && context.WebSearch is null && images.Count == 0)
             {
-                ReaderAiStatusText.Text = T("正在判断是否需要联网搜索…");
-                var webSearch = await BuildReaderAiWebContextAsync(question, context, hasBookEvidence, history, token);
+                SetReaderAiBusyStatus(requestSequence, token, "正在判断是否需要联网搜索…");
+                var webSearch = await BuildReaderAiWebContextAsync(
+                    question,
+                    context,
+                    hasBookEvidence,
+                    history,
+                    requestSequence,
+                    token);
                 context = requestContext = context with { WebSearch = webSearch };
             }
             if (context.WebSearch is { Query.Length: > 0 } web)
@@ -291,11 +324,20 @@ public partial class MainWindow
                     ? T("联网搜索暂不可用，使用现有信息回答。")
                     : web.Results.Count > 0 ? T("已联网搜索 · {0} 条结果", web.Results.Count)
                     : T("联网搜索未找到可用结果，使用现有信息回答。");
-            ReaderAiStatusText.Text = context.WebSearch is { Results.Count: > 0 } searched
-                ? T("正在生成回答 · {0} 条网页结果", searched.Results.Count)
-                : hasBookEvidence
-                ? T("正在生成回答 · {0} 处来源", context.Sources.Count)
-                : T("正在生成回答 · 补充知识");
+            if (context.WebSearch is { Results.Count: > 0 } searched)
+                SetReaderAiBusyStatus(
+                    requestSequence,
+                    token,
+                    "正在生成回答 · {0} 条网页结果",
+                    searched.Results.Count);
+            else if (hasBookEvidence)
+                SetReaderAiBusyStatus(
+                    requestSequence,
+                    token,
+                    "正在生成回答 · {0} 处来源",
+                    context.Sources.Count);
+            else
+                SetReaderAiBusyStatus(requestSequence, token, "正在生成回答 · 补充知识");
             var instructions = BuildReaderAiInstructions(requestKind);
             var prompt = T("用户问题：\n{0}\n\n书籍片段：\n{1}", question, hasBookEvidence
                 ? context.Text
@@ -338,7 +380,7 @@ public partial class MainWindow
             _readerAiConversation.AddRange(history);
             _readerAiConversation.Add(new AiConversationTurn("user", question) { Images = images });
             _readerAiConversation.Add(new AiConversationTurn("assistant", finalAnswer));
-            ReaderAiStatusText.Text = T("已完成 · {0:HH:mm}", DateTime.Now);
+            SetReaderAiFinalStatus(requestSequence, "已完成 · {0:HH:mm}", DateTime.Now);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -346,7 +388,7 @@ public partial class MainWindow
             assistantMessage.Update(answer.ToString(), reasoning.ToString(), isStreaming: false);
             assistantMessage.Status = T("已停止生成");
             QueueReaderAiScrollToEnd();
-            ReaderAiStatusText.Text = T("已停止生成，可重试；已生成的内容已保留。");
+            SetReaderAiFinalStatus(requestSequence, "已停止生成，可重试；已生成的内容已保留。");
         }
         catch (Exception exception)
         {
@@ -355,7 +397,10 @@ public partial class MainWindow
             assistantMessage.Update(answer.ToString(), reasoning.ToString(), isStreaming: false);
             assistantMessage.Status = T("请求失败：{0}", UiText.Localize(exception.Message));
             QueueReaderAiScrollToEnd();
-            ReaderAiStatusText.Text = T("请求失败：{0}", UiText.Localize(exception.Message));
+            SetReaderAiFinalStatus(
+                requestSequence,
+                "请求失败：{0}",
+                UiText.Localize(exception.Message));
         }
         finally
         {
@@ -363,6 +408,7 @@ public partial class MainWindow
             {
                 StopReaderAiThinkingAnimation();
                 SetReaderAiBusyState(false);
+                SetLocalizedStatusText(ReaderAiStatusText, null);
                 _readerAiBusy = false;
                 _readerAiCancellation = null;
                 // Retry the same evidence, even if the reader has since changed pages.
@@ -401,13 +447,20 @@ public partial class MainWindow
 
     private async Task<UiReaderAiWebContext> BuildReaderAiWebContextAsync(
         string question, UiReaderAiContext context, bool hasBookEvidence,
-        IReadOnlyList<AiConversationTurn> history, CancellationToken cancellationToken)
+        IReadOnlyList<AiConversationTurn> history,
+        int requestSequence,
+        CancellationToken cancellationToken)
     {
         var plan = await ReaderWebSearchPlanner.PlanAsync(_aiChatClient, _readerAiSettings,
             question, context.SelectedText, context.Text, hasBookEvidence,
             history.Select(turn => turn with { Images = null }).ToArray(), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!plan.Search) return new UiReaderAiWebContext("", []);
-        ReaderAiStatusText.Text = T("正在联网搜索：{0}", plan.Query);
+        SetReaderAiBusyStatus(
+            requestSequence,
+            cancellationToken,
+            "正在联网搜索：{0}",
+            plan.Query);
         try
         {
             var results = await _readerWebSearch.SearchAsync(plan.Query, cancellationToken);

@@ -188,6 +188,7 @@ public partial class MainWindow
     private int _readerProgressSaveSequence;
     private bool _readerProgressSliderUpdating;
     private bool _readerAiBusy;
+    private int _readerAiRequestSequence;
     private bool _suppressAiProviderChange;
     private bool _suppressAiModelChange;
     private bool _suppressAiReasoningDepthChange;

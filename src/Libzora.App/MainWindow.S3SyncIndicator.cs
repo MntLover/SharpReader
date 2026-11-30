@@ -26,7 +26,7 @@ public partial class MainWindow
         new() { Interval = TimeSpan.FromMilliseconds(50) };
     private RotateTransform? _s3SyncSpinnerTransform;
     private S3SyncIndicatorState _s3SyncIndicatorState = S3SyncIndicatorState.NotConfigured;
-    private string? _s3SyncIndicatorError;
+    private Func<string>? _s3SyncIndicatorErrorFactory;
 
     private void InitializeS3SyncIndicator()
     {
@@ -48,16 +48,16 @@ public partial class MainWindow
                 : S3SyncIndicatorState.NotConfigured);
     }
 
-    private void UpdateS3SyncIndicator(S3SyncIndicatorState state, string? error = null)
+    private void UpdateS3SyncIndicator(S3SyncIndicatorState state, Func<string>? errorFactory = null)
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(() => UpdateS3SyncIndicator(state, error));
+            Dispatcher.UIThread.Post(() => UpdateS3SyncIndicator(state, errorFactory));
             return;
         }
 
         _s3SyncIndicatorState = state;
-        _s3SyncIndicatorError = error;
+        _s3SyncIndicatorErrorFactory = errorFactory;
         var syncing = state == S3SyncIndicatorState.Syncing;
         var needsAttention = state is S3SyncIndicatorState.Failed or S3SyncIndicatorState.Warning or S3SyncIndicatorState.ConfirmationRequired;
 
@@ -94,10 +94,10 @@ public partial class MainWindow
         S3SyncIndicatorState.Syncing when _s3SyncExitInProgress => T("正在退出前同步；再次关闭窗口可取消并退出"),
         S3SyncIndicatorState.Syncing => T("正在同步；点击打开设置可取消"),
         S3SyncIndicatorState.Succeeded => T("云端同步完成；点击再次同步"),
-        S3SyncIndicatorState.Warning => T("{0} 点击重试", _s3SyncIndicatorError ?? T("云端同步需要注意。")),
+        S3SyncIndicatorState.Warning => T("{0} 点击重试", _s3SyncIndicatorErrorFactory?.Invoke() ?? T("云端同步需要注意。")),
         S3SyncIndicatorState.ConfirmationRequired => T("云端同步已暂停：大量删除需要确认；点击审核"),
-        S3SyncIndicatorState.Failed when !string.IsNullOrWhiteSpace(_s3SyncIndicatorError)
-            => T("云端同步失败：{0}；点击重试", _s3SyncIndicatorError),
+        S3SyncIndicatorState.Failed when _s3SyncIndicatorErrorFactory is not null
+            => T("云端同步失败：{0}；点击重试", _s3SyncIndicatorErrorFactory()),
         S3SyncIndicatorState.Failed => T("云端同步失败；点击重试"),
         _ => T("云端同步未启用或未配置；点击打开设置")
     });
@@ -139,10 +139,10 @@ public partial class MainWindow
         {
             OpenSettingsExpander("Data", SettingsS3Expander);
             if (_s3SyncBusy) return;
-            S3SyncStatusText.Text = !settings.HasChosenCustomProvider
+            SetLocalizedStatusText(S3SyncStatusText, () => !settings.HasChosenCustomProvider
                 ? T("请确认自备 S3 / WebDAV 连接信息并保存后再同步。")
                 : settings.Enabled ? T("请先完善 云端同步设置。")
-                : T("请先开启 云端同步。 ");
+                : T("请先开启 云端同步。 "));
             return;
         }
 

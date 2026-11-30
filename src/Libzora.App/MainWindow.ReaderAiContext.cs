@@ -23,6 +23,7 @@ public partial class MainWindow
     private async Task<UiReaderAiContext> BuildReaderAiContextAsync(
         string question,
         ReaderAiRequestKind requestKind,
+        int requestSequence,
         CancellationToken cancellationToken)
     {
         var sources = new List<ReaderAiSourceViewModel>();
@@ -142,14 +143,18 @@ public partial class MainWindow
                     question,
                     _readerAiConversation,
                     cancellationToken);
+                var indexingProgressActive = new[] { 1 };
+                var progress = new Progress<EmbeddingIndexProgress>(state =>
+                {
+                    if (Volatile.Read(ref indexingProgressActive[0]) == 0) return;
+                    SetReaderAiBusyStatus(
+                        requestSequence,
+                        cancellationToken,
+                        "正在建立 AI 语义索引 {0:0}%",
+                        state.Percentage);
+                });
                 try
                 {
-                    var progress = new Progress<EmbeddingIndexProgress>(state =>
-                    {
-                        ReaderAiStatusText.Text = T(
-                            "正在建立 AI 语义索引 {0:0}%",
-                            state.Percentage);
-                    });
                     var indexResult = await _readerEmbeddingIndex.EnsureIndexedAsync(
                         book.Id,
                         bookFile.Id,
@@ -158,7 +163,10 @@ public partial class MainWindow
                         cancellationToken);
                     if (!indexResult.IsAvailable)
                     {
-                        ReaderAiStatusText.Text = T("本地语义模型不可用，正在使用关键词检索…");
+                        SetReaderAiBusyStatus(
+                            requestSequence,
+                            cancellationToken,
+                            "本地语义模型不可用，正在使用关键词检索…");
                         Debug.WriteLine($"[RAG] Semantic index unavailable: {indexResult.Message}");
                     }
                 }
@@ -168,8 +176,15 @@ public partial class MainWindow
                 }
                 catch (Exception exception)
                 {
-                    ReaderAiStatusText.Text = T("语义索引不可用，正在使用关键词检索…");
+                    SetReaderAiBusyStatus(
+                        requestSequence,
+                        cancellationToken,
+                        "语义索引不可用，正在使用关键词检索…");
                     Debug.WriteLine($"[RAG] Semantic index failed; keyword search remains available: {exception.Message}");
+                }
+                finally
+                {
+                    Volatile.Write(ref indexingProgressActive[0], 0);
                 }
 
                 retrievalResults = await _readerRetriever.RetrieveAsync(

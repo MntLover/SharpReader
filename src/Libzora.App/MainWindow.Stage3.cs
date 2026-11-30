@@ -316,10 +316,13 @@ public partial class MainWindow
         double? progress = null,
         bool isIndeterminate = false,
         bool autoHide = false,
-        bool completed = false)
+        bool completed = false,
+        Func<string>? localizedTitleFactory = null,
+        Func<string>? localizedStageFactory = null)
     {
         var transferActive = !completed && !autoHide;
-        UpdateTransferTaskRecord(title, message, progress, isIndeterminate, autoHide, completed);
+        UpdateTransferTaskRecord(title, message, progress, isIndeterminate, autoHide, completed,
+            localizedTitleFactory, localizedStageFactory);
         if (transferActive)
         {
             StopTaskSpinnerFor(TaskProgressPopupSpinnerIcon);
@@ -414,7 +417,7 @@ public partial class MainWindow
     {
         if (!_isTransferring) return;
         _transferStopRequested = true;
-        ReportTransferTaskStage(T("当前书籍发送完成后将停止…"));
+        ReportTransferTaskStage(() => T("当前书籍发送完成后将停止…"));
         SetTaskStatus(T("当前书籍发送完成后将停止发送。"));
         _transferPrefetchCancellation?.Cancel();
     }
@@ -687,7 +690,7 @@ public partial class MainWindow
     {
         if (!_isTransferring) return false;
         SetTaskStatus(T("正在发送书籍，完成或停止后才能切换功能区。"));
-        ReportTransferTaskStage(T("正在发送，请完成或停止任务后再切换功能区。"));
+        ReportTransferTaskStage(() => T("正在发送，请完成或停止任务后再切换功能区。"));
         return true;
     }
 

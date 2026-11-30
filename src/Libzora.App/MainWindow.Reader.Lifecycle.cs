@@ -281,6 +281,7 @@ public partial class MainWindow
         _readerCurrentFragment = null;
         _readerSearchSequence++;
         _readerWholeSearchSequence++;
+        _readerSearchJumpSequence++;
         ClearReaderAiCollections();
         _readerPendingSelection = null;
         _readerPendingSelectionStartOffset = 0;

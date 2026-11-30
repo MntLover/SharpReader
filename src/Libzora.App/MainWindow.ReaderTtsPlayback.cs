@@ -145,11 +145,17 @@ public partial class MainWindow
                     _readerTtsSettings.Voice,
                     StringComparison.OrdinalIgnoreCase))
                 ?.Culture ?? _readerTtsSettings.VoiceCulture;
-            _readerTtsNotice = items.Length == 0
-                ? _readerTts.Availability is { IsAvailable: false } unavailable
-                    ? unavailable.Message
-                    : T("未找到可用语音，请检查系统语音设置。")
-                : null;
+            if (items.Length == 0
+                && _readerTts.Availability is { IsAvailable: false } unavailable)
+            {
+                SetReaderTtsNoticeFromSource(unavailable.Message);
+            }
+            else
+            {
+                SetReaderTtsNotice(items.Length == 0
+                    ? "未找到可用语音，请检查系统语音设置。"
+                    : null);
+            }
             UpdateReaderTtsUi();
         }
         catch (OperationCanceledException)

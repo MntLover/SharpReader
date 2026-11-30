@@ -29,6 +29,23 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private readonly Dictionary<TextBlock, Func<string>> _localizedStatusTextFactories = [];
+
+    private void SetLocalizedStatusText(TextBlock status, Func<string>? textFactory)
+    {
+        if (textFactory is null)
+            _localizedStatusTextFactories.Remove(status);
+        else
+            _localizedStatusTextFactories[status] = textFactory;
+        status.Text = textFactory?.Invoke() ?? string.Empty;
+    }
+
+    private void RefreshLocalizedStatusTexts()
+    {
+        foreach (var (status, textFactory) in _localizedStatusTextFactories.ToArray())
+            status.Text = textFactory();
+    }
+
     private void ApplyApplicationIcon()
     {
         try
@@ -157,11 +174,20 @@ public partial class MainWindow
             return;
         }
 
+        RefreshLanguageSelectors();
+        RefreshLocalizedStatusTexts();
         RefreshInteractiveControlToolTips();
         UpdateReaderNavigationLabels();
-        UpdateS3SyncIndicator(_s3SyncIndicatorState, _s3SyncIndicatorError);
+        UpdateS3SyncIndicator(_s3SyncIndicatorState, _s3SyncIndicatorErrorFactory);
+        RefreshAccountNavigationText();
         UpdateAccountSyncPresentation();
         UpdateS3SettingsActions();
+        if (_backgroundTasks is not null)
+        {
+            _backgroundTasks.RefreshLocalizedText();
+            RefreshBackgroundTaskStatus();
+            RefreshBackgroundTaskRows();
+        }
         S3SyncDeviceText.Text = T("当前设备 ID：{0}", _s3SyncStoredSettings.DeviceId[..Math.Min(12, _s3SyncStoredSettings.DeviceId.Length)]);
         RefreshOnboardingLocalizedChoices();
         UpdateSidebarWidth();
@@ -172,6 +198,8 @@ public partial class MainWindow
         }
         RefreshDeviceShelfLanguage();
         RefreshLocalizedReadingMaterialsSourceFilter();
+        RefreshReadingMaterialsLocalizedText();
+        RefreshReadingDashboardLocalizedText();
         UpdateLibraryUi();
         if (_selectedCard is not null)
         {
@@ -186,6 +214,8 @@ public partial class MainWindow
         UpdateReaderAiLanguageText();
         ApplyReaderAiSettingsToControls();
         RefreshReaderTranslationLocalizedText();
+        RefreshReaderTtsLanguageStatus();
+        RefreshReaderPdfTtsStatusText();
         _ = ObserveReaderTaskAsync(
             RefreshReaderEmbeddingModelStatusAsync(_lifetimeCancellation.Token));
         UpdateCalibreDetectionStatus();
@@ -200,9 +230,10 @@ public partial class MainWindow
                 _appSettings.PendingUpdateReleaseNotes,
                 _appSettings.PendingUpdateReleaseNotesEnglish,
                 packageReady);
-            AboutUpdateStatusText.Text = packageReady
-                ? T("更新包已下载，退出应用后安装 {0}", _pendingUpdateVersion)
-                : T("发现新版本 {0}", _pendingUpdateVersion);
+            var pendingVersion = _pendingUpdateVersion;
+            SetLocalizedStatusText(AboutUpdateStatusText, () => packageReady
+                ? T("更新包已下载，退出应用后安装 {0}", pendingVersion)
+                : T("发现新版本 {0}", pendingVersion));
         }
         if (ReaderRoot.IsVisible)
         {

@@ -49,7 +49,8 @@ public partial class MainWindow
             });
             var path = files.FirstOrDefault()?.TryGetLocalPath();
             if (string.IsNullOrWhiteSpace(path)) return;
-            await RecordResourceActionAsync(T("导入本地字体"), Path.GetFileNameWithoutExtension(path), token => _fontLibrary.ImportAsync(path, token), _lifetimeCancellation.Token);
+            await RecordResourceActionAsync(T("导入本地字体"), Path.GetFileNameWithoutExtension(path), token => _fontLibrary.ImportAsync(path, token), _lifetimeCancellation.Token,
+                localizedTitleFactory: () => T("导入本地字体"));
             await RefreshManagedResourcesAsync(_lifetimeCancellation.Token);
             FontManagementStatusText.Text = T("字体已导入。");
         }
@@ -67,7 +68,8 @@ public partial class MainWindow
         if (ManagedFontList.SelectedItem is not ManagedFont font) return;
         try
         {
-            await RecordResourceActionAsync(T("删除本地字体"), font.DisplayName, token => _fontLibrary.RemoveAsync(font.Id, token), _lifetimeCancellation.Token);
+            await RecordResourceActionAsync(T("删除本地字体"), font.DisplayName, token => _fontLibrary.RemoveAsync(font.Id, token), _lifetimeCancellation.Token,
+                localizedTitleFactory: () => T("删除本地字体"));
             await RefreshManagedResourcesAsync(_lifetimeCancellation.Token);
             FontManagementStatusText.Text = T("字体已移除。");
         }
@@ -134,7 +136,8 @@ public partial class MainWindow
         if (sender is not Control { DataContext: DictionaryDefinition dictionary }) return;
         try
         {
-            await RecordResourceActionAsync(T("删除本地词典"), dictionary.Name, token => _dictionaryService.RemoveAsync(dictionary.Id, token), _lifetimeCancellation.Token);
+            await RecordResourceActionAsync(T("删除本地词典"), dictionary.Name, token => _dictionaryService.RemoveAsync(dictionary.Id, token), _lifetimeCancellation.Token,
+                localizedTitleFactory: () => T("删除本地词典"));
             await RefreshManagedResourcesAsync(_lifetimeCancellation.Token);
             DictionaryResultText.Text = T("词典已移除。");
         }

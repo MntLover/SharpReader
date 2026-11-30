@@ -63,7 +63,20 @@ public partial class MainWindow
     private bool _readerTtsEnvironmentChecked;
     private bool _readerTtsPreviewInProgress;
     private long _readerTtsHighlightVersion;
-    private string? _readerTtsNotice;
+    private int? _readerPdfTtsStatusPage;
+    private string? _readerPdfTtsStatusText;
+    private long _readerPdfTtsDocumentVersion;
+    private string? _readerTtsNoticeValue;
+    private Func<string?>? _readerTtsNoticeLocalizationFactory;
+    private string? _readerTtsNotice
+    {
+        get => _readerTtsNoticeLocalizationFactory?.Invoke() ?? _readerTtsNoticeValue;
+        set
+        {
+            _readerTtsNoticeValue = value;
+            _readerTtsNoticeLocalizationFactory = null;
+        }
+    }
     private Task? _readerTtsEnvironmentTask;
     private CancellationTokenSource? _readerSelectionTtsCancellation;
     private TtsModelStore? _readerTtsModelStore;
@@ -83,6 +96,44 @@ public partial class MainWindow
             or TtsPlaybackState.Playing
             or TtsPlaybackState.Paused
             or TtsPlaybackState.AdvancingChapter;
+
+    private void SetReaderTtsNotice(string? source, params object?[] args)
+    {
+        if (source is null)
+        {
+            _readerTtsNotice = null;
+            return;
+        }
+
+        _readerTtsNoticeLocalizationFactory = () => T(source, args);
+        _readerTtsNoticeValue = _readerTtsNoticeLocalizationFactory();
+    }
+
+    private void SetReaderTtsNoticeFromSource(string? source)
+    {
+        if (source is null)
+        {
+            _readerTtsNotice = null;
+            return;
+        }
+
+        _readerTtsNoticeLocalizationFactory = () => UiText.Localize(source);
+        _readerTtsNoticeValue = _readerTtsNoticeLocalizationFactory();
+    }
+
+    private void RefreshReaderPdfTtsStatusText()
+    {
+        if (!_readerIsPdf
+            || !ReaderRoot.IsVisible
+            || _readerPdfTtsStatusPage is not { } page
+            || !string.Equals(ReaderStatusText.Text, _readerPdfTtsStatusText, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _readerPdfTtsStatusText = T("PDF 第 {0} 页 · 正在朗读", page);
+        ReaderStatusText.Text = _readerPdfTtsStatusText;
+    }
 
     /// <summary>
     /// DEBUG TTS tracer: appends one line per event to tts-debug.log so a
@@ -213,39 +264,82 @@ public partial class MainWindow
             return null;
 
         var key = string.Join(":", _readerBookFile.Id.ToString("N"), "pdf", page.PageNumber);
+        var documentVersion = Interlocked.Increment(ref _readerPdfTtsDocumentVersion);
         return new ReaderTtsDocument(
             key,
             page.Text,
             0,
-            (start, length) => ApplyPdfReaderTtsHighlightAsync(page.PageNumber, start, length),
-            ClearPdfReaderTtsHighlight,
+            (start, length) => ApplyPdfReaderTtsHighlightAsync(
+                page.PageNumber,
+                start,
+                length,
+                documentVersion),
+            () => ClearPdfReaderTtsHighlight(documentVersion),
             (start, length) => (start, length),
             _readerBookFile.Id.ToString("N"),
             $"pdf:{page.PageNumber}");
     }
 
-    private Task ApplyPdfReaderTtsHighlightAsync(int page, int start, int length)
+    private Task ApplyPdfReaderTtsHighlightAsync(
+        int page,
+        int start,
+        int length,
+        long documentVersion)
     {
+        var version = Interlocked.Increment(ref _readerTtsHighlightVersion);
         return RunOnReaderUiAsync(() =>
         {
-            if (_readerIsPdf && page == _readerPdfPage)
+            if (documentVersion != Volatile.Read(ref _readerPdfTtsDocumentVersion)
+                || version != Volatile.Read(ref _readerTtsHighlightVersion)
+                || !_readerIsPdf
+                || !ReaderRoot.IsVisible
+                || page != _readerPdfPage)
             {
-                (CurrentReaderHost as IPdfTextHost)?.SetSpeechHighlight(start, length);
-                ReaderStatusText.Text = T("PDF 第 {0} 页 · 正在朗读", page);
+                return;
             }
+
+            (CurrentReaderHost as IPdfTextHost)?.SetSpeechHighlight(start, length);
+            _readerPdfTtsStatusPage = page;
+            _readerPdfTtsStatusText = T("PDF 第 {0} 页 · 正在朗读", page);
+            ReaderStatusText.Text = _readerPdfTtsStatusText;
         });
     }
 
-    private void ClearPdfReaderTtsHighlight()
+    private void ClearPdfReaderTtsHighlight(long documentVersion)
     {
-        if (!Dispatcher.UIThread.CheckAccess())
+        var nextDocumentVersion = documentVersion + 1;
+        if (Interlocked.CompareExchange(
+                ref _readerPdfTtsDocumentVersion,
+                nextDocumentVersion,
+                documentVersion) != documentVersion)
         {
-            Dispatcher.UIThread.Post(ClearPdfReaderTtsHighlight);
             return;
         }
-        if (!_readerIsPdf || !ReaderRoot.IsVisible) return;
-        (CurrentReaderHost as IPdfTextHost)?.ClearSpeechHighlight();
-        ResetReaderStatusText();
+
+        var highlightVersion = Interlocked.Increment(ref _readerTtsHighlightVersion);
+        void ClearOnUiThread()
+        {
+            if (nextDocumentVersion != Volatile.Read(ref _readerPdfTtsDocumentVersion)
+                || highlightVersion != Volatile.Read(ref _readerTtsHighlightVersion)
+                || !_readerIsPdf
+                || !ReaderRoot.IsVisible)
+            {
+                return;
+            }
+
+            (CurrentReaderHost as IPdfTextHost)?.ClearSpeechHighlight();
+            var statusIsCurrent = _readerPdfTtsStatusText is not null
+                && string.Equals(ReaderStatusText.Text, _readerPdfTtsStatusText, StringComparison.Ordinal);
+            _readerPdfTtsStatusPage = null;
+            _readerPdfTtsStatusText = null;
+            if (statusIsCurrent)
+                ResetReaderStatusText();
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            ClearOnUiThread();
+        else
+            Dispatcher.UIThread.Post(ClearOnUiThread);
     }
 
     private async Task<ReaderTtsDocument?> GetNextReaderTtsDocumentAsync(

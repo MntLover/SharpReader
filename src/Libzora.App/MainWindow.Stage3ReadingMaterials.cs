@@ -29,13 +29,15 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private Func<string>? _readingMaterialsStatusTextFactory;
+
     private async void ReaderNotesNavigationButton_Click(object? sender, RoutedEventArgs e)
     {
         if (BlockNavigationWhileTransferring()) return;
         SetReadingMaterialsExportMode(false);
         ShowStage3Page(ReadingMaterialsPage);
         ReadingMaterialsPageTitle.Text = T("笔记书签");
-        SetReadingMaterialsStatus(T("统一浏览本地书籍与设备的划线、笔记、批注和读后思考。"), visible: false);
+        SetReadingMaterialsStatus(() => T("统一浏览本地书籍与设备的划线、笔记、批注和读后思考。"), visible: false);
         ReadingMaterialsNotesActions.IsVisible = true;
         ReadingMaterialsSummaryBorder.IsVisible = true;
         await RefreshReadingMaterialsAsync();
@@ -270,17 +272,17 @@ public partial class MainWindow
             var kindleCount = _allStage3ReadingMaterials.Count(item => item.Source == ReadingMaterialSource.Device);
             if (CurrentDevice is { CanReadNotes: false })
             {
-                SetReadingMaterialsStatus(T("本地资料已读取；当前设备暂不支持读取笔记。"), visible: true);
+                SetReadingMaterialsStatus(() => T("本地资料已读取；当前设备暂不支持读取笔记。"), visible: true);
             }
             else if (readingMaterialsTruncated)
             {
                 SetReadingMaterialsStatus(
-                    T("本地资料已读取 · 设备 {0} 条{1}", kindleCount, T("（已限制最多 {0} 条）", MaxReadingMaterials)),
+                    () => T("本地资料已读取 · 设备 {0} 条{1}", kindleCount, T("（已限制最多 {0} 条）", MaxReadingMaterials)),
                     visible: true);
             }
             else
             {
-                SetReadingMaterialsStatus(T("本地资料已读取 · 设备 {0} 条{1}", kindleCount, string.Empty), visible: false);
+                SetReadingMaterialsStatus(() => T("本地资料已读取 · 设备 {0} 条{1}", kindleCount, string.Empty), visible: false);
             }
             UpdateKindleAnnotationSyncButtonVisibility();
             // The check copies shared books from the device; refreshing the
@@ -294,7 +296,8 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            SetReadingMaterialsStatus(T("读取阅读资料失败：{0}", UiText.Localize(exception.Message)), visible: true);
+            var errorMessage = exception.Message;
+            SetReadingMaterialsStatus(() => T("读取阅读资料失败：{0}", UiText.Localize(errorMessage)), visible: true);
         }
     }
 
@@ -369,10 +372,19 @@ public partial class MainWindow
     private void ReadingMaterialsSourceBox_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ApplyReadingMaterialsFilter();
     private void ReadingMaterialsTypeBox_SelectionChanged(object? sender, SelectionChangedEventArgs e) => ApplyReadingMaterialsFilter();
 
-    private void SetReadingMaterialsStatus(string text, bool visible = true)
+    private void RefreshReadingMaterialsLocalizedText()
     {
+        if (ReadingMaterialsPageTitle is not null)
+            ReadingMaterialsPageTitle.Text = T("笔记书签");
+        if (ReadingMaterialsStatusText is not null && _readingMaterialsStatusTextFactory is { } textFactory)
+            ReadingMaterialsStatusText.Text = textFactory();
+    }
+
+    private void SetReadingMaterialsStatus(Func<string> textFactory, bool visible = true)
+    {
+        _readingMaterialsStatusTextFactory = textFactory;
         if (ReadingMaterialsStatusText is null) return;
-        ReadingMaterialsStatusText.Text = text;
+        ReadingMaterialsStatusText.Text = textFactory();
         ReadingMaterialsStatusText.IsVisible = visible;
     }
 
@@ -458,7 +470,7 @@ public partial class MainWindow
         var item = ReadingMaterials.FirstOrDefault(candidate => candidate.IsSelected);
         if (item is null)
         {
-            SetReadingMaterialsStatus(T("请先勾选一条本地批注。"), visible: true);
+            SetReadingMaterialsStatus(() => T("请先勾选一条本地批注。"), visible: true);
             return;
         }
         await LocateReadingMaterialAsync(item);
@@ -592,8 +604,9 @@ public partial class MainWindow
         var targetBookFileId = item.LocalAnnotation?.BookFileId ?? item.LocalBookmark?.BookFileId;
         if (targetBookId is not { } bookId || targetBookFileId is not { } bookFileId)
         {
+            var isReflection = item.LocalReflection is not null;
             SetReadingMaterialsStatus(
-                item.LocalReflection is not null
+                () => isReflection
                     ? T("读后思考没有可在正文中定位的位置，请双击打开书籍详情。")
                     : T("设备笔记没有可在电脑端定位的正文位置。"),
                 visible: true);
@@ -615,7 +628,7 @@ public partial class MainWindow
         if (card is null || file is null)
         {
             if (temporaryCard) card?.Dispose();
-            SetReadingMaterialsStatus(T("找不到这条批注对应的本地书籍文件。"), visible: true);
+            SetReadingMaterialsStatus(() => T("找不到这条批注对应的本地书籍文件。"), visible: true);
             return;
         }
 

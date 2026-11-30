@@ -161,14 +161,15 @@ public partial class MainWindow
                     {
                         if (token.IsCancellationRequested) return;
                         var overall = (bookIndex * 100 + value.RoundedPercentage) / queue.Length;
-                        var message = T("正在转换《{0}》（{1}/{2}）…", volume.Title, bookIndex + 1, queue.Length);
-                        context.ReportProgress(message, overall, 100);
+                        string BuildMessage() => T("正在转换《{0}》（{1}/{2}）…", volume.Title, bookIndex + 1, queue.Length);
+                        var message = BuildMessage();
+                        context.ReportLocalizedProgress(BuildMessage, overall, 100);
                         SetTaskStatus($"{message} {value.RoundedPercentage}%");
                     });
                     try
                     {
-                        context.ReportProgress(
-                            T("正在转换《{0}》（{1}/{2}）…", volume.Title, index + 1, queue.Length),
+                        context.ReportLocalizedProgress(
+                            () => T("正在转换《{0}》（{1}/{2}）…", volume.Title, index + 1, queue.Length),
                             index * 100 / queue.Length,
                             100);
                         await ConvertSingleBookFileAsync(volume, sourceFile, target, progress, token);
@@ -187,12 +188,12 @@ public partial class MainWindow
                 if (convertedCount > 0)
                     await RefreshLibraryAsync();
 
-                var summary = failures.Count == 0
+                context.ReportLocalizedProgress(() => failures.Count == 0
                     ? T("已为系列中 {0} 本书添加 {1} 格式。", convertedCount, targetLabel)
-                    : T("系列格式转换完成：成功 {0} 本，失败 {1} 本。", convertedCount, failures.Count);
-                context.ReportProgress(summary, 100, 100);
+                    : T("系列格式转换完成：成功 {0} 本，失败 {1} 本。", convertedCount, failures.Count), 100, 100);
                 return failures.Count == 0;
-            }, _conversionCancellation.Token, allowRetry: false);
+            }, _conversionCancellation.Token, allowRetry: false,
+                localizedTitleFactory: () => T("格式转换"));
 
             var finalMessage = failures.Count == 0
                 ? T("已为系列中 {0} 本书添加 {1} 格式。", convertedCount, targetLabel)

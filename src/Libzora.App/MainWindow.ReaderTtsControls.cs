@@ -35,12 +35,12 @@ public partial class MainWindow
         try
         {
             LogTtsDebug("env.begin", "bootstrap starting");
-            _readerTtsNotice = T("正在自动准备听书环境…");
+            SetReaderTtsNotice("正在自动准备听书环境…");
             UpdateReaderTtsUi();
             var progress = new Progress<TtsSetupProgress>(update =>
             {
                 if (bootstrapCompleted) return;
-                _readerTtsNotice = update.Message;
+                SetReaderTtsNoticeFromSource(update.Message);
                 LogTtsDebug("env.progress", update.Message);
                 UpdateReaderTtsUi();
             });
@@ -57,9 +57,8 @@ public partial class MainWindow
                         _lifetimeCancellation.Token)
                     .ConfigureAwait(false);
             _readerTtsEnvironmentChecked = true;
-            _readerTtsNotice = availability.IsAvailable
-                ? null
-                : availability.Message;
+            SetReaderTtsNoticeFromSource(
+                availability.IsAvailable ? null : availability.Message);
             LogTtsDebug("env.done", $"isAvailable={availability.IsAvailable} message={availability.Message}");
         }
         catch (OperationCanceledException)
@@ -70,7 +69,7 @@ public partial class MainWindow
         catch (Exception exception)
         {
             _readerTtsEnvironmentChecked = false;
-            _readerTtsNotice = T(
+            SetReaderTtsNotice(
                 "自动准备听书环境失败：{0}",
                 UiText.Localize(exception.Message));
             LogTtsDebug("env.exception", exception.ToString());
@@ -205,25 +204,7 @@ public partial class MainWindow
             : _readerDocument is not null
                 && CurrentReaderHost is not null;
         var state = _readerTts.State;
-        var isActive = IsReaderTtsActiveState(state);
-        var buttonText = _readerTts.EnvironmentSetupInProgress
-            ? T("准备中")
-            : state switch
-            {
-                TtsPlaybackState.Generating => T("生成中"),
-                TtsPlaybackState.Playing => T("朗读中"),
-                TtsPlaybackState.Paused => T("已暂停"),
-                TtsPlaybackState.AdvancingChapter => T("跳转中"),
-                _ => T("听书")
-            };
-        // The header button is icon-only now; the state text keeps living in
-        // the accessibility name so screen readers still announce 状态.
-        AutomationProperties.SetName(ReaderTtsButton, buttonText);
-        ToolTip.SetTip(
-            ReaderTtsButton,
-            _readerTts.EnvironmentSetupInProgress
-                ? T("准备听书环境")
-                : isActive ? T("停止听书") : T("开始听书"));
+        UpdateReaderTtsStatusText(state);
         UpdateReaderTtsButtonVisualState(state);
         ReaderTtsButton.IsEnabled = _readerTts.CanOpen
             && documentAvailable
@@ -293,6 +274,49 @@ public partial class MainWindow
         ReaderTtsStopButton.IsEnabled = state is not TtsPlaybackState.Stopped;
         ReaderTtsPreviousSegmentButton.IsEnabled = _readerTts.CanSkipPrevious;
         ReaderTtsNextSegmentButton.IsEnabled = _readerTts.CanSkipNext;
+        UpdateReaderTtsFloatingUi(state);
+    }
+
+    private static string? LocalizeReaderTtsSource(string? source)
+        => string.IsNullOrWhiteSpace(source) ? null : UiText.Localize(source);
+
+    private void RefreshReaderTtsLanguageStatus()
+    {
+        var state = _readerTts.State;
+        if (!ReaderTtsPopup.IsOpen
+            && !_readerTts.EnvironmentSetupInProgress
+            && !IsReaderTtsActiveState(state))
+        {
+            return;
+        }
+
+        UpdateReaderTtsStatusText(state);
+    }
+
+    private void UpdateReaderTtsStatusText(TtsPlaybackState state)
+    {
+        if (ReaderTtsButton is not null)
+        {
+            var buttonText = _readerTts.EnvironmentSetupInProgress
+                ? T("准备中")
+                : state switch
+                {
+                    TtsPlaybackState.Generating => T("生成中"),
+                    TtsPlaybackState.Playing => T("朗读中"),
+                    TtsPlaybackState.Paused => T("已暂停"),
+                    TtsPlaybackState.AdvancingChapter => T("跳转中"),
+                    _ => T("听书")
+                };
+            // Keep the active state in the accessibility name for the icon-only header control.
+            AutomationProperties.SetName(ReaderTtsButton, buttonText);
+            ToolTip.SetTip(
+                ReaderTtsButton,
+                _readerTts.EnvironmentSetupInProgress
+                    ? T("准备听书环境")
+                    : IsReaderTtsActiveState(state) ? T("停止听书") : T("开始听书"));
+        }
+
+        if (ReaderTtsStatusText is null) return;
         ReaderTtsStatusText.Text = _readerTtsPreviewInProgress
             ? T("正在试听：{0}", TtsService.GetPreviewText(
                 _readerTtsSettings.Voice,
@@ -313,15 +337,13 @@ public partial class MainWindow
                     "听书失败：{0}",
                     UiText.Localize(_readerTts.Message ?? T("未知错误"))),
                 _ => _readerTts.EnvironmentSetupInProgress
-                    ? _readerTts.EnvironmentMessage ?? T("正在自动准备听书环境…")
+                    ? LocalizeReaderTtsSource(_readerTts.EnvironmentMessage) ?? T("正在自动准备听书环境…")
                     : _readerTtsNotice
-                    ?? _readerTts.EnvironmentMessage
-                    ?? (_readerTts.Availability is { IsAvailable: false } unavailable
-                        ? unavailable.Message
-                        : string.Empty)
+                    ?? (LocalizeReaderTtsSource(_readerTts.EnvironmentMessage)
+                        ?? (_readerTts.Availability is { IsAvailable: false } unavailable
+                            ? LocalizeReaderTtsSource(unavailable.Message)
+                            : string.Empty))
             };
-
-        UpdateReaderTtsFloatingUi(state);
     }
 
     private void UpdateReaderTtsButtonVisualState(TtsPlaybackState state)

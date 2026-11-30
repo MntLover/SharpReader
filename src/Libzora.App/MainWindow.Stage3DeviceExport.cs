@@ -104,7 +104,9 @@ public partial class MainWindow
         var calibreMissing = false;
         var failureDetails = new List<string>();
         TaskProgressPopupBar.Value = 0;
-        ShowTransferToast(T("导出到电脑书库"), T("正在从设备导出 {0} 本书…", pending.Length), progress: 0);
+        ShowTransferToast(T("导出到电脑书库"), T("正在从设备导出 {0} 本书…", pending.Length), progress: 0,
+            localizedTitleFactory: () => T("导出到电脑书库"),
+            localizedStageFactory: () => T("正在从设备导出 {0} 本书…", pending.Length));
         ShowTaskProgressPopup(recordTask: false);
         var acceptProgressUpdates = true;
         try
@@ -126,7 +128,9 @@ public partial class MainWindow
                         ShowTransferToast(
                             T("导出到电脑书库"),
                             T("正在导出《{0}》（{1}/{2}）…", card.Title, index + 1, pending.Length),
-                            progress: (index * 100 + Math.Min(100, value.Percentage)) / pending.Length);
+                            progress: (index * 100 + Math.Min(100, value.Percentage)) / pending.Length,
+                            localizedTitleFactory: () => T("导出到电脑书库"),
+                            localizedStageFactory: () => T("正在导出《{0}》（{1}/{2}）…", card.Title, index + 1, pending.Length));
                         TaskProgressPopupBar.Value = (index * 100 + Math.Min(100, value.Percentage)) / pending.Length;
                     });
                     DevicePageStatusText.Text = T("正在从设备读取《{0}》（{1}/{2}）…", card.Title, index + 1, pending.Length);
@@ -136,7 +140,8 @@ public partial class MainWindow
                         card.Book,
                         bookDirectory,
                         CreateRecordedTransferProgress(progress),
-                        token), _lifetimeCancellation.Token);
+                        token), _lifetimeCancellation.Token,
+                        localizedTitleFactory: () => T("从设备导出书籍"));
                     var importPath = localSource;
                     if (BookFormatConversionPolicy.Normalize(card.Book.Format) == "kfx")
                     {
@@ -288,7 +293,11 @@ public partial class MainWindow
         ShowTransferToast(
             T("从设备删除书籍"),
             selected.Count == 1 ? T("正在删除《{0}》…", selected[0].Title) : T("正在删除 {0} 本书…", selected.Count),
-            progress: 0);
+            progress: 0,
+            localizedTitleFactory: () => T("从设备删除书籍"),
+            localizedStageFactory: () => selected.Count == 1
+                ? T("正在删除《{0}》…", selected[0].Title)
+                : T("正在删除 {0} 本书…", selected.Count));
         try
         {
             await WaitForDeviceBookReadsAsync(device);
@@ -302,7 +311,9 @@ public partial class MainWindow
                 ShowTransferToast(
                     T("从设备删除书籍"),
                     T("正在删除（{0}/{1}）…", done, selected.Count),
-                    progress: value.Percentage);
+                    progress: value.Percentage,
+                    localizedTitleFactory: () => T("从设备删除书籍"),
+                    localizedStageFactory: () => T("正在删除（{0}/{1}）…", done, selected.Count));
             });
             KindleBookRemovalResult result;
             try
@@ -311,7 +322,8 @@ public partial class MainWindow
                     T("从设备删除书籍"),
                     taskName,
                     token => _kindle.RemoveBooksAsync(device, targetBooks, progress, token),
-                    _lifetimeCancellation.Token);
+                    _lifetimeCancellation.Token,
+                    localizedTitleFactory: () => T("从设备删除书籍"));
             }
             catch (KindleBookRemovalException partial)
             {

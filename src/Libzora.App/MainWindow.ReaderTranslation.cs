@@ -17,6 +17,14 @@ public partial class MainWindow
     private bool _readerTranslationBusy;
     private string? _approvedTranslationDestination;
     private bool _suppressReaderTranslationPopupClosed;
+    private Func<string>? _readerTranslationStatusTextFactory;
+    private Func<string>? _readerTranslationFailureTextFactory;
+
+    private void SetReaderTranslationStatus(Func<string> textFactory)
+    {
+        _readerTranslationStatusTextFactory = textFactory;
+        ReaderTranslationStatusText.Text = textFactory();
+    }
 
     private async void ReaderSelectionTranslationButton_Click(object? sender, RoutedEventArgs e)
     {
@@ -51,6 +59,7 @@ public partial class MainWindow
         _readerTranslationProvider = provider;
         _readerTranslationPluginTitle = null;
         _readerTranslationSource = source;
+        _readerTranslationFailureTextFactory = null;
         ReaderTranslationResultText.Text = string.Empty;
         ReaderTranslationSourceText.Text = source;
         ReaderTranslationProviderText.Text = GetReaderTranslationProviderLabel(provider);
@@ -60,13 +69,13 @@ public partial class MainWindow
 
         if (provider != ReaderTranslationProvider.Ai)
         {
-            ReaderTranslationStatusText.Text = T("网页免费翻译已停用，请配置模型翻译服务或本地模型。");
+            SetReaderTranslationStatus(() => T("网页免费翻译已停用，请配置模型翻译服务或本地模型。"));
             return;
         }
 
         if (!_appSettings.NetworkEnabled && !translationAi.IsLocalEndpoint)
         {
-            ReaderTranslationStatusText.Text = T("网络访问已关闭，无法使用翻译。");
+            SetReaderTranslationStatus(() => T("网络访问已关闭，无法使用翻译。"));
             return;
         }
 
@@ -74,13 +83,13 @@ public partial class MainWindow
         {
             if (!_appSettings.AiEnabled)
             {
-                ReaderTranslationStatusText.Text = T("AI 已在应用设置中关闭。");
+                SetReaderTranslationStatus(() => T("AI 已在应用设置中关闭。"));
                 return;
             }
 
             if (!translationAi.IsConfigured)
             {
-                ReaderTranslationStatusText.Text = T("请先配置模型服务地址和模型；远程服务还需要 API Key。");
+                SetReaderTranslationStatus(() => T("请先配置模型服务地址和模型；远程服务还需要 API Key。"));
                 return;
             }
         }
@@ -100,7 +109,7 @@ public partial class MainWindow
         }
 
         _readerTranslationBusy = true;
-        ReaderTranslationStatusText.Text = T("正在翻译…");
+        SetReaderTranslationStatus(() => T("正在翻译…"));
         var requestSequence = ++_readerTranslationRequestSequence;
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ReaderToken);
         _readerTranslationCancellation = cancellation;
@@ -120,8 +129,9 @@ public partial class MainWindow
 
             if (string.IsNullOrWhiteSpace(result))
                 throw new InvalidDataException("翻译返回了空结果，请重试或切换翻译引擎。");
+            _readerTranslationFailureTextFactory = null;
             ReaderTranslationResultText.Text = result;
-            ReaderTranslationStatusText.Text = T("翻译已完成");
+            SetReaderTranslationStatus(() => T("翻译已完成"));
             ReaderTranslationCopyButton.IsEnabled = result.Length > 0;
             ReaderTranslationAnnotateButton.IsEnabled = !string.IsNullOrWhiteSpace(result);
         }
@@ -133,8 +143,11 @@ public partial class MainWindow
             if (requestSequence != _readerTranslationRequestSequence
                 || !ReferenceEquals(_readerTranslationCancellation, cancellation))
                 return;
-            ReaderTranslationResultText.Text = T("翻译失败：{0}", UiText.Localize(exception.Message));
-            ReaderTranslationStatusText.Text = T("请重试或切换翻译引擎。");
+            var errorMessage = exception.Message;
+            Func<string> failureTextFactory = () => T("翻译失败：{0}", UiText.Localize(errorMessage));
+            _readerTranslationFailureTextFactory = failureTextFactory;
+            ReaderTranslationResultText.Text = failureTextFactory();
+            SetReaderTranslationStatus(() => T("请重试或切换翻译引擎。"));
             ReaderTranslationCopyButton.IsEnabled = false;
             ReaderTranslationAnnotateButton.IsEnabled = false;
         }
@@ -167,7 +180,7 @@ public partial class MainWindow
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(result);
-            ReaderTranslationStatusText.Text = T("译文已复制");
+            SetReaderTranslationStatus(() => T("译文已复制"));
         }
     }
 
@@ -259,7 +272,9 @@ public partial class MainWindow
         if (ReaderTranslationHostPopup is null || !ReaderTranslationHostPopup.IsOpen) return;
         ReaderTranslationProviderText.Text = _readerTranslationPluginTitle
             ?? GetReaderTranslationProviderLabel(_readerTranslationProvider);
-        if (_readerTranslationBusy)
-            ReaderTranslationStatusText.Text = T("正在翻译…");
+        if (_readerTranslationFailureTextFactory is { } failureTextFactory)
+            ReaderTranslationResultText.Text = failureTextFactory();
+        if (_readerTranslationStatusTextFactory is { } statusTextFactory)
+            ReaderTranslationStatusText.Text = statusTextFactory();
     }
 }

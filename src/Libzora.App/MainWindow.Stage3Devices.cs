@@ -380,12 +380,13 @@ public partial class MainWindow
         var scanGeneration = ++_deviceBookScanGeneration;
         _deviceBookScanFailed = false;
 
-        DevicePageStatusText.Text = T("正在扫描设备书籍…");
-        DeviceScanPopupText.Text = DevicePageStatusText.Text;
+        Func<string> scanStatusFactory = () => T("正在扫描设备书籍…");
+        SetLocalizedStatusText(DevicePageStatusText, scanStatusFactory);
+        SetLocalizedStatusText(DeviceScanPopupText, scanStatusFactory);
         DeviceScanPopupBookText.Text = string.Empty;
         DeviceScanPopupProgress.IsIndeterminate = true;
         DeviceScanPopup.IsVisible = true;
-        DeviceBookEmptyText.Text = T("正在读取设备书库…");
+        SetLocalizedStatusText(DeviceBookEmptyText, () => T("正在读取设备书库…"));
         if (DeviceBooks.Count == 0)
             DeviceBookEmptyState.IsVisible = true;
         try
@@ -403,7 +404,7 @@ public partial class MainWindow
                 {
                     SetDeviceBooksShowingCache(true);
                     ReplaceDeviceBookCards(cached, resetPage: true);
-                    DevicePageStatusText.Text = T("正在核对设备书库，暂时显示上次记录。");
+                    SetLocalizedStatusText(DevicePageStatusText, () => T("正在核对设备书库，暂时显示上次记录。"));
                 }
             }
             var progress = new Progress<KindleScanProgress>(update =>
@@ -423,7 +424,8 @@ public partial class MainWindow
             ReplaceDeviceBookCards(books, resetPage: true);
             _libraryPresenceComparison = null;
             RefreshLibraryPresenceState();
-            DevicePageStatusText.Text = T("已读取 {0} 本书 · {1}", books.Count, device.ConnectionLabel);
+            SetLocalizedStatusText(DevicePageStatusText,
+                () => T("已读取 {0} 本书 · {1}", books.Count, device.ConnectionLabel));
             _deviceBooksLoaded = true;
             _deviceBooksDirty = false;
         }
@@ -443,18 +445,21 @@ public partial class MainWindow
             _deviceBookScanFailed = true;
             if (DeviceBooks.Count == 0)
             {
-                DeviceBookEmptyText.Text = T("扫描失败：{0}", UiText.Localize(exception.Message));
+                var errorMessage = exception.Message;
+                SetLocalizedStatusText(DeviceBookEmptyText,
+                    () => T("扫描失败：{0}", UiText.Localize(errorMessage)));
                 DeviceBookEmptyState.IsVisible = true;
-                DevicePageStatusText.Text = T("设备书库扫描失败。");
+                SetLocalizedStatusText(DevicePageStatusText, () => T("设备书库扫描失败。"));
             }
             else
             {
                 // Keep the fallback cards already published by the progressive
                 // scan. A failed enrichment pass must not turn a visible
                 // device library back into an empty state.
-                DevicePageStatusText.Text = _deviceBooksShowingCache
-                    ? T("设备书库核对失败，当前列表仅供查看；请重试：{0}", UiText.Localize(exception.Message))
-                    : T("设备信息已读取部分内容：{0}", UiText.Localize(exception.Message));
+                var errorMessage = exception.Message;
+                SetLocalizedStatusText(DevicePageStatusText, () => _deviceBooksShowingCache
+                    ? T("设备书库核对失败，当前列表仅供查看；请重试：{0}", UiText.Localize(errorMessage))
+                    : T("设备信息已读取部分内容：{0}", UiText.Localize(errorMessage)));
             }
         }
     }
@@ -473,10 +478,13 @@ public partial class MainWindow
             DeviceScanPopupBookText.Text = progress.Books.LastOrDefault()?.Title ?? string.Empty;
             return;
         }
-        DevicePageStatusText.Text = progress.Stage == KindleScanStage.Enumerated && progress.Total == 0
-            ? T("已读取设备书库，正在整理…")
-            : T("正在读取设备书籍：{0} / {1}，并补充书籍信息…", progress.Processed, progress.Total);
-        DeviceScanPopupText.Text = DevicePageStatusText.Text;
+        var processed = progress.Processed;
+        var total = progress.Total;
+        Func<string> statusFactory = progress.Stage == KindleScanStage.Enumerated && total == 0
+            ? () => T("已读取设备书库，正在整理…")
+            : () => T("正在读取设备书籍：{0} / {1}，并补充书籍信息…", processed, total);
+        SetLocalizedStatusText(DevicePageStatusText, statusFactory);
+        SetLocalizedStatusText(DeviceScanPopupText, statusFactory);
         DeviceScanPopupProgress.IsIndeterminate = progress.Total <= 0;
         if (progress.Total > 0)
         {
@@ -492,7 +500,7 @@ public partial class MainWindow
             RefreshLibraryPresenceState(refreshDeviceView: false);
             if (DeviceBooks.Count == 0)
             {
-                DeviceBookEmptyText.Text = T("正在读取设备书库…");
+                SetLocalizedStatusText(DeviceBookEmptyText, () => T("正在读取设备书库…"));
                 DeviceBookEmptyState.IsVisible = true;
             }
             return;

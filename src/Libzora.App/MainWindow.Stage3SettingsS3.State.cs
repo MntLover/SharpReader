@@ -148,9 +148,11 @@ public partial class MainWindow
         catch (Exception exception)
         {
             SoftwareLog.ErrorWithoutMessage("sync.auto", exception);
-            var error = UiText.Localize(exception.Message);
-            S3SyncStatusText.Text = T("自动 云端同步失败：{0}", error);
-            UpdateS3SyncIndicator(S3SyncIndicatorState.Failed, error);
+            var errorMessage = exception.Message;
+            Func<string> errorFactory = () => UiText.Localize(errorMessage);
+            SetLocalizedStatusText(S3SyncStatusText,
+                () => T("自动 云端同步失败：{0}", errorFactory()));
+            UpdateS3SyncIndicator(S3SyncIndicatorState.Failed, errorFactory);
         }
     }
 
@@ -179,7 +181,7 @@ public partial class MainWindow
                 if (!_skipS3SyncOnExit)
                 {
                     if (_s3SyncBusy || IsAutomaticS3SyncReady())
-                        SetS3SyncStatus(T("正在退出前同步…"), silent: false);
+                        SetS3SyncStatus(() => T("正在退出前同步…"), silent: false);
                     await RunLifecycleS3SyncAsync(waitForExistingSync: true, cancellation.Token).WaitAsync(cancellation.Token);
                 }
             }
@@ -227,9 +229,11 @@ public partial class MainWindow
         catch (Exception exception)
         {
             SoftwareLog.ErrorWithoutMessage("sync.auto", exception);
-            var error = UiText.Localize(exception.Message);
-            S3SyncStatusText.Text = T("自动 云端同步失败：{0}", error);
-            UpdateS3SyncIndicator(S3SyncIndicatorState.Failed, error);
+            var errorMessage = exception.Message;
+            Func<string> errorFactory = () => UiText.Localize(errorMessage);
+            SetLocalizedStatusText(S3SyncStatusText,
+                () => T("自动 云端同步失败：{0}", errorFactory()));
+            UpdateS3SyncIndicator(S3SyncIndicatorState.Failed, errorFactory);
         }
     }
 }

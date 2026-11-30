@@ -21,7 +21,8 @@ public partial class MainWindow
         bool cancellable,
         Func<IProgress<KindleAnnotationSyncProgress>, CancellationToken, Task<T>> operation,
         CancellationToken cancellationToken,
-        bool isFullSyncTask = false)
+        bool isFullSyncTask = false,
+        Func<string>? localizedTitleFactory = null)
     {
         T result = default!;
         var ownsOverlay = isFullSyncTask || !_kindleFullSyncBusy;
@@ -29,45 +30,54 @@ public partial class MainWindow
         ExceptionDispatchInfo? failure = null;
         var handle = BackgroundTasks.Start(title, BackgroundTaskKind.Other, async (context, token) =>
         {
-            context.ReportProgress(DescribeKindleAnnotationStage(KindleAnnotationSyncStage.ReadingDevice));
+            context.ReportLocalizedProgress(() => DescribeKindleAnnotationStage(KindleAnnotationSyncStage.ReadingDevice));
             long processedBooks = 0;
             long totalBooks = 0;
             var progress = new Progress<KindleAnnotationSyncProgress>(value =>
             {
                 if (!acceptProgress) return;
-                var stage = DescribeKindleAnnotationStage(value.Stage);
-                if (!string.IsNullOrWhiteSpace(value.BookTitle)) stage += " · 《" + value.BookTitle + "》";
                 if (value.Stage == KindleAnnotationSyncStage.ProcessingBooks && value.Total > 0)
                 {
                     processedBooks = Math.Min(value.Completed, value.Total);
                     totalBooks = value.Total;
                 }
+                var stageProcessedBooks = processedBooks;
+                var stageTotalBooks = totalBooks;
+                string BuildStage()
+                {
+                    var localized = DescribeKindleAnnotationStage(value.Stage);
+                    if (!string.IsNullOrWhiteSpace(value.BookTitle)) localized += " · 《" + value.BookTitle + "》";
+                    if (value.Stage == KindleAnnotationSyncStage.ReadingBook && stageTotalBooks > 0)
+                    {
+                        var bookIndex = Math.Min(stageProcessedBooks + 1, stageTotalBooks);
+                        localized += $"（{bookIndex}/{stageTotalBooks}）";
+                    }
+                    return localized;
+                }
                 if (value.Stage == KindleAnnotationSyncStage.ReadingBook && totalBooks > 0)
                 {
-                    var bookIndex = Math.Min(processedBooks + 1, totalBooks);
-                    stage += $"（{bookIndex}/{totalBooks}）";
                     var bookFraction = Math.Clamp((value.Percentage ?? 0d) / 100d, 0d, 1d);
                     var overallPct = Math.Clamp(100d * (processedBooks + bookFraction) / totalBooks, 0d, 100d);
-                    context.ReportProgress(stage, (int)Math.Round(overallPct), 100);
-                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(stage, overallPct);
+                    context.ReportLocalizedProgress(BuildStage, (int)Math.Round(overallPct), 100);
+                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(BuildStage, overallPct);
                 }
                 else if (value.Total <= 0)
                 {
-                    context.ReportProgress(stage);
-                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(stage);
+                    context.ReportLocalizedProgress(BuildStage);
+                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(BuildStage);
                 }
                 else if (value.Stage is KindleAnnotationSyncStage.ProcessingBooks
                          or KindleAnnotationSyncStage.ImportingToComputer
                          && value.Total <= int.MaxValue)
                 {
-                    context.ReportProgress(stage, (int)Math.Min(value.Completed, value.Total), (int)value.Total);
-                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(stage, 100d * Math.Min(value.Completed, value.Total) / value.Total);
+                    context.ReportLocalizedProgress(BuildStage, (int)Math.Min(value.Completed, value.Total), (int)value.Total);
+                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(BuildStage, 100d * Math.Min(value.Completed, value.Total) / value.Total);
                 }
                 else
                 {
                     var pct = Math.Round(value.Percentage ?? 0);
-                    context.ReportProgress(stage, (int)pct, 100);
-                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(stage, pct);
+                    context.ReportLocalizedProgress(BuildStage, (int)pct, 100);
+                    if (ownsOverlay) UpdateKindleSyncBlockingOverlay(BuildStage, pct);
                 }
             });
             try { result = await operation(progress, token); }
@@ -77,7 +87,7 @@ public partial class MainWindow
                 throw;
             }
             finally { acceptProgress = false; }
-        }, cancellationToken, allowRetry: false);
+        }, cancellationToken, allowRetry: false, localizedTitleFactory: localizedTitleFactory);
         if (isFullSyncTask) _kindleFullSyncTaskId = handle.Id;
         if (!cancellable) _displayOnlyTaskIds.Add(handle.Id);
         await handle.Completion;
@@ -162,7 +172,7 @@ public partial class MainWindow
             || HasActiveDeviceOperations)
         {
             if (manual)
-                SetReadingMaterialsStatus(T("请先完成 Kindle 书籍扫描，并等待其他设备任务结束后再同步批注。"));
+                SetReadingMaterialsStatus(() => T("请先完成 Kindle 书籍扫描，并等待其他设备任务结束后再同步批注。"));
             return;
         }
         // Automatic checks run once per connection; the toolbar button can
@@ -189,7 +199,8 @@ public partial class MainWindow
                     cancellable: true,
                     (progress, token) => Task.Run(() => _kindleAnnotationSync.AnalyzeAsync(
                         device, booksToCheck, _kindle, token, progress), token),
-                    analysisCancellation.Token));
+                    analysisCancellation.Token,
+                    localizedTitleFactory: () => T("检查 Kindle 批注差异")));
             if (preview is null || !IsCurrentDevice(device)
                 || !ReadingMaterialsPage.IsVisible || _readingMaterialsExportMode) return;
             if (!preview.HasChanges)
@@ -197,16 +208,25 @@ public partial class MainWindow
                 _lastKindleAnnotationSyncPromptSignature = null;
                 if (manual)
                 {
-                    var message = preview.UnsupportedCount > 0
-                        ? T("没有发现可安全同步的差异；{0} 项未处理（位置无法确认、两端时间冲突，或电脑上已清空的笔记不会删除 Kindle 上的内容）。", preview.UnsupportedCount)
-                        : preview.SkippedBookCount > 0
-                            ? T("没有发现可安全同步的差异。")
-                            : preview.ComparedBookCount == 0
-                                ? T("未找到可确认身份的共同书籍。请先在电脑书库和 Kindle 上保存同一版本的书籍。")
-                                : T("已检查 {0} 本共同书籍，未发现批注差异。", preview.ComparedBookCount);
-                    if (preview.SkippedBookCount > 0)
-                        message += Environment.NewLine + DescribeSkippedKindleAnnotationBooks(preview.SkippedBookCount, preview.SkippedBooks);
-                    SetReadingMaterialsStatus(message);
+                    var unsupportedCount = preview.UnsupportedCount;
+                    var skippedBookCount = preview.SkippedBookCount;
+                    var skippedBooks = preview.SkippedBooks?.ToArray();
+                    var comparedBookCount = preview.ComparedBookCount;
+                    string BuildNoChangesMessage()
+                    {
+                        var text = unsupportedCount > 0
+                            ? T("没有发现可安全同步的差异；{0} 项未处理（位置无法确认、两端时间冲突，或电脑上已清空的笔记不会删除 Kindle 上的内容）。", unsupportedCount)
+                            : skippedBookCount > 0
+                                ? T("没有发现可安全同步的差异。")
+                                : comparedBookCount == 0
+                                    ? T("未找到可确认身份的共同书籍。请先在电脑书库和 Kindle 上保存同一版本的书籍。")
+                                    : T("已检查 {0} 本共同书籍，未发现批注差异。", comparedBookCount);
+                        if (skippedBookCount > 0)
+                            text += Environment.NewLine + DescribeSkippedKindleAnnotationBooks(skippedBookCount, skippedBooks);
+                        return text;
+                    }
+                    var message = BuildNoChangesMessage();
+                    SetReadingMaterialsStatus(BuildNoChangesMessage);
                     await ShowMessageAsync(T("Kindle 批注"), message);
                 }
                 return;
@@ -258,8 +278,8 @@ public partial class MainWindow
             KindleAnnotationSyncResult? result = null;
             Exception? failure = null;
             ShowKindleSyncBlockingOverlay(
-                T("正在同步 Kindle 书签与批注"),
-                T("正在自动备份并准备写入…"));
+                () => T("正在同步 Kindle 书签与批注"),
+                () => T("正在自动备份并准备写入…"));
             try
             {
                 await TrackDeviceOperationAsync(async () =>
@@ -272,7 +292,8 @@ public partial class MainWindow
                             (progress, _) => Task.Run(() => _kindleAnnotationSync.SynchronizeAsync(
                                 device, booksToSync, _kindle, _lifetimeCancellation.Token, progress),
                                 _lifetimeCancellation.Token),
-                            _lifetimeCancellation.Token);
+                            _lifetimeCancellation.Token,
+                            localizedTitleFactory: () => T("同步 Kindle 批注"));
                     }
                     catch (Exception exception)
                     {
@@ -290,11 +311,16 @@ public partial class MainWindow
                 // Local imports precede device writes. Even a failed write
                 // must invalidate both lists and show any committed imports.
                 await RefreshAfterKindleAnnotationSyncAsync(device);
-                var message = failure is KindleAnnotationSyncException partial
-                    ? T("批注同步未完成，电脑端已更新 {0} 项。请重新检查差异后重试。", partial.ChangesToComputer)
-                        + Environment.NewLine + UiText.Localize(failure.Message)
-                    : T("Kindle 批注同步失败：{0}", UiText.Localize(failure.Message));
-                SetReadingMaterialsStatus(message.ReplaceLineEndings(" · "));
+                var failureMessage = failure.Message;
+                int? importedChanges = failure is KindleAnnotationSyncException partial
+                    ? partial.ChangesToComputer
+                    : null;
+                string BuildFailureMessage() => importedChanges is { } changes
+                    ? T("批注同步未完成，电脑端已更新 {0} 项。请重新检查差异后重试。", changes)
+                        + Environment.NewLine + UiText.Localize(failureMessage)
+                    : T("Kindle 批注同步失败：{0}", UiText.Localize(failureMessage));
+                var message = BuildFailureMessage();
+                SetReadingMaterialsStatus(() => BuildFailureMessage().ReplaceLineEndings(" · "));
                 await ShowMessageAsync(
                     T("批注同步失败"),
                     message);
@@ -324,7 +350,7 @@ public partial class MainWindow
             if (result.ChangesToDevice > 0 && device.Transport != KindleTransport.MassStorage)
                 completion += Environment.NewLine
                     + T("如果 Kindle 上暂未显示新批注，请断开连接后重启 Kindle 再查看。");
-            SetReadingMaterialsStatus(string.Empty, visible: false);
+            SetReadingMaterialsStatus(() => string.Empty, visible: false);
             await ShowMessageAsync(T("批注同步完成"), completion);
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
@@ -337,10 +363,12 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            var message = T(
+            var errorMessage = exception.Message;
+            string BuildFailureMessage() => T(
                 "检查 Kindle 批注差异失败：{0}",
-                UiText.Localize(exception.Message));
-            SetReadingMaterialsStatus(message);
+                UiText.Localize(errorMessage));
+            var message = BuildFailureMessage();
+            SetReadingMaterialsStatus(BuildFailureMessage);
             if (manual && ReadingMaterialsPage.IsVisible && IsCurrentDevice(device))
                 await ShowMessageAsync(T("Kindle 批注"), message);
         }

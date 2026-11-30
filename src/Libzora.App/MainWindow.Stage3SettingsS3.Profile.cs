@@ -20,7 +20,9 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            S3SyncStatusText.Text = T("保存 同步设置失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(S3SyncStatusText,
+                () => T("保存 同步设置失败：{0}", UiText.Localize(errorMessage)));
         }
     }
 
@@ -56,11 +58,14 @@ public partial class MainWindow
                 path,
                 settings,
                 _lifetimeCancellation.Token);
-            S3ConnectionProfileStatusText.Text = T("已导出同步连接参数：{0}", path);
+            SetLocalizedStatusText(S3ConnectionProfileStatusText,
+                () => T("已导出同步连接参数：{0}", path));
         }
         catch (Exception exception)
         {
-            S3ConnectionProfileStatusText.Text = T("导出同步连接参数失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(S3ConnectionProfileStatusText,
+                () => T("导出同步连接参数失败：{0}", UiText.Localize(errorMessage)));
         }
     }
 
@@ -90,11 +95,14 @@ public partial class MainWindow
                 ReadS3SyncSettingsFromControls(),
                 _lifetimeCancellation.Token);
             PopulateS3SyncControls(imported);
-            S3ConnectionProfileStatusText.Text = T("已导入同步连接参数；请检查后点击“保存设置”写入。");
+            SetLocalizedStatusText(S3ConnectionProfileStatusText,
+                () => T("已导入同步连接参数；请检查后点击“保存设置”写入。"));
         }
         catch (Exception exception)
         {
-            S3ConnectionProfileStatusText.Text = T("导入同步连接参数失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(S3ConnectionProfileStatusText,
+                () => T("导入同步连接参数失败：{0}", UiText.Localize(errorMessage)));
         }
     }
 
@@ -103,7 +111,7 @@ public partial class MainWindow
         if (_s3SyncBusy || _s3SettingsSaving || _s3TestConnectionCancellation is not null) return;
         if (!_appSettings.NetworkEnabled)
         {
-            S3SyncStatusText.Text = T("请先开启“允许网络功能”。");
+            SetLocalizedStatusText(S3SyncStatusText, () => T("请先开启“允许网络功能”。"));
             return;
         }
 
@@ -111,20 +119,20 @@ public partial class MainWindow
         var validation = settings.Validate();
         if (validation is not null)
         {
-            S3SyncStatusText.Text = UiText.Localize(validation);
+            SetLocalizedStatusText(S3SyncStatusText, () => UiText.Localize(validation));
             return;
         }
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCancellation.Token);
         _s3TestConnectionCancellation = cancellation;
         S3TestConnectionButton.IsEnabled = false;
-        S3SyncStatusText.Text = T("正在测试 {0} 连接…", settings.ProviderName);
+        SetLocalizedStatusText(S3SyncStatusText, () => T("正在测试 {0} 连接…", settings.ProviderName));
         try
         {
             settings = await BindSyncRegionAsync(settings, cancellation.Token);
             await _s3SyncService.TestConnectionAsync(settings, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            S3SyncStatusText.Text = T("{0} 连接成功。", settings.ProviderName);
+            SetLocalizedStatusText(S3SyncStatusText, () => T("{0} 连接成功。", settings.ProviderName));
             if (settings == _s3SyncStoredSettings.Settings) RefreshS3SyncIndicatorFromSettings();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -133,9 +141,12 @@ public partial class MainWindow
         catch (Exception exception)
         {
             if (cancellation.IsCancellationRequested || _s3SyncBusy) return;
-            var error = UiText.Localize(exception.Message);
-            S3SyncStatusText.Text = T("{0} 连接失败：{1}", settings.ProviderName, error);
-            if (settings == _s3SyncStoredSettings.Settings) UpdateS3SyncIndicator(S3SyncIndicatorState.Failed, error);
+            var errorMessage = exception.Message;
+            var error = UiText.Localize(errorMessage);
+            SetLocalizedStatusText(S3SyncStatusText,
+                () => T("{0} 连接失败：{1}", settings.ProviderName, UiText.Localize(errorMessage)));
+            if (settings == _s3SyncStoredSettings.Settings)
+                UpdateS3SyncIndicator(S3SyncIndicatorState.Failed, () => UiText.Localize(errorMessage));
         }
         finally
         {
@@ -209,11 +220,19 @@ public partial class MainWindow
         UpdateS3SettingsActions();
     }
 
-    private void SetS3SyncStatus(string status, bool silent)
+    private string SetS3SyncStatus(Func<string> textFactory, bool silent)
     {
-        if (_s3SyncExitInProgress)
-            status += " " + T("再次关闭窗口可取消同步并退出；最多等待 30 秒。");
-        S3SyncStatusText.Text = status;
-        if (!silent || _s3SyncExitInProgress) SetTaskStatus(status);
+        string RenderStatus()
+        {
+            var status = textFactory();
+            return _s3SyncExitInProgress
+                ? status + " " + T("再次关闭窗口可取消同步并退出；最多等待 30 秒。")
+                : status;
+        }
+
+        var renderedStatus = RenderStatus();
+        SetLocalizedStatusText(S3SyncStatusText, RenderStatus);
+        if (!silent || _s3SyncExitInProgress) SetTaskStatus(renderedStatus);
+        return renderedStatus;
     }
 }

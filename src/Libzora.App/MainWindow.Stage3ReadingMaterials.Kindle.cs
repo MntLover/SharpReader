@@ -74,7 +74,7 @@ public partial class MainWindow
                         {
                             await _kindleAnnotationSync.ResolveClippingTextAsync(device, books, clippings, kindle, token, progress);
                             return true;
-                        }, cancellation.Token);
+                        }, cancellation.Token, localizedTitleFactory: () => T("读取 Kindle 划线原文"));
                 }
                 cancellation.Token.ThrowIfCancellationRequested();
                 if (!IsCurrentDevice(device)) throw new OperationCanceledException(cancellation.Token);

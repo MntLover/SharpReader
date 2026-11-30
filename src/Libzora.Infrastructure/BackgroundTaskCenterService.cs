@@ -59,6 +59,32 @@ public sealed class BackgroundTaskCenterService
         }
     }
 
+    /// <summary>Re-renders localized text for current-process work after a UI language change.</summary>
+    public void RefreshLocalizedText()
+    {
+        Guid[] changed;
+        lock (_sync)
+        {
+            changed = _tasks.Values
+                // Keep current-session history in sync with the selected UI
+                // language as well as operations that are still running.
+                .Where(task => task.LocalizedTitleFactory is not null || task.LocalizedStageFactory is not null)
+                .Where(task =>
+                {
+                    var title = LocalizeTitle(task.LocalizedTitleFactory, task.Title, 160);
+                    var stage = LocalizeStage(task.LocalizedStageFactory, task.Stage, 120);
+                    var didChange = task.Title != title || task.Stage != stage;
+                    task.Title = title;
+                    task.Stage = stage;
+                    return didChange;
+                })
+                .Select(task => task.Id)
+                .ToArray();
+        }
+
+        foreach (var id in changed) RaiseChanged(id);
+    }
+
     /// <summary>
     /// Starts an operation on the caller's async context. CPU-bound callers
     /// should explicitly schedule their CPU work; UI-aware async operations can
@@ -69,7 +95,8 @@ public sealed class BackgroundTaskCenterService
         BackgroundTaskKind kind,
         BackgroundTaskOperation operation,
         CancellationToken cancellationToken = default,
-        bool allowRetry = true)
+        bool allowRetry = true,
+        Func<string?>? localizedTitleFactory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentNullException.ThrowIfNull(operation);
@@ -81,12 +108,13 @@ public sealed class BackgroundTaskCenterService
         int generation;
         lock (_sync)
         {
-            state = new TaskState(id, SafeText(title, 160), kind, now, ++_nextSequence)
+            state = new TaskState(id, LocalizeTitle(localizedTitleFactory, SafeText(title, 160), 160), kind, now, ++_nextSequence)
             {
                 Status = BackgroundTaskStatus.Running,
                 UpdatedAtUtc = now,
                 Operation = allowRetry ? operation : null,
                 Cancellation = cancellation,
+                LocalizedTitleFactory = localizedTitleFactory,
                 RunGeneration = 1
             };
             generation = state.RunGeneration;
@@ -156,6 +184,7 @@ public sealed class BackgroundTaskCenterService
             state.Status = BackgroundTaskStatus.Running;
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
             state.Stage = null;
+            state.LocalizedStageFactory = null;
             state.ProgressCurrent = null;
             state.ProgressTotal = null;
             state.Error = null;
@@ -200,7 +229,7 @@ public sealed class BackgroundTaskCenterService
         try
         {
             var context = new BackgroundTaskContext((stage, current, total) =>
-                ReportProgress(state, generation, cancellation, stage, current, total), titles =>
+                ReportProgress(state, generation, cancellation, stage, current, total, null), titles =>
                 {
                     lock (_sync)
                     {
@@ -211,7 +240,8 @@ public sealed class BackgroundTaskCenterService
                             .Distinct(StringComparer.Ordinal).ToArray();
                     }
                     RaiseChanged(state.Id);
-                });
+                }, (stageFactory, current, total) =>
+                    ReportProgress(state, generation, cancellation, null, current, total, stageFactory));
             await operation(context, cancellation.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -237,11 +267,17 @@ public sealed class BackgroundTaskCenterService
                 : canceled
                     ? BackgroundTaskStatus.Canceled
                     : BackgroundTaskStatus.Succeeded;
+            state.Title = LocalizeTitle(state.LocalizedTitleFactory, state.Title, 160);
             if (canceled && failure is null)
             {
                 state.Stage = null;
                 state.ProgressCurrent = null;
                 state.ProgressTotal = null;
+                state.LocalizedStageFactory = null;
+            }
+            else
+            {
+                state.Stage = LocalizeStage(state.LocalizedStageFactory, state.Stage, 120);
             }
             state.Error = failure is null ? null : SafeText(failure.Message, 500);
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
@@ -253,7 +289,14 @@ public sealed class BackgroundTaskCenterService
         await PersistBestEffortAsync().ConfigureAwait(false);
     }
 
-    private void ReportProgress(TaskState state, int generation, CancellationTokenSource cancellation, string? stage, int? current, int? total)
+    private void ReportProgress(
+        TaskState state,
+        int generation,
+        CancellationTokenSource cancellation,
+        string? stage,
+        int? current,
+        int? total,
+        Func<string?>? localizedStageFactory)
     {
         var changed = false;
         lock (_sync)
@@ -261,15 +304,19 @@ public sealed class BackgroundTaskCenterService
             if (state.Status != BackgroundTaskStatus.Running
                 || state.RunGeneration != generation
                 || !ReferenceEquals(state.Cancellation, cancellation)) return;
-            var cleanStage = string.IsNullOrWhiteSpace(stage) ? null : SafeText(stage, 120);
+            var cleanStage = localizedStageFactory is null
+                ? string.IsNullOrWhiteSpace(stage) ? null : SafeText(stage, 120)
+                : LocalizeStage(localizedStageFactory, state.Stage, 120);
             var safeTotal = total is < 0 ? 0 : total;
             var safeCurrent = current is < 0 ? 0 : current;
             if (safeTotal.HasValue && safeCurrent.HasValue)
                 safeCurrent = Math.Min(safeCurrent.Value, safeTotal.Value);
 
-            if (state.Stage != cleanStage || state.ProgressCurrent != safeCurrent || state.ProgressTotal != safeTotal)
+            if (state.Stage != cleanStage || state.ProgressCurrent != safeCurrent || state.ProgressTotal != safeTotal
+                || !ReferenceEquals(state.LocalizedStageFactory, localizedStageFactory))
             {
                 state.Stage = cleanStage;
+                state.LocalizedStageFactory = localizedStageFactory;
                 state.ProgressCurrent = safeCurrent;
                 state.ProgressTotal = safeTotal;
                 state.UpdatedAtUtc = DateTimeOffset.UtcNow;
@@ -412,6 +459,20 @@ public sealed class BackgroundTaskCenterService
         foreach (var task in completed.Take(removeCount)) _tasks.Remove(task.Id);
     }
 
+    private static string LocalizeTitle(Func<string?>? factory, string fallback, int maximumLength)
+    {
+        if (factory is null) return fallback;
+        try { return SafeText(factory(), maximumLength) ?? fallback; }
+        catch { return fallback; }
+    }
+
+    private static string? LocalizeStage(Func<string?>? factory, string? fallback, int maximumLength)
+    {
+        if (factory is null) return fallback;
+        try { return SafeText(factory(), maximumLength); }
+        catch { return fallback; }
+    }
+
     private static string? SafeText(string? value, int maximumLength)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
@@ -442,12 +503,14 @@ public sealed class BackgroundTaskCenterService
     {
         public Guid Id { get; } = id;
         public long Sequence { get; } = sequence;
-        public string Title { get; } = title ?? "后台任务";
+        public string Title { get; set; } = title ?? "后台任务";
         public BackgroundTaskKind Kind { get; } = kind;
         public BackgroundTaskStatus Status { get; set; } = BackgroundTaskStatus.Queued;
         public DateTimeOffset CreatedAtUtc { get; } = createdAtUtc;
         public DateTimeOffset UpdatedAtUtc { get; set; } = createdAtUtc;
         public string? Stage { get; set; }
+        public Func<string?>? LocalizedTitleFactory { get; set; }
+        public Func<string?>? LocalizedStageFactory { get; set; }
         public string[]? BookTitles { get; set; }
         public int? ProgressCurrent { get; set; }
         public int? ProgressTotal { get; set; }

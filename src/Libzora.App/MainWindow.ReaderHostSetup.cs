@@ -101,6 +101,7 @@ public partial class MainWindow
         _readerPendingSearchContext = null;
         _readerSearchSequence++;
         _readerWholeSearchSequence++;
+        _readerSearchJumpSequence++;
         _readerWholeSearchCancellation?.Cancel();
         _readerSearchVisible = false;
         _readerSearchLayoutCaptured = false;

@@ -1,6 +1,6 @@
+using System.Collections.Frozen;
 using Avalonia;
 using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Threading;
 using Libzora.Core;
 
 namespace Libzora;
@@ -13,7 +13,10 @@ namespace Libzora;
 public sealed class UiLanguageService
 {
     private const string ResourcePrefix = "avares://Libzora.App/Resources/Strings.";
+    private const string CatalogProbeSource = "返回书库";
     private readonly Application _application;
+    private FrozenDictionary<string, string> _translationCatalog =
+        new Dictionary<string, string>(StringComparer.Ordinal).ToFrozenDictionary(StringComparer.Ordinal);
 
     public UiLanguageService(Application application)
     {
@@ -34,26 +37,31 @@ public sealed class UiLanguageService
         if (oldLanguageDictionary is not null)
             dictionaries.Remove(oldLanguageDictionary);
 
-        dictionaries.Insert(
-            0,
-            new ResourceInclude(new Uri($"{ResourcePrefix}{normalized}.axaml"))
-            {
-                Source = new Uri($"{ResourcePrefix}{normalized}.axaml")
-            });
+        var languageDictionary = new ResourceInclude(new Uri($"{ResourcePrefix}{normalized}.axaml"))
+        {
+            Source = new Uri($"{ResourcePrefix}{normalized}.axaml")
+        };
+        dictionaries.Insert(0, languageDictionary);
+
+        // ResourceInclude loads lazily. Resolve one stable automatic string on
+        // the UI thread, then snapshot the string resources for thread-safe use
+        // by infrastructure and background tasks.
+        var probeKey = UiText.ResourceKey(CatalogProbeSource);
+        if (!languageDictionary.TryGetResource(probeKey, _application.ActualThemeVariant, out _))
+            throw new InvalidOperationException($"The UI language catalog is missing its probe resource: {normalized}");
+
+        var catalog = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in languageDictionary.Loaded!)
+            if (key is string resourceKey && value is string text)
+                catalog[resourceKey] = text;
+        Volatile.Write(ref _translationCatalog, catalog.ToFrozenDictionary(StringComparer.Ordinal));
         UiText.SetLanguage(normalized);
     }
 
     private string? Resolve(string source)
     {
-        // UiText is also used by infrastructure services that run on worker
-        // threads. Avalonia resource dictionaries are UI-owned, so defer the
-        // actual lookup to the UI boundary instead of touching them here.
-        if (!Dispatcher.UIThread.CheckAccess())
-            return null;
-
         var key = UiText.ResourceKey(source);
-        return _application.TryGetResource(key, _application.ActualThemeVariant, out var value)
-            ? value?.ToString()
-            : null;
+        var catalog = Volatile.Read(ref _translationCatalog);
+        return catalog.TryGetValue(key, out var translated) ? translated : null;
     }
 }

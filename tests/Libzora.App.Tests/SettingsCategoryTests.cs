@@ -2,12 +2,52 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Libzora.Core;
 using Xunit;
 
 namespace Libzora.Ui.Tests;
 
 public sealed partial class SettingsTests
 {
+    [Fact]
+    public Task BackgroundUiTextUsesTheActiveDesktopCatalog() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var app = (Libzora.App)Application.Current!;
+        try
+        {
+            app.ApplyLanguage("ja-JP");
+            Assert.Equal("ライブラリに戻る", await Task.Run(() => UiText.Get("返回书库")));
+
+            app.ApplyLanguage("en-US");
+            Assert.Equal("Back to library", await Task.Run(() => UiText.Get("返回书库")));
+        }
+        finally
+        {
+            app.ApplyLanguage("zh-CN");
+        }
+    });
+
+    [Fact]
+    public Task LanguageChangeRefreshesReadingMaterialsStatus() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var app = (Libzora.App)Application.Current!;
+        const string source = "本地资料已读取；当前设备暂不支持读取笔记。";
+        try
+        {
+            scope.Call("SetReadingMaterialsStatus", (Func<string>)(() => UiText.Get(source)), true);
+            app.ApplyLanguage("ja-JP");
+            Assert.Equal(
+                "ローカル資料を読み込みました。このデバイスからのノートの読み取りはまだサポートされていません。",
+                scope.Get<TextBlock>("ReadingMaterialsStatusText").Text);
+        }
+        finally
+        {
+            app.ApplyLanguage("zh-CN");
+        }
+    });
+
     [Fact]
     public Task SettingsCategoriesGroupGlobalOptionsAndIntegrations() => Run(async () =>
     {

@@ -54,87 +54,101 @@ public partial class MainWindow
             var dashboard = await _readerData.GetReadingDashboardAsync(
                 100, _lifetimeCancellation.Token, 366);
             if (generation != _readingDashboardGeneration) return;
-            DashboardBooksStartedText.Text = T("{0} 本", dashboard.BooksStarted);
-            DashboardBooksFinishedText.Text = T("{0} 本", dashboard.BooksFinished);
-            DashboardTotalTimeText.Text = FormatReadingTime(dashboard.TotalSeconds);
-            ToolTip.SetTip(DashboardTotalTimeText,
-                dashboard.ListeningSeconds > 0
-                    ? T("累计听书 {0}", FormatReadingTime(dashboard.ListeningSeconds))
-                    : null);
-            DashboardAverageProgressText.Text = T("平均进度 {0:0.#}%", dashboard.AverageProgress);
-            DashboardBookmarksText.Text = $"{dashboard.BookmarkCount.ToString(CultureInfo.InvariantCulture)} / {dashboard.AnnotationCount.ToString(CultureInfo.InvariantCulture)}";
-
-            var lastSevenDays = dashboard.DailyReading.TakeLast(7).ToArray();
-            var weekSeconds = lastSevenDays.Sum(day => day.ActiveSeconds);
-            var averageText = FormatReadingTime((long)Math.Round(weekSeconds / 7d));
-            // Each headline card's secondary copy is its own line: combining
-            // the daily average and listening time into one sentence overflowed
-            // the narrow card and truncated the closing characters.
-            DashboardDailyAverageText.Text = weekSeconds > 0
-                ? T("近 7 天日均 {0}", averageText)
-                : T("近 7 天日均 —");
-            var listeningHint = dashboard.ListeningSeconds > 0
-                ? T("累计听书 {0}", FormatReadingTime(dashboard.ListeningSeconds))
-                : null;
-            DashboardListeningHintText.Text = listeningHint ?? string.Empty;
-            DashboardListeningHintText.IsVisible = listeningHint is not null;
-            DashboardStreakText.Text = T("{0} 天",
-                Math.Max(dashboard.StreakDays, ReadingMedalCatalog.ComputeStreakDays(dashboard.DailyReading)));
-            PopulateReadingMedals(dashboard);
+            PresentReadingDashboard(dashboard);
+            SetLocalizedStatusText(DashboardStatusText, null);
             DashboardStatusText.IsVisible = false;
-
-            string BookTitle(ReadingDashboardBook item)
-            {
-                var title = string.IsNullOrWhiteSpace(item.Title) ? T("未知书名") : item.Title;
-                return item.IsInLibrary ? title : T("{0}（已移出书库）", title);
-            }
-            _readingDashboardItems.Clear();
-            foreach (var item in dashboard.RecentBooks)
-            {
-                var recent = new Stage3DashboardRecentViewModel(
-                    BookTitle(item),
-                    item.ProgressPercent,
-                    item.CumulativeSeconds,
-                    item.UpdatedAt)
-                {
-                    BookId = item.BookId,
-                    BookFileId = item.BookFileId,
-                    ListeningSeconds = item.ListeningSeconds
-                };
-                _readingDashboardItems.Add(recent);
-            }
-            DashboardRecentEmptyText.IsVisible = _readingDashboardItems.Count == 0;
-
-            _readingDashboardDailyReading = dashboard.DailyReading;
-            PresentDashboardDays();
-
-            PopulateDashboardSplitBars(DashboardBookTimes, dashboard.MostReadBooks
-                .Select(item => (
-                    BookTitle(item),
-                    (double)item.CumulativeSeconds,
-                    (double)Math.Clamp(item.ListeningSeconds, 0, Math.Max(0, item.CumulativeSeconds)),
-                    item.ListeningSeconds > 0
-                        ? T("{0}（含听书 {1}）", FormatReadingTime(item.CumulativeSeconds), FormatReadingTime(item.ListeningSeconds))
-                        : FormatReadingTime(item.CumulativeSeconds))));
-
-            var progressValues = dashboard.Books.Select(item => item.HasFinished ? 100d : Math.Min(item.ProgressPercent, 99.49)).ToArray();
-            PopulateDashboardBars(DashboardProgressBuckets,
-            [
-                ("0–24%", (double)progressValues.Count(value => value < 25), T("{0} 本", progressValues.Count(value => value < 25))),
-                ("25–49%", (double)progressValues.Count(value => value >= 25 && value < 50), T("{0} 本", progressValues.Count(value => value >= 25 && value < 50))),
-                ("50–74%", (double)progressValues.Count(value => value >= 50 && value < 75), T("{0} 本", progressValues.Count(value => value >= 50 && value < 75))),
-                ("75–99%", (double)progressValues.Count(value => value >= 75 && value < 99.5), T("{0} 本", progressValues.Count(value => value >= 75 && value < 99.5))),
-                ("完成", (double)progressValues.Count(value => value >= 99.5), T("{0} 本", progressValues.Count(value => value >= 99.5)))
-            ]);
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
         {
         }
         catch (Exception exception)
         {
-            DashboardStatusText.Text = T("阅读数据暂时不可用：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(DashboardStatusText,
+                () => T("阅读数据暂时不可用：{0}", UiText.Localize(errorMessage)));
             DashboardStatusText.IsVisible = true;
         }
+    }
+
+    private void RefreshReadingDashboardLocalizedText()
+    {
+        if (ReadingDashboardPage.IsVisible && _readingMedalsDashboard is { } dashboard)
+            PresentReadingDashboard(dashboard);
+    }
+
+    private void PresentReadingDashboard(ReadingDashboard dashboard)
+    {
+        DashboardBooksStartedText.Text = T("{0} 本", dashboard.BooksStarted);
+        DashboardBooksFinishedText.Text = T("{0} 本", dashboard.BooksFinished);
+        DashboardTotalTimeText.Text = FormatReadingTime(dashboard.TotalSeconds);
+        ToolTip.SetTip(DashboardTotalTimeText,
+            dashboard.ListeningSeconds > 0
+                ? T("累计听书 {0}", FormatReadingTime(dashboard.ListeningSeconds))
+                : null);
+        DashboardAverageProgressText.Text = T("平均进度 {0:0.#}%", dashboard.AverageProgress);
+        DashboardBookmarksText.Text = $"{dashboard.BookmarkCount.ToString(CultureInfo.InvariantCulture)} / {dashboard.AnnotationCount.ToString(CultureInfo.InvariantCulture)}";
+
+        var lastSevenDays = dashboard.DailyReading.TakeLast(7).ToArray();
+        var weekSeconds = lastSevenDays.Sum(day => day.ActiveSeconds);
+        var averageText = FormatReadingTime((long)Math.Round(weekSeconds / 7d));
+        // Each headline card's secondary copy is its own line: combining
+        // the daily average and listening time into one sentence overflowed
+        // the narrow card and truncated the closing characters.
+        DashboardDailyAverageText.Text = weekSeconds > 0
+            ? T("近 7 天日均 {0}", averageText)
+            : T("近 7 天日均 —");
+        var listeningHint = dashboard.ListeningSeconds > 0
+            ? T("累计听书 {0}", FormatReadingTime(dashboard.ListeningSeconds))
+            : null;
+        DashboardListeningHintText.Text = listeningHint ?? string.Empty;
+        DashboardListeningHintText.IsVisible = listeningHint is not null;
+        DashboardStreakText.Text = T("{0} 天",
+            Math.Max(dashboard.StreakDays, ReadingMedalCatalog.ComputeStreakDays(dashboard.DailyReading)));
+        PopulateReadingMedals(dashboard);
+
+        string BookTitle(ReadingDashboardBook item)
+        {
+            var title = string.IsNullOrWhiteSpace(item.Title) ? T("未知书名") : item.Title;
+            return item.IsInLibrary ? title : T("{0}（已移出书库）", title);
+        }
+        _readingDashboardItems.Clear();
+        foreach (var item in dashboard.RecentBooks)
+        {
+            var recent = new Stage3DashboardRecentViewModel(
+                BookTitle(item),
+                item.ProgressPercent,
+                item.CumulativeSeconds,
+                item.UpdatedAt)
+            {
+                BookId = item.BookId,
+                BookFileId = item.BookFileId,
+                ListeningSeconds = item.ListeningSeconds
+            };
+            _readingDashboardItems.Add(recent);
+        }
+        DashboardRecentEmptyText.IsVisible = _readingDashboardItems.Count == 0;
+
+        _readingDashboardDailyReading = dashboard.DailyReading;
+        PresentDashboardDays();
+
+        PopulateDashboardSplitBars(DashboardBookTimes, dashboard.MostReadBooks
+            .Select(item => (
+                BookTitle(item),
+                (double)item.CumulativeSeconds,
+                (double)Math.Clamp(item.ListeningSeconds, 0, Math.Max(0, item.CumulativeSeconds)),
+                item.ListeningSeconds > 0
+                    ? T("{0}（含听书 {1}）", FormatReadingTime(item.CumulativeSeconds), FormatReadingTime(item.ListeningSeconds))
+                    : FormatReadingTime(item.CumulativeSeconds))));
+
+        var progressValues = dashboard.Books.Select(item => item.HasFinished ? 100d : Math.Min(item.ProgressPercent, 99.49)).ToArray();
+        PopulateDashboardBars(DashboardProgressBuckets,
+        [
+            ("0–24%", (double)progressValues.Count(value => value < 25), T("{0} 本", progressValues.Count(value => value < 25))),
+            ("25–49%", (double)progressValues.Count(value => value >= 25 && value < 50), T("{0} 本", progressValues.Count(value => value >= 25 && value < 50))),
+            ("50–74%", (double)progressValues.Count(value => value >= 50 && value < 75), T("{0} 本", progressValues.Count(value => value >= 50 && value < 75))),
+            ("75–99%", (double)progressValues.Count(value => value >= 75 && value < 99.5), T("{0} 本", progressValues.Count(value => value >= 75 && value < 99.5))),
+            ("完成", (double)progressValues.Count(value => value >= 99.5), T("{0} 本", progressValues.Count(value => value >= 99.5)))
+        ]);
     }
 
     private void PresentDashboardDays()
@@ -198,7 +212,7 @@ public partial class MainWindow
             var file = card?.Book.Files.FirstOrDefault(candidate => candidate.Id == item.BookFileId);
             if (card is null || file is null)
             {
-                DashboardStatusText.Text = T("找不到对应的本地书籍文件。");
+                SetLocalizedStatusText(DashboardStatusText, () => T("找不到对应的本地书籍文件。"));
                 DashboardStatusText.IsVisible = true;
                 return;
             }
@@ -207,7 +221,9 @@ public partial class MainWindow
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested) { }
         catch (Exception exception)
         {
-            DashboardStatusText.Text = T("打开书籍失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(DashboardStatusText,
+                () => T("打开书籍失败：{0}", UiText.Localize(errorMessage)));
             DashboardStatusText.IsVisible = true;
         }
         finally { temporaryCard?.Dispose(); }
@@ -279,7 +295,9 @@ public partial class MainWindow
                 .AppendLine(item.UpdatedAt.ToString("O", CultureInfo.InvariantCulture));
         }
         await File.WriteAllTextAsync(path, csv.ToString(), new UTF8Encoding(true), _lifetimeCancellation.Token);
-        DashboardStatusText.Text = T("已导出 {0} 条阅读数据到 {1}", _readingDashboardItems.Count, path);
+        var exportedCount = _readingDashboardItems.Count;
+        SetLocalizedStatusText(DashboardStatusText,
+            () => T("已导出 {0} 条阅读数据到 {1}", exportedCount, path));
         DashboardStatusText.IsVisible = true;
     }
 
@@ -310,7 +328,7 @@ public partial class MainWindow
         UpdateDiagnosticsTexts();
         RefreshDiagnosticsButton.IsEnabled = false;
         RepairDiagnosticsButton.IsEnabled = false;
-        DiagnosticsStatusText.Text = T("正在检测…");
+        SetLocalizedStatusText(DiagnosticsStatusText, () => T("正在检测…"));
         try
         {
             var diagnostics = (await _platformDiagnostics.CollectAsync(
@@ -347,14 +365,16 @@ public partial class MainWindow
             PlatformDiagnostics.Clear();
             foreach (var item in diagnostics)
                 PlatformDiagnostics.Add(new PlatformDiagnosticViewModel(item));
-            DiagnosticsStatusText.Text = T("检测完成：{0} 项。", diagnostics.Count);
+            var diagnosticCount = diagnostics.Count;
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T("检测完成：{0} 项。", diagnosticCount));
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
         {
         }
         catch (Exception exception)
         {
-            DiagnosticsStatusText.Text = T("检测失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T("检测失败：{0}", UiText.Localize(errorMessage)));
         }
         finally
         {
@@ -399,13 +419,13 @@ public partial class MainWindow
 
         if (repairKinds.Length == 0)
         {
-            DiagnosticsStatusText.Text = T("没有可自动修复的项目。");
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T("没有可自动修复的项目。"));
             return;
         }
 
         if (NetworkEnabledCheck.IsChecked == false)
         {
-            DiagnosticsStatusText.Text = T("请先开启“允许网络功能”。");
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T("请先开启“允许网络功能”。"));
             return;
         }
 
@@ -435,7 +455,9 @@ public partial class MainWindow
         try
         {
             _paths.EnsureDirectories();
-            DiagnosticsStatusText.Text = T("正在安装 {0}", string.Join("、", repairNames));
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T(
+                "正在安装 {0}",
+                string.Join("、", repairKinds.Select(GetDiagnosticRepairName))));
             foreach (var repairKind in repairKinds)
             {
                 switch (repairKind)
@@ -443,9 +465,14 @@ public partial class MainWindow
                     case PlatformDiagnosticRepairKind.InstallCalibre:
                         await RunCalibreSetupAsync(
                             installPlugin: false,
-                            value => DiagnosticsStatusText.Text =
-                                UiText.Localize(value.Message)
-                                + (value.Percentage is { } percentage ? $" {percentage:0}%" : string.Empty));
+                            value =>
+                            {
+                                var progressMessage = value.Message;
+                                var progressPercentage = value.Percentage;
+                                SetLocalizedStatusText(DiagnosticsStatusText, () =>
+                                    UiText.Localize(progressMessage)
+                                    + (progressPercentage is { } percentage ? $" {percentage:0}%" : string.Empty));
+                            });
                         break;
                     case PlatformDiagnosticRepairKind.InstallTts:
                         await RunTtsDiagnosticRepairAsync();
@@ -460,9 +487,10 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            DiagnosticsStatusText.Text = T(
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T(
                 "诊断修复失败：{0}",
-                UiText.Localize(exception.Message));
+                UiText.Localize(errorMessage)));
         }
         finally
         {
@@ -478,14 +506,17 @@ public partial class MainWindow
     {
         if (!_readerTts.CanRepairEnvironment)
         {
-            DiagnosticsStatusText.Text = T("当前版本没有配置 TTS 自动安装器。");
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T("当前版本没有配置 TTS 自动安装器。"));
             return;
         }
 
         var progress = new Progress<TtsSetupProgress>(update =>
         {
             if (_diagnosticsRepairBusy && !_lifetimeCancellation.IsCancellationRequested)
-                DiagnosticsStatusText.Text = UiText.Localize(update.Message);
+            {
+                var progressMessage = update.Message;
+                SetLocalizedStatusText(DiagnosticsStatusText, () => UiText.Localize(progressMessage));
+            }
         });
         try
         {
@@ -499,20 +530,22 @@ public partial class MainWindow
             UpdateReaderTtsUi();
             if (!availability.IsAvailable)
             {
-                DiagnosticsStatusText.Text = T(
+                var errorMessage = availability.Message;
+                SetLocalizedStatusText(DiagnosticsStatusText, () => T(
                     "安装失败：{0}",
-                    UiText.Localize(availability.Message));
+                    UiText.Localize(errorMessage)));
             }
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
         {
-            DiagnosticsStatusText.Text = T("安装已取消。");
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T("安装已取消。"));
         }
         catch (Exception exception)
         {
-            DiagnosticsStatusText.Text = T(
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(DiagnosticsStatusText, () => T(
                 "安装失败：{0}",
-                UiText.Localize(exception.Message));
+                UiText.Localize(errorMessage)));
         }
     }
 

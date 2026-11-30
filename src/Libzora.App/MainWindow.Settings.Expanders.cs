@@ -154,10 +154,11 @@ public partial class MainWindow
             try { toggle.IsChecked = false; }
             finally { _suppressS3SettingsDraftTracking = wasSuppressing; }
 
-            var message = missingKey
-                ? T("开启同步前，请先在下方设置加密密钥。")
-                : T("请先再次输入并确认一致的加密密钥，再开启同步。");
-            S3SyncStatusText.Text = message;
+            Func<string> messageFactory = missingKey
+                ? () => T("开启同步前，请先在下方设置加密密钥。")
+                : () => T("请先再次输入并确认一致的加密密钥，再开启同步。");
+            var message = messageFactory();
+            SetLocalizedStatusText(S3SyncStatusText, messageFactory);
             _ = ShowMessageAsync(
                 T("需要设置加密密钥"),
                 message,
@@ -200,7 +201,7 @@ public partial class MainWindow
         }
         _s3TestConnectionCancellation?.Cancel();
         _s3SettingsEditVersion++;
-        S3SyncStatusText.Text = string.Empty;
+        SetLocalizedStatusText(S3SyncStatusText, null);
         UpdateS3SettingsDraftState();
     }
 
@@ -244,7 +245,7 @@ public partial class MainWindow
     {
         if (_s3SyncBusy || _s3SettingsSaving) return;
         PopulateS3SyncControls();
-        S3ConnectionProfileStatusText.Text = string.Empty;
-        S3SyncStatusText.Text = T("已放弃修改，恢复为上次保存的配置。");
+        SetLocalizedStatusText(S3ConnectionProfileStatusText, null);
+        SetLocalizedStatusText(S3SyncStatusText, () => T("已放弃修改，恢复为上次保存的配置。"));
     }
 }

@@ -47,12 +47,25 @@ public sealed class BackgroundTaskChangedEventArgs(Guid taskId) : EventArgs
 }
 
 /// <summary>Reports progress for one task. Progress values are optional and clamped by the task center.</summary>
-public sealed class BackgroundTaskContext(Action<string?, int?, int?> report, Action<IReadOnlyList<string>>? reportBooks = null)
+public sealed class BackgroundTaskContext(
+    Action<string?, int?, int?> report,
+    Action<IReadOnlyList<string>>? reportBooks = null,
+    Action<Func<string?>, int?, int?>? reportLocalized = null)
 {
     public void ReportBooks(IReadOnlyList<string> titles) => reportBooks?.Invoke(titles);
 
     public void ReportProgress(string? stage, int? current = null, int? total = null) =>
         report(stage, current, total);
+
+    /// <summary>Reports a stage that can be re-rendered when the UI language changes.</summary>
+    public void ReportLocalizedProgress(Func<string?> stageFactory, int? current = null, int? total = null)
+    {
+        ArgumentNullException.ThrowIfNull(stageFactory);
+        if (reportLocalized is null)
+            report(stageFactory(), current, total);
+        else
+            reportLocalized(stageFactory, current, total);
+    }
 }
 
 public delegate Task BackgroundTaskOperation(BackgroundTaskContext context, CancellationToken cancellationToken);

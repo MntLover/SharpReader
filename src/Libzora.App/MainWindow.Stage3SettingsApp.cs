@@ -91,6 +91,7 @@ public partial class MainWindow
         var language = UiText.NormalizeLanguage(UiLanguageBox.SelectedItem is ComboBoxItem item
             ? item.Tag?.ToString()
             : null);
+        _appSettings = _appSettings with { UiLanguage = language };
         if (Application.Current is App app)
             app.ApplyLanguage(language);
         ScheduleAppSettingsAutoSave();

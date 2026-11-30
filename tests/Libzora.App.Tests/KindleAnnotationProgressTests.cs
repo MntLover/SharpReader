@@ -144,7 +144,7 @@ public sealed partial class SettingsTests
                 }), CancellationToken.None, false])!;
         await Render();
         Assert.Equal(fullId, scope.Field<Guid?>("_kindleFullSyncTaskId"));
-        Assert.Equal("完整同步进度", scope.Field<string>("_kindleSyncOverlayStage"));
+        Assert.Equal("完整同步进度", scope.Field<Func<string>>("_kindleSyncOverlayStageFactory")?.Invoke());
         Assert.Equal(42d, scope.Field<double?>("_kindleSyncOverlayPercent"));
         readRelease.SetResult();
         Assert.True(await read);

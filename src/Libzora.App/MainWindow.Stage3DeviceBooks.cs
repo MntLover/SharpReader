@@ -703,7 +703,9 @@ public partial class MainWindow
                 ShowTransferToast(
                     T("正在等待设备操作完成"),
                     T("检测到设备任务正在进行，完成后将自动断开设备。"),
-                    isIndeterminate: true);
+                    isIndeterminate: true,
+                    localizedTitleFactory: () => T("正在等待设备操作完成"),
+                    localizedStageFactory: () => T("检测到设备任务正在进行，完成后将自动断开设备。"));
                 try
                 {
                     await WaitForActiveDeviceOperationsAsync();

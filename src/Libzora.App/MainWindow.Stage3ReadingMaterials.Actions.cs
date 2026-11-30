@@ -23,12 +23,12 @@ public partial class MainWindow
         selected = ExpandReadingMaterialSources(selected);
         if (selected.Any(item => !CanDeleteReadingMaterial(item)))
         {
-            SetReadingMaterialsStatus(T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
+            SetReadingMaterialsStatus(() => T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
             return;
         }
         if (selected.Length == 0)
         {
-            SetReadingMaterialsStatus(T("请先勾选要删除的记录。"));
+            SetReadingMaterialsStatus(() => T("请先勾选要删除的记录。"));
             return;
         }
         var noteDevice = selected.Any(item => item.Source == ReadingMaterialSource.Device) ? CurrentDevice : null;
@@ -38,7 +38,7 @@ public partial class MainWindow
         if (!await ConfirmAsync(T("删除阅读资料"), confirmation)) return;
         if (selected.Any(item => !CanDeleteReadingMaterial(item)))
         {
-            SetReadingMaterialsStatus(T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
+            SetReadingMaterialsStatus(() => T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
             return;
         }
         try
@@ -74,7 +74,8 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
-            SetReadingMaterialsStatus(T("删除失败：{0}", UiText.Localize(exception.Message)));
+            var errorMessage = exception.Message;
+            SetReadingMaterialsStatus(() => T("删除失败：{0}", UiText.Localize(errorMessage)));
         }
     }
 
@@ -90,13 +91,13 @@ public partial class MainWindow
         var selected = ReadingMaterials.Where(item => item.IsSelected).ToArray();
         if (selected.Length == 0)
         {
-            SetReadingMaterialsStatus(T("请先勾选要导出的记录，或点击“全选”。"));
+            SetReadingMaterialsStatus(() => T("请先勾选要导出的记录，或点击“全选”。"));
             return;
         }
         var records = ExpandReadingMaterialSources(selected).Select(item => item.ToRecord()).ToArray();
         if (records.Length == 0)
         {
-            SetReadingMaterialsStatus(T("当前筛选结果没有可导出的记录。"));
+            SetReadingMaterialsStatus(() => T("当前筛选结果没有可导出的记录。"));
             return;
         }
         var topLevel = TopLevel.GetTopLevel(this);
@@ -129,14 +130,17 @@ public partial class MainWindow
                 else
                     await ReadingMaterialsExport.WritePlainTextAsync(stream, records, _lifetimeCancellation.Token);
             }
-            SetReadingMaterialsStatus(T("已导出 {0} 条记录到 {1}。", records.Length, path));
+            var exportedCount = records.Length;
+            var exportedPath = path;
+            SetReadingMaterialsStatus(() => T("已导出 {0} 条记录到 {1}。", exportedCount, exportedPath));
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
         {
         }
         catch (Exception exception)
         {
-            SetReadingMaterialsStatus(T("导出失败：{0}", UiText.Localize(exception.Message)));
+            var errorMessage = exception.Message;
+            SetReadingMaterialsStatus(() => T("导出失败：{0}", UiText.Localize(errorMessage)));
         }
         finally
         {

@@ -102,7 +102,7 @@ public partial class MainWindow
             McpAnnotationsEnabledCheck.IsChecked = settings.AnnotationsEnabled;
             McpBookmarksEnabledCheck.IsChecked = settings.BookmarksEnabled;
             McpReadingDashboardEnabledCheck.IsChecked = settings.ReadingDashboardEnabled;
-            McpSettingsStatusText.Text = string.Empty;
+            SetLocalizedStatusText(McpSettingsStatusText, null);
             UpdateMcpTransportControls();
         }
         finally
@@ -129,7 +129,7 @@ public partial class MainWindow
     private void GenerateMcpAccessTokenButton_Click(object? sender, RoutedEventArgs e)
     {
         McpAccessTokenBox.Text = GenerateMcpAccessToken();
-        McpSettingsStatusText.Text = T("访问令牌已生成。");
+        SetLocalizedStatusText(McpSettingsStatusText, () => T("访问令牌已生成。"));
         McpAccessTokenBox.Focus();
         McpAccessTokenBox.SelectAll();
     }
@@ -258,12 +258,13 @@ public partial class MainWindow
             await _appSettingsStore.SaveAsync(settings, _lifetimeCancellation.Token);
             _mcpSettingsSavedVersion = version;
             HandleLocalDataChanged(LocalDataChangeKind.Settings);
-            McpSettingsStatusText.Text = T("MCP 设置已保存。");
+            SetLocalizedStatusText(McpSettingsStatusText, () => T("MCP 设置已保存。"));
             return true;
         }
         catch (Exception exception)
         {
-            McpSettingsStatusText.Text = T("保存 MCP 设置失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(McpSettingsStatusText, () => T("保存 MCP 设置失败：{0}", UiText.Localize(errorMessage)));
             return false;
         }
         finally
@@ -356,26 +357,27 @@ public partial class MainWindow
         RefreshMcpExecutableStatus();
         await CopyMcpConfigurationAsync(
             BuildAiPrompt(),
-            T("MCP 接入说明已复制到剪贴板。"));
+            () => T("MCP 接入说明已复制到剪贴板。"));
     }
 
-    private async Task CopyMcpConfigurationAsync(string configuration, string? successMessage = null)
+    private async Task CopyMcpConfigurationAsync(string configuration, Func<string>? successMessageFactory = null)
     {
         try
         {
             if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
             {
-                McpSettingsStatusText.Text = T("剪贴板不可用。");
+                SetLocalizedStatusText(McpSettingsStatusText, () => T("剪贴板不可用。"));
                 return;
             }
 
             if (!await FlushMcpSettingsAsync()) return;
             await clipboard.SetTextAsync(configuration);
-            McpSettingsStatusText.Text = successMessage ?? T("MCP 配置已复制到剪贴板。");
+            SetLocalizedStatusText(McpSettingsStatusText, successMessageFactory ?? (() => T("MCP 配置已复制到剪贴板。")));
         }
         catch (Exception exception)
         {
-            McpSettingsStatusText.Text = T("复制 MCP 配置失败：{0}", UiText.Localize(exception.Message));
+            var errorMessage = exception.Message;
+            SetLocalizedStatusText(McpSettingsStatusText, () => T("复制 MCP 配置失败：{0}", UiText.Localize(errorMessage)));
         }
     }
 

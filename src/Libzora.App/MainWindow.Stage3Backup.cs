@@ -46,12 +46,12 @@ public partial class MainWindow
         _backupBusy = true;
         ShowTaskProgressPopup();
         TaskProgressPopupBar.IsIndeterminate = true;
-        TaskProgressPopupText.Text = T("正在导出备份…");
+        SetTaskProgressPopupText(() => T("正在导出备份…"));
         try
         {
             var result = await _backupService.ExportAsync(path, _lifetimeCancellation.Token);
             SettingsBackupStatusText.Text = T("已导出 {0} 本书、{1} 个文件。", result.BookCount, result.FileCount);
-            TaskProgressPopupText.Text = T("已导出 {0} 本书、{1} 个文件。", result.BookCount, result.FileCount);
+            SetTaskProgressPopupText(() => T("已导出 {0} 本书、{1} 个文件。", result.BookCount, result.FileCount));
         }
         catch (Exception exception)
         {
@@ -151,7 +151,7 @@ public partial class MainWindow
         _backupBusy = true;
         ShowTaskProgressPopup();
         TaskProgressPopupBar.IsIndeterminate = true;
-        TaskProgressPopupText.Text = T("正在导入备份…");
+        SetTaskProgressPopupText(() => T("正在导入备份…"));
         try
         {
             var result = await _backupService.ImportAsync(path, _lifetimeCancellation.Token);
@@ -177,8 +177,9 @@ public partial class MainWindow
             await RefreshLibraryDataAsync(_lifetimeCancellation.Token);
             await RefreshCollectionsAsync();
             SettingsBackupStatusText.Text = T("已导入 {0} 本书、{1} 个文件。", result.BookCount, result.FileCount);
-            S3SyncStatusText.Text = T("本地备份已导入；下次 云端同步将按导入内容建立新的本地基线。 ");
-            TaskProgressPopupText.Text = T("已导入 {0} 本书、{1} 个文件。", result.BookCount, result.FileCount);
+            SetLocalizedStatusText(S3SyncStatusText,
+                () => T("本地备份已导入；下次 云端同步将按导入内容建立新的本地基线。 "));
+            SetTaskProgressPopupText(() => T("已导入 {0} 本书、{1} 个文件。", result.BookCount, result.FileCount));
             UpdateLibraryUi();
             HandleLocalDataChanged(LocalDataChangeKind.Library);
         }

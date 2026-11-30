@@ -23,6 +23,7 @@ public partial class MainWindow
     {
         if (!_readerSearchVisible) return;
         var sequence = ++_readerWholeSearchSequence;
+        _readerSearchJumpSequence++;
         _readerWholeSearchCancellation?.Cancel();
         var query = ReaderTocSearchBox.Text?.Trim() ?? string.Empty;
         _readerSearchQuery = query;
@@ -31,7 +32,7 @@ public partial class MainWindow
             await RefreshReaderWholeSearchAsync(query, sequence);
             return;
         }
-        ShowReaderSearchStatus(T("正在本地搜索…"));
+        ShowReaderSearchStatus("正在本地搜索…");
         await Task.Delay(180);
         if (sequence != _readerWholeSearchSequence) return;
         await RefreshReaderWholeSearchAsync(ReaderTocSearchBox.Text?.Trim() ?? string.Empty, sequence);
@@ -49,7 +50,7 @@ public partial class MainWindow
             ClearReaderSearchResultSelection();
             ReaderSearchResults.Clear();
             ReaderWholeSearchCountText.Text = string.Empty;
-            ShowReaderSearchStatus(T("输入关键词，实时搜索整本书。"));
+            ShowReaderSearchStatus("输入关键词，实时搜索整本书。");
             if (ReferenceEquals(_readerWholeSearchCancellation, searchCancellation))
                 _readerWholeSearchCancellation = null;
             return;
@@ -58,7 +59,7 @@ public partial class MainWindow
         ReaderSearchResults.Clear();
         ClearReaderSearchResultSelection();
         ReaderWholeSearchCountText.Text = string.Empty;
-        ShowReaderSearchStatus(T("正在本地搜索…"));
+        ShowReaderSearchStatus("正在本地搜索…");
         try
         {
             var pendingResults = new List<ReaderSearchResultViewModel>();
@@ -113,7 +114,7 @@ public partial class MainWindow
                 : T("全书最多 {0} 段结果", ReaderSearchResults.Count);
             ShowReaderSearchStatus(
                 ReaderSearchResults.Count == 0
-                    ? (_readerIsPdf ? T("没有找到匹配的内容。") : T("没有找到匹配的片段。"))
+                    ? (_readerIsPdf ? "没有找到匹配的内容。" : "没有找到匹配的片段。")
                     : null);
         }
         catch (OperationCanceledException) when (searchToken.IsCancellationRequested)
@@ -123,7 +124,7 @@ public partial class MainWindow
         {
             if (sequence is not null && sequence.Value != _readerWholeSearchSequence) return;
             ReaderWholeSearchCountText.Text = string.Empty;
-            ShowReaderSearchStatus(T("搜索失败：{0}", UiText.Localize(exception.Message)));
+            ShowReaderSearchStatus("搜索失败：{0}", UiText.Localize(exception.Message));
         }
         finally
         {
@@ -141,9 +142,10 @@ public partial class MainWindow
 
     private async void ReaderSearchResultButton_Click(object? sender, RoutedEventArgs e)
     {
+        var requestSequence = ++_readerSearchJumpSequence;
         try
         {
-            await OpenReaderSearchResultAsync(sender);
+            await OpenReaderSearchResultAsync(sender, requestSequence);
         }
         catch (OperationCanceledException)
         {
@@ -155,11 +157,12 @@ public partial class MainWindow
             // async void event handlers surface exceptions on the UI
             // dispatcher, which can terminate the whole application. A failed
             // search jump must stay a local status message.
-            ShowReaderSearchStatus(T("跳转失败：{0}", UiText.Localize(exception.Message)));
+            if (requestSequence == _readerSearchJumpSequence)
+                ShowReaderSearchStatus("跳转失败：{0}", UiText.Localize(exception.Message));
         }
     }
 
-    private async Task OpenReaderSearchResultAsync(object? sender)
+    private async Task OpenReaderSearchResultAsync(object? sender, int requestSequence)
     {
         if (sender is not Button { Tag: ReaderSearchResultViewModel result }) return;
         if (!ReferenceEquals(_selectedReaderSearchResult, result))
@@ -172,6 +175,7 @@ public partial class MainWindow
         if (result.PageNumber is { } page)
         {
             await NavigatePdfPageAsync(page, ReaderToken);
+            if (requestSequence != _readerSearchJumpSequence) return;
             if (CurrentReaderHost is IPdfNavigationHost pdf && pdf.PageNumber == page
                 && pdf is IPdfSearchHost search)
             {
@@ -184,39 +188,49 @@ public partial class MainWindow
         }
         if (result.Source is { } source)
         {
-            var chunkNavigated = await NavigateToReaderChunkAsync(source, result.Query ?? string.Empty);
+            var chunkNavigated = await NavigateToReaderChunkAsync(
+                source,
+                result.Query ?? string.Empty,
+                requestSequence);
+            if (requestSequence != _readerSearchJumpSequence) return;
             // The chunk jump positions the page by offset alone. In dense
             // vertical body text the keyword itself carries no mark unless the
             // in-page highlights are applied, which reads exactly like a jump
             // that never happened.
             if (chunkNavigated && !string.IsNullOrWhiteSpace(result.Query))
             {
-                var sequence = ++_readerSearchSequence;
-                await ApplyReaderSearchAsync(result.Query, sequence, navigate: false);
+                var searchSequence = ++_readerSearchSequence;
+                await ApplyReaderSearchAsync(result.Query, searchSequence, navigate: false);
             }
             return;
         }
         if (_readerDocument is null || string.IsNullOrWhiteSpace(result.Target)) return;
-        ReaderSearchStatusText.Text = T("正在跳转并定位关键词…");
+        ShowReaderSearchStatus("正在跳转并定位关键词…");
         var navigated = await NavigateToReaderItemAsync(
             new EpubReaderNavigationItem(result.Title, result.Target, result.ChapterIndex),
             ReaderToken,
             ReaderNavigationIntent.Search);
+        if (requestSequence != _readerSearchJumpSequence) return;
         if (navigated && !string.IsNullOrWhiteSpace(result.Query))
         {
-            var sequence = ++_readerSearchSequence;
-            await ApplyReaderSearchAsync(result.Query, sequence);
+            var searchSequence = ++_readerSearchSequence;
+            await ApplyReaderSearchAsync(result.Query, searchSequence);
         }
-        ReaderSearchStatusText.Text = navigated
-            ? T("已跳转到《{0}》相关位置。", result.Title)
-            : T("搜索结果定位失败，请重试。");
+        if (requestSequence != _readerSearchJumpSequence) return;
+        ShowReaderSearchStatus(
+            navigated ? "已跳转到《{0}》相关位置。" : "搜索结果定位失败，请重试。",
+            result.Title);
     }
 
-    private async Task<bool> NavigateToReaderChunkAsync(BookContentChunk source, string query)
+    private async Task<bool> NavigateToReaderChunkAsync(
+        BookContentChunk source,
+        string query,
+        int requestSequence)
     {
+        if (requestSequence != _readerSearchJumpSequence) return false;
         if (_readerDocument is null)
         {
-            ShowReaderSearchStatus(T("无法定位正文：书籍内容尚未准备完成。"));
+            ShowReaderSearchStatus("无法定位正文：书籍内容尚未准备完成。");
             return false;
         }
 
@@ -225,7 +239,7 @@ public partial class MainWindow
             source.ChapterPath.Replace('/', Path.DirectorySeparatorChar)));
         if (!IsPathInside(_readerDocument.RootPath, targetPath) || !File.Exists(targetPath))
         {
-            ShowReaderSearchStatus(T("无法定位正文：对应章节文件不存在。"));
+            ShowReaderSearchStatus("无法定位正文：对应章节文件不存在。");
             return false;
         }
 
@@ -237,7 +251,7 @@ public partial class MainWindow
             matchOffset,
             query.Length);
 
-        ReaderSearchStatusText.Text = T("正在跳转并定位关键词…");
+        ShowReaderSearchStatus("正在跳转并定位关键词…");
         var navigated = await NavigateToReaderItemAsync(
             new EpubReaderNavigationItem(
                 source.ChapterTitle,
@@ -245,9 +259,10 @@ public partial class MainWindow
                 source.ChapterIndex),
             ReaderToken,
             ReaderNavigationIntent.Search);
-        ReaderSearchStatusText.Text = navigated
-            ? T("已跳转到《{0}》相关位置。", source.ChapterTitle)
-            : T("搜索结果定位失败，请重试。");
+        if (requestSequence != _readerSearchJumpSequence) return false;
+        ShowReaderSearchStatus(
+            navigated ? "已跳转到《{0}》相关位置。" : "搜索结果定位失败，请重试。",
+            source.ChapterTitle);
         return navigated;
     }
 

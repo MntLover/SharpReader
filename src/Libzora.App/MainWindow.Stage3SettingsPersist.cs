@@ -183,13 +183,13 @@ public partial class MainWindow
         ShowTaskProgressPopup();
         TaskProgressPopupBar.IsIndeterminate = false;
         TaskProgressPopupBar.Value = 0;
-        TaskProgressPopupText.Text = T("正在准备迁移数据目录…");
+        SetTaskProgressPopupText(() => T("正在准备迁移数据目录…"));
         try
         {
             using var progress = new CoalescingUiProgress<AppDataMigrationProgress>(value =>
             {
                 TaskProgressPopupBar.Value = Math.Clamp(value.Fraction, 0, 1) * 100;
-                TaskProgressPopupText.Text = UiText.Localize(value.Message);
+                SetTaskProgressPopupText(() => UiText.Localize(value.Message));
             });
             // The service performs SQLite snapshot/verification work that is
             // partly synchronous; keep it off the UI thread so the progress
@@ -199,14 +199,14 @@ public partial class MainWindow
                 () => migrationService.MigrateAsync(targetRoot, progress, _lifetimeCancellation.Token),
                 _lifetimeCancellation.Token);
             TaskProgressPopupBar.Value = 100;
-            TaskProgressPopupText.Text = T("迁移完成：{0} 本书、{1} 个文件。", result.BookCount, result.FileCount);
+            SetTaskProgressPopupText(() => T("迁移完成：{0} 本书、{1} 个文件。", result.BookCount, result.FileCount));
             if (result.RestartRequired)
             {
                 // The running process still uses the old AppPaths. Continuing
                 // to use it would write books/settings into the old root and
                 // silently lose them on the next launch, so exit as soon as
                 // the new root is published and restart against it.
-                TaskProgressPopupText.Text = T("迁移完成，正在重启 Libzora…");
+                SetTaskProgressPopupText(() => T("迁移完成，正在重启 Libzora…"));
                 ShowSettingsCapsule(
                     T("迁移完成：{0} 本书、{1} 个文件。正在重启…", result.BookCount, result.FileCount),
                     5000,

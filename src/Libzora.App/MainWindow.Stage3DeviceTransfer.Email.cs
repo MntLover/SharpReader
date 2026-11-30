@@ -99,7 +99,9 @@ public partial class MainWindow
         var skipped = cards.Count - pending.Length;
         var transferTitle = T("发送到 Kindle 邮箱");
         ClearBookMultiSelection();
-        ShowTransferToast(transferTitle, T("正在发送邮件…"), progress: 0);
+        ShowTransferToast(transferTitle, T("正在发送邮件…"), progress: 0,
+            localizedTitleFactory: () => T("发送到 Kindle 邮箱"),
+            localizedStageFactory: () => T("正在发送邮件…"));
         for (var index = 0; index < pending.Length; index++)
         {
             var (card, _, sourcePath, _) = pending[index];
@@ -108,7 +110,9 @@ public partial class MainWindow
             {
                 var progressMessage = T("正在发送《{0}》（{1}/{2}）…", card.Title, index + 1, pending.Length);
                 SetTaskStatus(progressMessage);
-                ShowTransferToast(transferTitle, progressMessage, progress: progress);
+                ShowTransferToast(transferTitle, progressMessage, progress: progress,
+                    localizedTitleFactory: () => T("发送到 Kindle 邮箱"),
+                    localizedStageFactory: () => T("正在发送《{0}》（{1}/{2}）…", card.Title, index + 1, pending.Length));
                 await _kindleEmailSender.SendAsync(
                     _kindleEmailSettings,
                     sourcePath,
@@ -129,7 +133,9 @@ public partial class MainWindow
                 var failure = UiText.Localize(KindleEmailSender.DescribeFailure(exception));
                 var failureMessage = T("《{0}》邮件发送失败：{1}", card.Title, failure);
                 SetTaskStatus(failureMessage);
-                ShowTransferToast(transferTitle, failureMessage, progress: (index + 1) * 100d / pending.Length);
+                ShowTransferToast(transferTitle, failureMessage, progress: (index + 1) * 100d / pending.Length,
+                    localizedTitleFactory: () => T("发送到 Kindle 邮箱"),
+                    localizedStageFactory: () => T("《{0}》邮件发送失败：{1}", card.Title, failure));
             }
         }
 
@@ -223,7 +229,9 @@ public partial class MainWindow
             _transferCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCancellation.Token);
             var cancellation = _transferCancellation;
             TaskProgressPopupBar.Value = 0;
-            ShowTransferToast(T("发送到设备"), T("正在发送《{0}》…", card.Title), progress: 0);
+            ShowTransferToast(T("发送到设备"), T("正在发送《{0}》…", card.Title), progress: 0,
+                localizedTitleFactory: () => T("发送到设备"),
+                localizedStageFactory: () => T("正在发送《{0}》…", card.Title));
             ShowTaskProgressPopup(recordTask: false);
             var acceptProgressUpdates = true;
             try
@@ -231,13 +239,19 @@ public partial class MainWindow
                 using var progress = new CoalescingUiProgress<TransferProgress>(value =>
                 {
                     if (!acceptProgressUpdates) return;
-                    var detail = UiText.Localize(value.Message);
-                    var stageMessage = string.IsNullOrWhiteSpace(detail)
-                        ? T("正在发送《{0}》…", card.Title)
-                        : $"{T("正在发送《{0}》…", card.Title).TrimEnd('…', '.')} · {detail}";
+                    string BuildStageMessage()
+                    {
+                        var detail = UiText.Localize(value.Message);
+                        return string.IsNullOrWhiteSpace(detail)
+                            ? T("正在发送《{0}》…", card.Title)
+                            : $"{T("正在发送《{0}》…", card.Title).TrimEnd('…', '.')} · {detail}";
+                    }
+                    var stageMessage = BuildStageMessage();
                     TaskProgressPopupBar.Value = value.Percentage;
-                    TaskProgressPopupText.Text = stageMessage;
-                    ShowTransferToast(T("发送到设备"), stageMessage, progress: value.Percentage);
+                    SetTaskProgressPopupText(BuildStageMessage);
+                    ShowTransferToast(T("发送到设备"), stageMessage, progress: value.Percentage,
+                        localizedTitleFactory: () => T("发送到设备"),
+                        localizedStageFactory: BuildStageMessage);
                 });
                 using var prepared = await PrepareKindleTransferAsync(
                     device,
@@ -252,7 +266,8 @@ public partial class MainWindow
                     prepared.SourcePath,
                     CreateRecordedTransferProgress(progress),
                     cancellationToken: token,
-                    coverOverridePath: prepared.CoverOverridePath), cancellation.Token);
+                    coverOverridePath: prepared.CoverOverridePath), cancellation.Token,
+                    localizedTitleFactory: () => T("发送书籍到设备"));
                 var completionMessage = _transferStopRequested
                     ? T("已完成当前书籍，发送已停止。")
                     : T("已发送《{0}》到 {1}。", card.Title, device.Name);
@@ -358,7 +373,9 @@ public partial class MainWindow
             var transferTitle = T("发送到 Kindle 邮箱");
             var progressMessage = T("正在通过邮件发送《{0}》…", card.Title);
             SetTaskStatus(progressMessage);
-            ShowTransferToast(transferTitle, progressMessage, isIndeterminate: true);
+            ShowTransferToast(transferTitle, progressMessage, isIndeterminate: true,
+                localizedTitleFactory: () => T("发送到 Kindle 邮箱"),
+                localizedStageFactory: () => T("正在通过邮件发送《{0}》…", card.Title));
             await _kindleEmailSender.SendAsync(
                 _kindleEmailSettings,
                 sourcePath,

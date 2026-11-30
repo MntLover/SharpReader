@@ -126,7 +126,9 @@ public partial class MainWindow
         _transferCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCancellation.Token);
         var cancellation = _transferCancellation;
         TaskProgressPopupBar.Value = 0;
-        ShowTransferToast(T("发送到设备"), T("正在发送 {0} 本书…", cards.Count), progress: 0);
+        ShowTransferToast(T("发送到设备"), T("正在发送 {0} 本书…", cards.Count), progress: 0,
+            localizedTitleFactory: () => T("发送到设备"),
+            localizedStageFactory: () => T("正在发送 {0} 本书…", cards.Count));
         ShowTaskProgressPopup(recordTask: false);
         var acceptProgressUpdates = true;
         Task<PreparedKindleTransfer>? lookaheadTask = null;
@@ -164,19 +166,27 @@ public partial class MainWindow
             {
                 if (!acceptProgressUpdates) return;
                 var bookPercent = Math.Clamp(value.Percentage, 0d, 100d);
+                var progressBookIndex = currentBookIndex;
+                var progressBookTitle = currentBookTitle;
                 var overallPercent = cards.Count > 1
-                    ? (currentBookIndex * 100d + bookPercent) / cards.Count
+                    ? (progressBookIndex * 100d + bookPercent) / cards.Count
                     : bookPercent;
-                var detail = UiText.Localize(value.Message);
-                var stagePrefix = cards.Count > 1
-                    ? T("正在发送《{0}》（{1}/{2}）…", currentBookTitle, currentBookIndex + 1, cards.Count)
-                    : T("正在发送《{0}》…", currentBookTitle);
-                var stageMessage = string.IsNullOrWhiteSpace(detail)
-                    ? stagePrefix
-                    : $"{stagePrefix.TrimEnd('…', '.')} · {detail}";
+                string BuildStageMessage()
+                {
+                    var detail = UiText.Localize(value.Message);
+                    var stagePrefix = cards.Count > 1
+                        ? T("正在发送《{0}》（{1}/{2}）…", progressBookTitle, progressBookIndex + 1, cards.Count)
+                        : T("正在发送《{0}》…", progressBookTitle);
+                    return string.IsNullOrWhiteSpace(detail)
+                        ? stagePrefix
+                        : $"{stagePrefix.TrimEnd('…', '.')} · {detail}";
+                }
+                var stageMessage = BuildStageMessage();
                 TaskProgressPopupBar.Value = overallPercent;
-                TaskProgressPopupText.Text = stageMessage;
-                ShowTransferToast(T("发送到设备"), stageMessage, progress: overallPercent);
+                SetTaskProgressPopupText(BuildStageMessage);
+                ShowTransferToast(T("发送到设备"), stageMessage, progress: overallPercent,
+                    localizedTitleFactory: () => T("发送到设备"),
+                    localizedStageFactory: BuildStageMessage);
             });
             for (var index = 0; index < cards.Count; index++)
             {
@@ -187,7 +197,9 @@ public partial class MainWindow
                 ShowTransferToast(
                     T("发送到设备"),
                     T("正在发送《{0}》（{1}/{2}）…", card.Title, index + 1, cards.Count),
-                    progress: index * 100d / cards.Count);
+                    progress: index * 100d / cards.Count,
+                    localizedTitleFactory: () => T("发送到设备"),
+                    localizedStageFactory: () => T("正在发送《{0}》（{1}/{2}）…", card.Title, index + 1, cards.Count));
                 PreparedKindleTransfer? prepared = null;
                 try
                 {
@@ -235,7 +247,8 @@ public partial class MainWindow
                         prepared.SourcePath,
                         CreateRecordedTransferProgress(progress),
                         cancellationToken: token,
-                        coverOverridePath: prepared.CoverOverridePath), cancellation.Token);
+                        coverOverridePath: prepared.CoverOverridePath), cancellation.Token,
+                        localizedTitleFactory: () => T("发送书籍到设备"));
                     sent++;
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -249,7 +262,9 @@ public partial class MainWindow
                     ShowTransferToast(
                         T("发送到设备"),
                         T("《{0}》发送失败：{1}", card.Title, UiText.Localize(exception.Message)),
-                        progress: index * 100d / cards.Count);
+                        progress: index * 100d / cards.Count,
+                        localizedTitleFactory: () => T("发送到设备"),
+                        localizedStageFactory: () => T("《{0}》发送失败：{1}", card.Title, UiText.Localize(exception.Message)));
                 }
                 finally
                 {
