@@ -90,9 +90,10 @@ internal sealed class PluginWindow : Window, IPluginUiHost
             ai: ai,
             reader: reader);
 
-        _baseTitle = string.IsNullOrWhiteSpace(pageTitle) || pageTitle == plugin.Manifest.Name
-            ? plugin.Manifest.Name
-            : $"{plugin.Manifest.Name} · {pageTitle}";
+        var pluginName = plugin.Manifest.GetName(UiText.CurrentLanguage);
+        _baseTitle = string.IsNullOrWhiteSpace(pageTitle)
+            ? pluginName
+            : $"{pluginName} · {pageTitle}";
         Title = _baseTitle;
         Width = width;
         Height = height;
@@ -230,6 +231,27 @@ internal sealed class PluginWindow : Window, IPluginUiHost
         });
     }
 
+    /// <summary>
+    /// Pushes the new UI language to a page that is already open. Pages read
+    /// <c>context.language</c> once on load; this lets their shared language
+    /// picker re-render labels without reloading (which would drop a running
+    /// translation or pinyin job from the page's point of view).
+    /// </summary>
+    internal void ApplyLanguage(string language)
+    {
+        Dispatcher.UIThread.Post(async () =>
+        {
+            if (_closed) return;
+            try
+            {
+                await _view.InvokeScript(
+                    "window.LzPluginI18n && window.LzPluginI18n.setLanguage("
+                    + JsonSerializer.Serialize(language) + ");");
+            }
+            catch (Exception) { }
+        });
+    }
+
     public string PluginId => _plugin.Id;
 
     bool IPluginUiHost.NetworkEnabled => _networkEnabled();
@@ -245,7 +267,9 @@ internal sealed class PluginWindow : Window, IPluginUiHost
     });
 
     void IPluginUiHost.SetTitle(string title) => Dispatcher.UIThread.Post(() =>
-        Title = string.IsNullOrWhiteSpace(title) ? _baseTitle : $"{_plugin.Manifest.Name} · {title}");
+        Title = string.IsNullOrWhiteSpace(title)
+            ? _baseTitle
+            : $"{_plugin.Manifest.GetName(UiText.CurrentLanguage)} · {title}");
 
     void IPluginUiHost.OpenExternal(Uri uri) => Dispatcher.UIThread.Post(async () =>
     {
@@ -260,7 +284,7 @@ internal sealed class PluginWindow : Window, IPluginUiHost
     {
         return await ShowPromptAsync(
             UiText.Get("插件请求访问网络"),
-            UiText.Get("插件“{0}”要访问网站 {1}。允许后，此插件以后访问该网站时不再询问。", _plugin.Manifest.Name, host),
+            UiText.Get("插件“{0}”要访问网站 {1}。允许后，此插件以后访问该网站时不再询问。", _plugin.Manifest.GetName(UiText.CurrentLanguage), host),
             UiText.Get("允许"),
             rememberText: null);
     }
@@ -274,7 +298,7 @@ internal sealed class PluginWindow : Window, IPluginUiHost
         var remember = false;
         var accepted = await ShowPromptAsync(
             UiText.Get("导入书籍"),
-            UiText.Get("插件“{0}”要下载“{1}”（{2}）并加入书库。", _plugin.Manifest.Name, fileName, size),
+            UiText.Get("插件“{0}”要下载“{1}”（{2}）并加入书库。", _plugin.Manifest.GetName(UiText.CurrentLanguage), fileName, size),
             UiText.Get("加入书库"),
             UiText.Get("本次窗口内不再询问"),
             value => remember = value);

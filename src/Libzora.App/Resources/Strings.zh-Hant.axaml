@@ -3561,4 +3561,25 @@
     <x:String x:Key="Ui.Auto.F4E1D715D8814614">選擇新的 Libzora 資料目錄</x:String>
     <x:String x:Key="Ui.Auto.B8784C8DD5636FF2">重試</x:String>
     <x:String x:Key="Ui.Auto.243603FAE1F3658A">隱藏 Libzora</x:String>
+    <x:String x:Key="Ui.Reader.EmbeddingModelTitle">本地語義檢索模型</x:String>
+    <x:String x:Key="Ui.Reader.EmbeddingModelDescription">用於書籍問答的向量檢索；未安裝時仍可使用關鍵字檢索。</x:String>
+    <x:String x:Key="Ui.Reader.EmbeddingModelDescriptionShort">用於書籍問答的向量檢索。</x:String>
+    <x:String x:Key="Ui.Auto.099A139B6C784367">{0} · {1} 許可 · 按需下載自 Hugging Face</x:String>
+    <x:String x:Key="Ui.Auto.04AAD3F14C91B8BE">BGE Small 中文語義模型</x:String>
+    <x:String x:Key="Ui.Auto.E4D7E3B973DA1E83">約 95 MB</x:String>
+    <x:String x:Key="Ui.Library.TrashEmpty">回收站為空。</x:String>
+    <x:String x:Key="Ui.Auto.F3B6FE0B40C5BDF2">書庫目錄</x:String>
+    <x:String x:Key="Ui.Auto.487C955A14AA6F54">回收站目錄</x:String>
+    <x:String x:Key="Ui.Auto.33F835C9E983AC7B">目錄可讀寫。</x:String>
+    <x:String x:Key="Ui.Auto.6C028C522C8C2A15">閱讀器 WebView</x:String>
+    <x:String x:Key="Ui.Auto.6CBB970EEAF1A443">Windows 使用系統 WebView2；開啟閱讀器可驗證執行環境。</x:String>
+    <x:String x:Key="Ui.Auto.353ECD27551F16B4">macOS 使用系統 WKWebView；開啟閱讀器可驗證執行環境。</x:String>
+    <x:String x:Key="Ui.Auto.BCF92992D72EF4B4">目前作業系統未列入已驗證平台。</x:String>
+    <x:String x:Key="Ui.Auto.03A50CE065EBE756">未偵測到 WebKitGTK/WPE 動態函式庫；Linux 閱讀器可能無法顯示。</x:String>
+    <x:String x:Key="Ui.Auto.9E4EBE3DBE6A6B6E">未偵測到 Calibre；格式轉換和 KFX 外掛功能無法使用。</x:String>
+    <x:String x:Key="Ui.Auto.FDE4C74A016E2FBB">系統本機語音已就緒；朗讀無需連網。</x:String>
+    <x:String x:Key="Ui.Auto.23A7FA113CFDB95A">找不到已安裝的本機語音，請在系統設定中安裝所需語言的語音。</x:String>
+    <x:String x:Key="Ui.Auto.DEAB9755D8BCED44">目錄不可寫：{0}</x:String>
+    <x:String x:Key="Ui.Auto.C5D305A72C1502FC">偵測到 {0}。</x:String>
+    <x:String x:Key="Ui.Auto.F32685E1D2D28E68">無法使用系統本機語音：{0}</x:String>
 </ResourceDictionary>

@@ -60,7 +60,7 @@ public sealed class LocalSystemTtsEngine : ITtsEngine
                 : "未找到已安装的本地语音，请在系统设置中安装所需语言的语音。");
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception exception) { return new(false, $"无法使用系统本地语音：{exception.Message}"); }
+        catch (Exception exception) { return new(false, UiText.Get("无法使用系统本地语音：{0}", exception.Message)); }
     }
 
     public async Task<IReadOnlyList<TtsVoiceInfo>> GetVoicesAsync(CancellationToken cancellationToken = default)

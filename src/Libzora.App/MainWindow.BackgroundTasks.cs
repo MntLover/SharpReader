@@ -21,6 +21,7 @@ public partial class MainWindow
     private StackPanel? _backgroundTaskRows;
     private int _lastBackgroundTaskRowCount;
     private Button? _taskHistoryMenuButton;
+    private TextBlock? _backgroundTaskTitleText;
     private TextBlock? _backgroundTaskCountText;
     private MenuItem? _deleteAllTaskRecordsItem;
     private MenuItem? _clearCompletedTaskRecordsItem;
@@ -360,6 +361,7 @@ public partial class MainWindow
                 FontWeight = Avalonia.Media.FontWeight.SemiBold,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
+            _backgroundTaskTitleText = title;
             var titleGroup = new StackPanel
             {
                 Orientation = Avalonia.Layout.Orientation.Horizontal,
@@ -664,6 +666,8 @@ public partial class MainWindow
             task.Status is not (BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued));
         var hasSucceeded = tasks.Any(task => task.Status == BackgroundTaskStatus.Succeeded);
 
+        if (_backgroundTaskTitleText is not null)
+            _backgroundTaskTitleText.Text = T("任务记录");
         if (_backgroundTaskCountText is not null)
             _backgroundTaskCountText.Text = tasks.Count > 0
                 ? T("· {0} 项", tasks.Count)

@@ -40,7 +40,7 @@ Every shipped language has its own file; there is no shared multi-language blob.
 | --- | --- |
 | Shared desktop catalogs | `src/Libzora.App/Resources/Strings.<language>.axaml` — Simplified Chinese is the source, English is maintained by hand, and the other languages are generated. |
 | Shared text boundary | `src/Libzora.Core/UiText.cs` — supported language list, system detection, normalization, `Get`/`Localize`. `src/Libzora.App/Localization/UiLanguageService.cs` swaps the Avalonia resource dictionary. |
-| Desktop language pickers | `src/Libzora.App/MainWindow.Language.cs`, `MainWindow.axaml` (settings and onboarding). |
+| Desktop language pickers | `src/Libzora.App/MainWindow.Language.cs`, `MainWindow.axaml` (settings and onboarding). `LocalizedComboBox.cs` re-reads closed selector labels after a catalog swap because Avalonia snapshots the selected item's content. |
 | iOS / Android | `src/Libzora.Mobile/Localization/Strings.<language>.json` plus `MobileUiTextCatalog.cs`; the native Swift frontend also loads the shared `.axaml` catalogs. |
 | Website | `website/i18n/<language>.json`, loaded by `app.js`; `website/legal.js` switches the legal-page articles. |
 

@@ -41,25 +41,25 @@ public sealed class PlatformDiagnosticsService
             var marker = Path.Combine(path, $".libzora-diagnostic-{Guid.NewGuid():N}.tmp");
             File.WriteAllText(marker, "ok");
             File.Delete(marker);
-            return new PlatformDiagnostic(name, PlatformDiagnosticStatus.Ready, "目录可读写。 ");
+            return new PlatformDiagnostic(name, PlatformDiagnosticStatus.Ready, "目录可读写。");
         }
         catch (Exception exception)
         {
             return new PlatformDiagnostic(
                 name,
                 PlatformDiagnosticStatus.Unavailable,
-                $"目录不可写：{exception.Message}");
+                UiText.Get("目录不可写：{0}", exception.Message));
         }
     }
 
     private static PlatformDiagnostic CheckWebView()
     {
         if (OperatingSystem.IsWindows())
-            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Ready, "Windows 使用系统 WebView2；打开阅读器可验证运行环境。 ");
+            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Ready, "Windows 使用系统 WebView2；打开阅读器可验证运行环境。");
         if (OperatingSystem.IsMacOS())
-            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Ready, "macOS 使用系统 WKWebView；打开阅读器可验证运行环境。 ");
+            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Ready, "macOS 使用系统 WKWebView；打开阅读器可验证运行环境。");
         if (!OperatingSystem.IsLinux())
-            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Warning, "当前操作系统未列入已验证平台。 ");
+            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Warning, "当前操作系统未列入已验证平台。");
 
         foreach (var library in new[]
                  {
@@ -69,13 +69,16 @@ public sealed class PlatformDiagnosticsService
                  })
         {
             if (!KeepAliveNativeLibrary.TryLoad(library)) continue;
-            return new PlatformDiagnostic("阅读器 WebView", PlatformDiagnosticStatus.Ready, $"检测到 {library}。 ");
+            return new PlatformDiagnostic(
+                "阅读器 WebView",
+                PlatformDiagnosticStatus.Ready,
+                UiText.Get("检测到 {0}。", library));
         }
 
         return new PlatformDiagnostic(
             "阅读器 WebView",
             PlatformDiagnosticStatus.Unavailable,
-            "未检测到 WebKitGTK/WPE 动态库；Linux 阅读器可能无法显示。 ");
+            "未检测到 WebKitGTK/WPE 动态库；Linux 阅读器可能无法显示。");
     }
 
     private static PlatformDiagnostic CheckPdfParser()
@@ -101,7 +104,7 @@ public sealed class PlatformDiagnosticsService
                 ? new PlatformDiagnostic(
                     "Calibre",
                     PlatformDiagnosticStatus.Warning,
-                    "未检测到 Calibre；格式转换和 KFX 插件功能不可用。 ",
+                    "未检测到 Calibre；格式转换和 KFX 插件功能不可用。",
                     PlatformDiagnosticRepairKind.InstallCalibre)
                 : new PlatformDiagnostic("Calibre", PlatformDiagnosticStatus.Ready, path);
         }
@@ -110,7 +113,7 @@ public sealed class PlatformDiagnosticsService
             return new PlatformDiagnostic(
                 "Calibre",
                 PlatformDiagnosticStatus.Warning,
-                $"检测失败：{exception.Message}",
+                UiText.Get("检测失败：{0}", exception.Message),
                 PlatformDiagnosticRepairKind.InstallCalibre);
         }
     }

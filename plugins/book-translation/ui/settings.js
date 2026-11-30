@@ -1,8 +1,7 @@
 (function () {
   'use strict';
   const lz = window.libzora;
-  const zh = !(lz.context.language || 'zh-CN').toLowerCase().startsWith('en');
-  const text = zh ? {
+  const zh = {
     title: '书籍翻译与注音',
     windowTitle: '设置',
     lead: '这里只保存翻译和注音窗口的默认选项。AI 服务的地址、模型、密钥和网络开关请在应用设置里配置。',
@@ -32,7 +31,8 @@
     saveFailed: '保存失败：{0}',
     noOutput: '请至少保留一种翻译结果。',
     badRpm: '每分钟请求上限需要是 0–65536 之间的整数。'
-  } : {
+  };
+  const en = {
     title: 'Book translation & pinyin',
     windowTitle: 'Settings',
     lead: 'Defaults for the translation and pinyin windows. Configure the AI endpoint, model, key and network access in the app settings.',
@@ -63,6 +63,40 @@
     noOutput: 'Keep at least one translation output.',
     badRpm: 'Requests per minute must be a whole number between 0 and 65536.'
   };
+  const zhHant = {
+    title: '書籍翻譯與注音',
+    windowTitle: '設定',
+    lead: '這裡只儲存翻譯和注音視窗的預設選項。AI 服務的位址、模型、金鑰和網路開關請在應用程式設定裡設定。',
+    notice: '重要：翻譯書籍和注音書籍僅供本人學習使用。請勿傳播、出版、販售或用於其他公開用途；因傳播或使用生成內容產生的責任由使用者自行承擔。',
+    provider: '預設翻譯服務',
+    providerHint: '使用應用程式設定中設定的模型服務，也支援本機模型；不提供網頁免費介面。',
+    providerAi: 'AI 翻譯',
+    target: '預設目標語言',
+    output: '預設產生結果',
+    translated: '單譯版',
+    bilingual: '雙語對照版',
+    rpm: 'AI 翻譯每分鐘請求上限',
+    rpmHint: '只對 AI 翻譯生效，0 表示不限制。',
+    engine: '預設注音引擎',
+    engineHint: '選擇 g2pW 時，請在「產生注音書」視窗裡下載模型。',
+    engineLocal: '內建拼音引擎',
+    engineG2pw: 'g2pW v2（高精度）',
+    style: '預設注音樣式',
+    styleMarked: '帶聲調符號（zhōng）',
+    styleNumber: '數字聲調（zhong1）',
+    styleNone: '不加聲調（zhong）',
+    aiReview: '預設使用 AI 複核多音字',
+    aiHint: '只傳送本機標記的多音字候選，數量很少。',
+    save: '儲存',
+    close: '關閉',
+    saved: '已儲存。預設選項會套用到下次開啟的翻譯和注音視窗。',
+    saveFailed: '儲存失敗：{0}',
+    noOutput: '請至少保留一種翻譯結果。',
+    badRpm: '每分鐘請求上限需要是 0–65536 之間的整數。'
+  };
+
+  const STRINGS = { 'zh-CN': zh, 'zh-Hant': zhHant, 'en-US': en };
+  let text = LzPluginI18n.pick(STRINGS);
 
   const LANGUAGES = [
     ['zh-CN', '中文（简体） / Chinese (Simplified)'], ['zh-TW', '中文（繁体） / Chinese (Traditional)'],
@@ -153,6 +187,9 @@
     dom.close.textContent = text.close;
     // The host already prefixes the plugin name.
     lz.ui.setTitle(text.windowTitle).catch(() => {});
+    // A language change reapplies the labels without losing the chosen
+    // default target language.
+    const previousTarget = dom.target.value;
     dom.target.innerHTML = '';
     LANGUAGES.forEach(([value, label]) => {
       const option = document.createElement('option');
@@ -160,6 +197,7 @@
       option.textContent = label;
       dom.target.appendChild(option);
     });
+    selectValue(dom.target, previousTarget, 'zh-CN');
   }
 
   async function load() {
@@ -224,6 +262,10 @@
     }
   }
 
+  document.addEventListener('lz-language-changed', () => {
+    text = LzPluginI18n.pick(STRINGS);
+    applyText();
+  });
   dom.save.addEventListener('click', () => void save());
   dom.close.addEventListener('click', () => { lz.ui.close().catch(() => {}); });
   load().catch(error => showStatus((error && error.message) || String(error), true));

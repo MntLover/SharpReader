@@ -1,7 +1,7 @@
 {
   "id": "com.libzora.book-translation",
   "name": "书籍翻译与注音",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "homepage": "https://libzora.stacker.beauty/",
   "apiVersion": 1,
   "author": "Libzora",
@@ -45,6 +45,14 @@
       "titles": {
         "translate": "Translate book",
         "pinyin": "Create pinyin edition"
+      }
+    },
+    "zh-Hant": {
+      "name": "書籍翻譯與注音",
+      "description": "整本書翻譯和注音。翻譯使用應用中配置的模型服務（支援本機模型），注音使用內建或 g2pW 引擎，結果直接加入書庫。翻譯書籍和注音書籍僅供本人學習使用，傳播或公開使用產生的責任由使用者承擔。",
+      "titles": {
+        "translate": "翻譯書籍",
+        "pinyin": "產生注音書"
       }
     }
   }

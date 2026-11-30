@@ -3561,4 +3561,25 @@ Instalar agora?</x:String>
     <x:String x:Key="Ui.Auto.F4E1D715D8814614">Selecionar uma nova pasta de dados do Libzora</x:String>
     <x:String x:Key="Ui.Auto.B8784C8DD5636FF2">Tentar novamente</x:String>
     <x:String x:Key="Ui.Auto.243603FAE1F3658A">Ocultar o Libzora</x:String>
+    <x:String x:Key="Ui.Reader.EmbeddingModelTitle">Local semantic search model</x:String>
+    <x:String x:Key="Ui.Reader.EmbeddingModelDescription">Vector retrieval for book questions; keyword search still works while it is not installed.</x:String>
+    <x:String x:Key="Ui.Reader.EmbeddingModelDescriptionShort">Vector retrieval for book questions.</x:String>
+    <x:String x:Key="Ui.Auto.099A139B6C784367">{0} · {1} licensed · downloaded on demand from Hugging Face</x:String>
+    <x:String x:Key="Ui.Auto.04AAD3F14C91B8BE">BGE Small Chinese semantic model</x:String>
+    <x:String x:Key="Ui.Auto.E4D7E3B973DA1E83">About 95 MB</x:String>
+    <x:String x:Key="Ui.Library.TrashEmpty">Trash is empty.</x:String>
+    <x:String x:Key="Ui.Auto.F3B6FE0B40C5BDF2">Library directory</x:String>
+    <x:String x:Key="Ui.Auto.487C955A14AA6F54">Trash directory</x:String>
+    <x:String x:Key="Ui.Auto.33F835C9E983AC7B">Directory is readable and writable.</x:String>
+    <x:String x:Key="Ui.Auto.6C028C522C8C2A15">Reader WebView</x:String>
+    <x:String x:Key="Ui.Auto.6CBB970EEAF1A443">Windows uses the system WebView2; open the reader to verify the runtime.</x:String>
+    <x:String x:Key="Ui.Auto.353ECD27551F16B4">macOS uses the system WKWebView; open the reader to verify the runtime.</x:String>
+    <x:String x:Key="Ui.Auto.BCF92992D72EF4B4">This operating system is not on the verified platform list.</x:String>
+    <x:String x:Key="Ui.Auto.03A50CE065EBE756">WebKitGTK/WPE libraries were not found; the Linux reader may not display.</x:String>
+    <x:String x:Key="Ui.Auto.9E4EBE3DBE6A6B6E">Calibre was not found; format conversion and the KFX plugin are unavailable.</x:String>
+    <x:String x:Key="Ui.Auto.FDE4C74A016E2FBB">System voices are ready; read-aloud works offline.</x:String>
+    <x:String x:Key="Ui.Auto.23A7FA113CFDB95A">No installed system voices were found. Install a voice for the required language in system settings.</x:String>
+    <x:String x:Key="Ui.Auto.DEAB9755D8BCED44">Directory is not writable: {0}</x:String>
+    <x:String x:Key="Ui.Auto.C5D305A72C1502FC">Detected {0}.</x:String>
+    <x:String x:Key="Ui.Auto.F32685E1D2D28E68">System voices are unavailable: {0}</x:String>
 </ResourceDictionary>

@@ -61,9 +61,7 @@ public partial class MainWindow
 
     private void InitializeReaderEmbeddingModelSelectors()
     {
-        var options = ReaderEmbeddingModelPackages
-            .Select(package => $"{package.DisplayName} · {package.EstimatedSizeText}")
-            .ToArray();
+        var options = BuildEmbeddingModelSelectorOptions();
         var selected = EmbeddingModelPackage.Find(_appSettings.EmbeddingModelId)
             ?? EmbeddingModelPackage.Default;
         var selectedIndex = ReaderEmbeddingModelPackages
@@ -115,12 +113,42 @@ public partial class MainWindow
 
     private void UpdateEmbeddingModelLicenseUi(EmbeddingModelPackage package)
     {
-        var licenseLabel = $"{package.LicenseName} 许可证";
-        var attribution = $"{package.Attribution} · {package.LicenseName} 许可 · 按需下载自 Hugging Face";
+        var licenseLabel = $"{package.LicenseName} {T("许可证")}";
+        var attribution = T("{0} · {1} 许可 · 按需下载自 Hugging Face",
+            package.Attribution, package.LicenseName);
         MainReaderEmbeddingModelLicenseButton.Content = licenseLabel;
         ReaderEmbeddingModelLicenseButton.Content = licenseLabel;
         MainReaderEmbeddingModelLicenseText.Text = attribution;
         ReaderEmbeddingModelLicenseText.Text = attribution;
+    }
+
+    private static string[] BuildEmbeddingModelSelectorOptions() =>
+        ReaderEmbeddingModelPackages
+            .Select(package => $"{T(package.DisplayName)} · {T(package.EstimatedSizeText)}")
+            .ToArray();
+
+    /// <summary>
+    /// Selector option strings are built once at startup; rebuild them with the
+    /// active catalog after a UI language change. The selected index is kept so
+    /// an open settings dialog does not jump to another model.
+    /// </summary>
+    private void RefreshEmbeddingModelSelectorLabels()
+    {
+        var options = BuildEmbeddingModelSelectorOptions();
+        _updatingEmbeddingModelSelectors = true;
+        try
+        {
+            foreach (var selector in GetEmbeddingModelSelectors())
+            {
+                var selectedIndex = selector.SelectedIndex;
+                selector.ItemsSource = options;
+                selector.SelectedIndex = selectedIndex;
+            }
+        }
+        finally
+        {
+            _updatingEmbeddingModelSelectors = false;
+        }
     }
 
     private void EmbeddingModelLicenseButton_Click(object? sender, RoutedEventArgs e)

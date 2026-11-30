@@ -1,8 +1,7 @@
 (function () {
   'use strict';
   const lz = window.libzora;
-  const zh = !(lz.context.language || 'zh-CN').toLowerCase().startsWith('en');
-  const text = zh ? {
+  const zh = {
     lead: '整本书会按段落翻译，完成后自动把生成的文件加入书库。翻译进度保存在本机，中断后可继续。',
     notice: '重要：翻译书籍和注音书籍仅供本人学习使用。请勿传播、出版、售卖或用于其他公开用途；因传播或使用生成内容产生的责任由用户自行承担。',
     provider: '翻译服务',
@@ -36,7 +35,8 @@
     import: '正在加入书库…',
     finished: '完成',
     readBook: '无法读取书籍信息：{0}'
-  } : {
+  };
+  const en = {
     lead: 'The whole book is translated paragraph by paragraph, and the generated files are added to the library. Progress is cached on this computer so an interrupted run can resume.',
     notice: 'Important: translated books and pinyin-annotated books are for personal study only. Do not distribute, publish, sell, or otherwise make them public. You are responsible for any consequences of distributing or using the generated content.',
     provider: 'Translation service',
@@ -71,6 +71,44 @@
     finished: 'Finished',
     readBook: 'Unable to read the book: {0}'
   };
+  const zhHant = {
+    lead: '整本書會按段落翻譯，完成後自動把產生的檔案加入書庫。翻譯進度儲存在本機，中斷後可繼續。',
+    notice: '重要：翻譯書籍和注音書籍僅供本人學習使用。請勿傳播、出版、販售或用於其他公開用途；因傳播或使用生成內容產生的責任由使用者自行承擔。',
+    provider: '翻譯服務',
+    providerHint: '使用應用程式設定裡的模型服務；本機模型可免金鑰，遠端服務需自行取得使用授權。',
+    providerAi: 'AI 翻譯',
+    rpm: '每分鐘請求數上限',
+    rpmHint: '0 表示不限制。請求過快時線上服務可能暫時拒絕。',
+    source: '原文語言',
+    sourceHint: '一般保持自動偵測即可。',
+    target: '目標語言',
+    targetHint: '',
+    output: '產生結果（至少選擇一項）',
+    translatedOnly: '單譯版',
+    bilingual: '雙語對照版',
+    outputHint: '已有同名版本會在成功後替換。請確認有權翻譯該作品，未經許可請勿公開傳播或販售譯本。',
+    start: '開始翻譯',
+    cancel: '取消',
+    cancelling: '正在取消…',
+    running: '正在翻譯，關閉視窗後會先確認，確認後停止工作。',
+    done: '翻譯完成：產生 {0} 個檔案，加入書庫 {1} 項，略過 {2} 項，加入失敗 {3} 項。',
+    noFiles: '翻譯完成，但沒有產生新的檔案。',
+    files: '產生的檔案：',
+    cancelled: '已取消翻譯，已完成的部分已儲存，下次可以繼續。',
+    noBook: '沒有選取的書籍。',
+    noOutput: '請至少選擇一種翻譯結果。',
+    noEpub: '這本書沒有 EPUB 檔案，目前只能翻譯 EPUB。可以先在書庫裡把它轉換成 EPUB。',
+    sameLanguage: '原文語言和目標語言相同，請換一個目標語言。',
+    badRpm: '每分鐘請求數需要是 0–65536 之間的整數。',
+    pageTitle: '翻譯書籍',
+    prepare: '正在準備…',
+    import: '正在加入書庫…',
+    finished: '完成',
+    readBook: '無法讀取書籍資訊：{0}'
+  };
+
+  const STRINGS = { 'zh-CN': zh, 'zh-Hant': zhHant, 'en-US': en };
+  let text = LzPluginI18n.pick(STRINGS);
 
   const LANGUAGES = [
     ['auto', '自动检测 / Auto'], ['zh-CN', '中文（简体） / Chinese (Simplified)'],
@@ -198,10 +236,10 @@
     dom.outputBilingual.textContent = text.bilingual;
     dom.outputHint.textContent = text.outputHint;
     dom.start.textContent = text.start;
-    dom.cancel.textContent = text.cancel;
-    dom.stage.textContent = text.prepare;
-    dom.title.textContent = text.pageTitle;
+    dom.cancel.textContent = cancelling ? text.cancelling : text.cancel;
+    dom.title.textContent = book && book.title ? book.title : text.pageTitle;
     document.title = text.pageTitle;
+    lz.ui.setTitle((book && book.title ? book.title + ' · ' : '') + text.pageTitle).catch(() => {});
   }
 
   function syncProviderRows() {
@@ -251,6 +289,7 @@
 
   async function load() {
     applyText();
+    dom.stage.textContent = text.prepare;
     fillSelect(dom.source, LANGUAGES, defaults.source);
     fillSelect(dom.target, LANGUAGES.filter(item => item[0] !== 'auto'), defaults.target);
     try {
@@ -368,6 +407,10 @@
     try { await lz.library.cancelTask(); } catch (error) { /* already finished */ }
   }
 
+  document.addEventListener('lz-language-changed', () => {
+    text = LzPluginI18n.pick(STRINGS);
+    applyText();
+  });
   dom.provider.addEventListener('change', syncProviderRows);
   [dom.translated, dom.bilingual, dom.source, dom.target, dom.rpm, dom.provider].forEach(input =>
     input.addEventListener('change', () => { if (!running && dom.status.classList.contains('error')) showStatus(''); }));

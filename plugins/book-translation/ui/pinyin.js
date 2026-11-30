@@ -1,8 +1,7 @@
 (function () {
   'use strict';
   const lz = window.libzora;
-  const zh = !(lz.context.language || 'zh-CN').toLowerCase().startsWith('en');
-  const text = zh ? {
+  const zh = {
     lead: '为整本书的中文正文生成拼音注音，生成的文件会自动加入书库；重新生成会替换已有的注音版。注音进度保存在本机，中断后可继续。',
     notice: '重要：翻译书籍和注音书籍仅供本人学习使用。请勿传播、出版、售卖或用于其他公开用途；因传播或使用生成内容产生的责任由用户自行承担。',
     engine: '注音引擎',
@@ -42,7 +41,8 @@
     import: '正在加入书库…',
     finished: '完成',
     readBook: '无法读取书籍信息：{0}'
-  } : {
+  };
+  const en = {
     lead: 'Adds pinyin ruby text to the Chinese body text of the whole book. The generated book is added to the library; regenerating replaces the existing pinyin edition. Progress is cached so an interrupted run can resume.',
     notice: 'Important: translated books and pinyin-annotated books are for personal study only. Do not distribute, publish, sell, or otherwise make them public. You are responsible for any consequences of distributing or using the generated content.',
     engine: 'Pinyin engine',
@@ -83,6 +83,50 @@
     finished: 'Finished',
     readBook: 'Unable to read the book: {0}'
   };
+  const zhHant = {
+    lead: '為整本書的中文正文產生拼音注音，產生的檔案會自動加入書庫；重新產生會替換已有的注音版。注音進度儲存在本機，中斷後可繼續。',
+    notice: '重要：翻譯書籍和注音書籍僅供本人學習使用。請勿傳播、出版、販售或用於其他公開用途；因傳播或使用生成內容產生的責任由使用者自行承擔。',
+    engine: '注音引擎',
+    engineHint: '內建引擎無需下載；g2pW 對多音字更準確，需要先下載模型。',
+    engineLocal: '內建拼音引擎',
+    engineG2pw: 'g2pW v2（高精度）',
+    model: 'g2pW 模型',
+    modelInstalled: '已安裝，可以直接使用。',
+    modelMissing: '尚未安裝，約 590 MB。',
+    modelChecking: '正在檢查模型狀態…',
+    modelDownload: '下載模型',
+    modelRedownload: '重新下載',
+    modelDownloading: '正在下載模型，關閉視窗後會先確認，確認後停止下載。',
+    modelReady: '模型已安裝。',
+    modelCancel: '取消下載',
+    modelCancelled: '已取消模型下載。',
+    modelCheckFailed: '無法檢查模型狀態：{0}',
+    modelFailed: '模型下載失敗：{0}',
+    style: '注音樣式',
+    styleHint: '聲調符號更接近紙質注音讀物。',
+    styleMarked: '帶聲調符號（zhōng）',
+    styleNumber: '數字聲調（zhong1）',
+    styleNone: '不加聲調（zhong）',
+    ai: '使用 AI 複核多音字',
+    aiHint: '只把本機標記為多音字候選的位置傳送給應用程式設定裡的 AI，數量很少；關閉後完全本機產生。',
+    start: '產生注音書',
+    cancel: '取消',
+    cancelling: '正在取消…',
+    running: '正在產生注音書，關閉視窗後會先確認，確認後停止工作。',
+    done: '注音書已產生並加入書庫：處理 {0} 頁，標註 {1} 字。',
+    aiReviewed: 'AI 複核了 {0} / {1} 處多音字。',
+    aiSkipped: '應用程式裡的 AI 未設定或已關閉（或網路已關閉），本次只使用本機引擎注音。',
+    cancelled: '已取消注音，已完成的部分已儲存，下次可以繼續。',
+    noBook: '沒有選取的書籍。',
+    pageTitle: '產生注音書',
+    prepare: '正在準備…',
+    import: '正在加入書庫…',
+    finished: '完成',
+    readBook: '無法讀取書籍資訊：{0}'
+  };
+
+  const STRINGS = { 'zh-CN': zh, 'zh-Hant': zhHant, 'en-US': en };
+  let text = LzPluginI18n.pick(STRINGS);
 
   const dom = {
     title: document.getElementById('title'),
@@ -172,11 +216,11 @@
     dom.aiLabel.textContent = text.ai;
     dom.aiHint.textContent = text.aiHint;
     dom.start.textContent = text.start;
-    dom.cancel.textContent = text.cancel;
-    dom.stage.textContent = text.prepare;
+    dom.cancel.textContent = cancelling ? text.cancelling : text.cancel;
     dom.download.textContent = text.modelDownload;
-    dom.title.textContent = text.pageTitle;
+    dom.title.textContent = book && book.title ? book.title : text.pageTitle;
     document.title = text.pageTitle;
+    lz.ui.setTitle((book && book.title ? book.title + ' · ' : '') + text.pageTitle).catch(() => {});
   }
 
   // Single place that derives every control's enabled state, so switching
@@ -242,6 +286,7 @@
 
   async function load() {
     applyText();
+    dom.stage.textContent = text.prepare;
     try {
       const stored = await lz.storage.get('settings');
       if (stored && stored.pinyin && typeof stored.pinyin === 'object') {
@@ -375,6 +420,11 @@
     try { await lz.library.cancelTask(); } catch (error) { /* finished */ }
   }
 
+  document.addEventListener('lz-language-changed', () => {
+    text = LzPluginI18n.pick(STRINGS);
+    applyText();
+    syncControls();
+  });
   dom.engine.addEventListener('change', syncControls);
   dom.download.addEventListener('click', () => void downloadModel());
   dom.start.addEventListener('click', () => void start());

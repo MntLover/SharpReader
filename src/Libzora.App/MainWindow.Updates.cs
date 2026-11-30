@@ -189,7 +189,8 @@ public partial class MainWindow
             var update = await RunUpdateTaskAsync(
                 T("检查更新"),
                 (_, token) => _updateService.CheckForUpdateAsync(currentVersion, channel, token),
-                showProgress: userInitiated);
+                showProgress: userInitiated,
+                localizedTitleFactory: () => T("检查更新"));
 
             // Successful lookups stamp today's date and refresh the persisted
             // badge state; failures leave both untouched so the next launch
@@ -242,10 +243,11 @@ public partial class MainWindow
     }
 
     private async Task<T> RunUpdateTaskAsync<T>(string title,
-        Func<BackgroundTaskContext, CancellationToken, Task<T>> operation, bool showProgress = true)
+        Func<BackgroundTaskContext, CancellationToken, Task<T>> operation, bool showProgress = true,
+        Func<string>? localizedTitleFactory = null)
     {
         var task = RunTrackedTaskAsync(title, BackgroundTaskKind.Other, operation,
-            _lifetimeCancellation.Token, allowRetry: false);
+            _lifetimeCancellation.Token, allowRetry: false, localizedTitleFactory);
         if (showProgress) ShowUpdateTaskHistory();
         return await task;
     }

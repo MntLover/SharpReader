@@ -213,6 +213,7 @@ public partial class MainWindow
         UpdateDeviceBookEmptyState();
         UpdateReaderAiLanguageText();
         ApplyReaderAiSettingsToControls();
+        RefreshEmbeddingModelSelectorLabels();
         RefreshReaderTranslationLocalizedText();
         RefreshReaderTtsLanguageStatus();
         RefreshReaderPdfTtsStatusText();
@@ -244,6 +245,12 @@ public partial class MainWindow
         }
         if (_stage3Ready && ReadingMaterialsPage.IsVisible && !_readingMaterialsDirty)
             ApplyReadingMaterialsFilter();
+        // Plugin rows, command menus and reader actions are built with the
+        // catalog at creation time, so rebuild them in the new language.
+        if (_pluginsInitialized) RefreshPluginContributions();
+        foreach (var pluginWindow in _openPluginWindows)
+            pluginWindow.ApplyLanguage(UiText.CurrentLanguage);
+        RefreshLocalizedComboBoxLabels();
     }
 
     private void RefreshLocalizedFilterItems()

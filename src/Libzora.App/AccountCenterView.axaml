@@ -136,11 +136,11 @@
       </StackPanel>
       <StackPanel Name="RegionPanel" Grid.Column="1" Spacing="3">
         <TextBlock Text="{DynamicResource Ui.Account.Region}" Classes="accountMuted" FontSize="11" />
-        <ComboBox Name="RegionBox" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnRegionChanged"
+        <local:LocalizedComboBox Name="RegionBox" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnRegionChanged"
                   ToolTip.Tip="{DynamicResource Ui.Account.RegionHint}">
           <ComboBoxItem Content="{DynamicResource Ui.Account.China}" />
           <ComboBoxItem Content="{DynamicResource Ui.Account.International}" />
-        </ComboBox>
+        </local:LocalizedComboBox>
       </StackPanel>
       <Button Name="MembershipRefreshButton" Grid.Column="2" Classes="quiet libraryToolbar"
               VerticalAlignment="Bottom" Click="OnMembershipRefreshClick" ToolTip.Tip="{DynamicResource Ui.Account.Refresh}"
@@ -206,10 +206,10 @@
                 <TextBlock Name="RegisterHeading" Text="{DynamicResource Ui.Account.CreateAccount}" FontSize="20" FontWeight="SemiBold" IsVisible="False" />
                 <TextBlock Name="RegisterSubtitle" Classes="accountMuted" IsVisible="False" />
               </StackPanel>
-              <ComboBox Name="ModeBox" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnModeChanged">
+              <local:LocalizedComboBox Name="ModeBox" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnModeChanged">
                 <ComboBoxItem Content="{DynamicResource Ui.Account.Login}" />
                 <ComboBoxItem Content="{DynamicResource Ui.Account.Register}" />
-              </ComboBox>
+              </local:LocalizedComboBox>
               <StackPanel Name="RegistrationEmailPanel" IsVisible="False" Spacing="7">
                 <TextBlock Text="{DynamicResource Ui.Account.Email}" FontSize="13" />
                 <TextBox Name="RegistrationEmailBox" MaxLength="254" TextInputOptions.ContentType="Email" TextInputOptions.IsSensitive="True" />

@@ -1908,7 +1908,7 @@
 
                 <Border x:Name="DeviceBookFilterPanel" Classes="flatSubsection" BorderThickness="0" Grid.Row="2" Margin="6,0,0,12" Padding="0,6,0,0" IsVisible="False">
                     <WrapPanel Orientation="Horizontal">
-                        <ComboBox x:Name="DeviceBookFormatFilterBox" Classes="filterCombo libraryFilter" TemplateApplied="LibraryFilter_TemplateApplied" Width="126" Margin="0,0,8,6" PlaceholderText="{DynamicResource Library.Filter.All2}" AutomationProperties.Name="{DynamicResource Ui.Auto.CCCB7189507A26E7}" SelectionChanged="DeviceBookFilter_SelectionChanged">
+                        <local:LocalizedComboBox x:Name="DeviceBookFormatFilterBox" Classes="filterCombo libraryFilter" TemplateApplied="LibraryFilter_TemplateApplied" Width="126" Margin="0,0,8,6" PlaceholderText="{DynamicResource Library.Filter.All2}" AutomationProperties.Name="{DynamicResource Ui.Auto.CCCB7189507A26E7}" SelectionChanged="DeviceBookFilter_SelectionChanged">
                             <ComboBoxItem Content="{DynamicResource Library.Filter.All2}" Tag="" />
                             <ComboBoxItem Content="EPUB" Tag="epub" />
                             <ComboBoxItem Content="PDF" Tag="pdf" />
@@ -1916,12 +1916,12 @@
                             <ComboBoxItem Content="AZW3" Tag="azw3" />
                             <ComboBoxItem Content="AZW" Tag="azw" />
                             <ComboBoxItem Content="KFX" Tag="kfx" />
-                        </ComboBox>
-                        <ComboBox x:Name="DeviceBookPresenceFilterBox" Classes="filterCombo libraryFilter" TemplateApplied="LibraryFilter_TemplateApplied" Width="160" Margin="0,0,8,6" PlaceholderText="{DynamicResource Ui.Auto.A744BEE37217BB09}" AutomationProperties.Name="{DynamicResource Ui.Auto.A744BEE37217BB09}" SelectionChanged="DeviceBookFilter_SelectionChanged">
+                        </local:LocalizedComboBox>
+                        <local:LocalizedComboBox x:Name="DeviceBookPresenceFilterBox" Classes="filterCombo libraryFilter" TemplateApplied="LibraryFilter_TemplateApplied" Width="160" Margin="0,0,8,6" PlaceholderText="{DynamicResource Ui.Auto.A744BEE37217BB09}" AutomationProperties.Name="{DynamicResource Ui.Auto.A744BEE37217BB09}" SelectionChanged="DeviceBookFilter_SelectionChanged">
                             <ComboBoxItem Content="{DynamicResource Ui.Auto.A744BEE37217BB09}" Tag="" />
                             <ComboBoxItem Content="{DynamicResource Ui.Auto.F740B51A0AB65B6D}" Tag="kindle" />
                             <ComboBoxItem Content="{DynamicResource Ui.Auto.50890E7E9E083DF7}" Tag="both" />
-                        </ComboBox>
+                        </local:LocalizedComboBox>
                         <Button Classes="quiet libraryToolbar" Height="34" MinHeight="0"
                                 VerticalAlignment="Center" Margin="0,0,0,6"
                                 ToolTip.Tip="{DynamicResource Ui.Auto.657D9CBF45EC9E6A}"
@@ -2266,7 +2266,7 @@
                                  HorizontalAlignment="Stretch"
                                  PlaceholderText="{DynamicResource Ui.Auto.C813DF885BD71685}"
                                  TextChanged="ReadingMaterialsSearchBox_TextChanged" />
-                        <ComboBox x:Name="ReadingMaterialsSourceBox"
+                        <local:LocalizedComboBox x:Name="ReadingMaterialsSourceBox"
                                   Grid.Column="1"
                                   Height="38"
                                   HorizontalAlignment="Stretch"
@@ -2275,8 +2275,8 @@
                             <ComboBoxItem Content="Any source" Tag="all" />
                             <ComboBoxItem Content="Local library" Tag="local" />
                             <ComboBoxItem Content="{DynamicResource Ui.Device.Current}" Tag="device" />
-                        </ComboBox>
-                        <ComboBox x:Name="ReadingMaterialsTypeBox"
+                        </local:LocalizedComboBox>
+                        <local:LocalizedComboBox x:Name="ReadingMaterialsTypeBox"
                                   Grid.Column="2"
                                   Height="38"
                                   HorizontalAlignment="Stretch"
@@ -2287,7 +2287,7 @@
                             <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterNotes}" Tag="note" />
                             <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterBookmarks}" Tag="bookmark" />
                             <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterReflections}" Tag="reflection" />
-                        </ComboBox>
+                        </local:LocalizedComboBox>
                         <StackPanel x:Name="ReadingMaterialsNotesActions" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <Button x:Name="SyncKindleAnnotationsButton"
                                     Content="{DynamicResource Main.KindleAnnotationSync.Button}"
@@ -2800,7 +2800,7 @@
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock ToolTip.Tip="{DynamicResource Ui.Appearance.MainThemeHint}" Text="{DynamicResource Ui.Appearance.MainTheme}" FontSize="14" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <ComboBox x:Name="MainThemeBox" Grid.Column="1" Width="180" SelectedIndex="0"
+                                        <local:LocalizedComboBox x:Name="MainThemeBox" Grid.Column="1" Width="180" SelectedIndex="0"
                                                   VerticalAlignment="Center" FontSize="14"
                                                   SelectionChanged="MainThemeBox_SelectionChanged"
                                                   AutomationProperties.Name="{DynamicResource Ui.Appearance.MainTheme}">
@@ -2822,7 +2822,7 @@
                                                     <SolidColorBrush x:Key="ThemeOptionInk" Color="#27392A" />
                                                 </ComboBoxItem.Resources>
                                             </ComboBoxItem>
-                                        </ComboBox>
+                                        </local:LocalizedComboBox>
                                     </Grid>
                                 </Border>
                                 <Border Classes="settingsRow">
@@ -2830,13 +2830,13 @@
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock ToolTip.Tip="{DynamicResource Ui.Appearance.MainUiFontHint}" Text="{DynamicResource Ui.Appearance.MainUiFont}" FontSize="14" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <ComboBox x:Name="MainUiFontBox" Grid.Column="1" Width="180" SelectedIndex="0"
+                                        <local:LocalizedComboBox x:Name="MainUiFontBox" Grid.Column="1" Width="180" SelectedIndex="0"
                                                   VerticalAlignment="Center" FontSize="14"
                                                   SelectionChanged="MainUiFontBox_SelectionChanged"
                                                   AutomationProperties.Name="{DynamicResource Ui.Appearance.MainUiFont}">
                                             <ComboBoxItem Content="{DynamicResource Ui.Appearance.FontKingHwa}" Tag="KingHwaOldSong" />
                                             <ComboBoxItem Content="{DynamicResource Ui.Appearance.FontSystemDefault}" Tag="SystemDefault" />
-                                        </ComboBox>
+                                        </local:LocalizedComboBox>
                                     </Grid>
                                 </Border>
                                 <TextBlock Text="{DynamicResource Ui.Settings.Group.Network}" Classes="settingsSectionTitle" Margin="4,28,0,8" TextWrapping="Wrap" />
@@ -2899,12 +2899,12 @@
                                 <Border Classes="settingsRow">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <TextBlock Text="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                        <ComboBox x:Name="PreferredOpenFormatBox" Grid.Column="1" Width="180" SelectedIndex="0" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14">
+                                        <local:LocalizedComboBox x:Name="PreferredOpenFormatBox" Grid.Column="1" Width="180" SelectedIndex="0" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14">
                                             <ComboBoxItem Content="EPUB" Tag="epub" />
                                             <ComboBoxItem Content="PDF" Tag="pdf" />
                                             <ComboBoxItem Content="AZW3" Tag="azw3" />
                                             <ComboBoxItem Content="{DynamicResource Ui.Auto.F117607AC0E397F4}" Tag="mobi" />
-                                        </ComboBox>
+                                        </local:LocalizedComboBox>
                                     </Grid>
                                 </Border>
                                 <ToggleSwitch x:Name="ReadingMaterialsCollapsedByDefaultCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.737AC585CF7AD245}" AutomationProperties.Name="{DynamicResource Ui.Auto.737AC585CF7AD245}" IsVisible="False" />
@@ -2985,11 +2985,11 @@
                                             <TextBlock Text="{DynamicResource Ui.Auto.753CC20E7DA80BB0}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                             <StackPanel Spacing="5">
                                                 <TextBlock Text="{DynamicResource Ui.Auto.EC309AB207EF7FA3}" FontSize="12" TextWrapping="Wrap" />
-                                                <ComboBox x:Name="MainReaderAiProviderBox" SelectedIndex="0" SelectionChanged="MainReaderAiProviderBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.EC309AB207EF7FA3}" FontSize="14">
+                                                <local:LocalizedComboBox x:Name="MainReaderAiProviderBox" SelectedIndex="0" SelectionChanged="MainReaderAiProviderBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.EC309AB207EF7FA3}" FontSize="14">
                                                     <ComboBoxItem Content="DeepSeek" Tag="deepseek" />
                                                     <ComboBoxItem Content="OpenAI" Tag="openai" />
                                                     <ComboBoxItem Content="{DynamicResource Ui.Auto.988FB59B290B037D}" Tag="custom" />
-                                                </ComboBox>
+                                                </local:LocalizedComboBox>
                                             </StackPanel>
                                             <StackPanel Spacing="5">
                                                 <TextBlock Text="Base URL" FontSize="12" TextWrapping="Wrap" />
@@ -3012,16 +3012,16 @@
                                                 <StackPanel Spacing="8">
                                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                                         <StackPanel Spacing="3">
-                                                            <TextBlock Text="本地语义检索模型" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <TextBlock Text="用于书籍问答的向量检索；未安装时仍可使用关键词检索。" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{DynamicResource Ui.Reader.EmbeddingModelTitle}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{DynamicResource Ui.Reader.EmbeddingModelDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                                         </StackPanel>
                                                         <TextBlock x:Name="MainReaderEmbeddingModelStatusText" Grid.Column="1" MaxWidth="180" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
                                                     </Grid>
                                                     <ProgressBar x:Name="MainReaderEmbeddingModelProgressBar" Height="5" IsVisible="False" IsIndeterminate="False" />
                                                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                                                         <ComboBox x:Name="MainReaderEmbeddingModelSelectorBox" FontSize="14" MinWidth="180" VerticalAlignment="Center" SelectionChanged="MainReaderEmbeddingModelSelectorBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.753CC20E7DA80BB0}" />
-                                                        <Button x:Name="MainReaderEmbeddingModelDownloadButton" Grid.Column="1" Classes="quiet libraryToolbar" ContentTemplate="{StaticResource DownloadModelActionContent}" Content="下载模型" Click="MainReaderEmbeddingModelDownloadButton_Click" />
-                                                        <Button x:Name="MainReaderEmbeddingModelCancelButton" Grid.Column="2" Classes="quiet" Padding="10,5" FontSize="11" Content="取消" IsVisible="False" Click="MainReaderEmbeddingModelCancelButton_Click" />
+                                                        <Button x:Name="MainReaderEmbeddingModelDownloadButton" Grid.Column="1" Classes="quiet libraryToolbar" ContentTemplate="{StaticResource DownloadModelActionContent}" Content="{DynamicResource Ui.Auto.BAC3414011D0C5C2}" Click="MainReaderEmbeddingModelDownloadButton_Click" />
+                                                        <Button x:Name="MainReaderEmbeddingModelCancelButton" Grid.Column="2" Classes="quiet" Padding="10,5" FontSize="11" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" IsVisible="False" Click="MainReaderEmbeddingModelCancelButton_Click" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                                         <Button x:Name="MainReaderEmbeddingModelLicenseButton"
@@ -3029,7 +3029,7 @@
                                                                 Padding="0"
                                                                 MinHeight="0"
                                                                 FontSize="11"
-                                                                Content="MIT 许可证"
+                                                                Content="{DynamicResource Ui.Auto.1B2AD79BBBDABD3E}"
                                                                 Click="EmbeddingModelLicenseButton_Click" />
                                                         <TextBlock x:Name="MainReaderEmbeddingModelLicenseText"
                                                                    Grid.Column="1"
@@ -3078,13 +3078,13 @@
                                             </Button>
                                             <Grid ColumnDefinitions="150,*" ColumnSpacing="10">
                                                 <TextBlock Text="{DynamicResource KindleEmail.ProviderLabel}" FontSize="14" VerticalAlignment="Center" />
-                                                <ComboBox x:Name="KindleEmailProviderBox" Grid.Column="1" SelectedIndex="0" MinWidth="190" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource KindleEmail.ProviderLabel}">
+                                                <local:LocalizedComboBox x:Name="KindleEmailProviderBox" Grid.Column="1" SelectedIndex="0" MinWidth="190" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource KindleEmail.ProviderLabel}">
                                                     <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Gmail}" Tag="gmail" />
                                                     <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.QQ}" Tag="qq" />
                                                     <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.163}" Tag="163" />
                                                     <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Outlook}" Tag="outlook" />
                                                     <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Custom}" Tag="custom" />
-                                                </ComboBox>
+                                                </local:LocalizedComboBox>
                                             </Grid>
                                             <TextBlock Text="{DynamicResource KindleEmail.ProviderHint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                             <StackPanel Spacing="5">
@@ -3288,7 +3288,7 @@
                                                 <ToggleSwitch x:Name="DeleteBookAnnotationsCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBook}" AutomationProperties.Name="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBook}" />
                                                 <TextBlock Text="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBookHelp}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <ListBox x:Name="LibraryTrashList" ItemsSource="{Binding LibraryTrashItems}" MaxHeight="220" SelectionMode="Single" AutomationProperties.Name="回收站为空。" FontSize="14">
+                                            <ListBox x:Name="LibraryTrashList" ItemsSource="{Binding LibraryTrashItems}" MaxHeight="220" SelectionMode="Single" AutomationProperties.Name="{DynamicResource Ui.Library.TrashEmpty}" FontSize="14">
                                                 <ListBox.ItemTemplate>
                                                     <DataTemplate x:DataType="local:LibraryTrashItemViewModel">
                                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="7" Margin="0,3">
@@ -3302,7 +3302,7 @@
                                                     </DataTemplate>
                                                 </ListBox.ItemTemplate>
                                             </ListBox>
-                                            <TextBlock x:Name="LibraryTrashEmptyText" Text="回收站为空。" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" IsVisible="True" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="LibraryTrashEmptyText" Text="{DynamicResource Ui.Library.TrashEmpty}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" IsVisible="True" TextWrapping="Wrap" />
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                                 <TextBlock x:Name="LibraryTrashStatusText" Grid.Column="0" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                                 <Button x:Name="PurgeAllTrashButton"
@@ -3362,10 +3362,10 @@
                                             <ToggleSwitch x:Name="McpEnabledCheck" IsChecked="True" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Enabled}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Enabled}" />
                                             <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
                                                 <TextBlock Text="{DynamicResource Ui.Mcp.Transport}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                <ComboBox x:Name="McpTransportBox" Grid.Column="1" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Ui.Mcp.Transport}" FontSize="14">
+                                                <local:LocalizedComboBox x:Name="McpTransportBox" Grid.Column="1" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Ui.Mcp.Transport}" FontSize="14">
                                                     <ComboBoxItem Content="{DynamicResource Ui.Mcp.Transport.Stdio}" Tag="stdio" />
                                                     <ComboBoxItem Content="{DynamicResource Ui.Mcp.Transport.Http}" Tag="http" />
-                                                </ComboBox>
+                                                </local:LocalizedComboBox>
                                             </Grid>
                                             <Border x:Name="McpHttpSettingsPanel" Classes="flatSubsection" Padding="12" IsVisible="False">
                                                 <StackPanel Spacing="9">
@@ -4171,7 +4171,7 @@
                                 <StackPanel Spacing="12">
                                     <TextBlock Text="{DynamicResource Ui.TxtImport.Encoding}"
                                                FontWeight="SemiBold" />
-                                    <ComboBox x:Name="TxtImportEncodingBox"
+                                    <local:LocalizedComboBox x:Name="TxtImportEncodingBox"
                                               HorizontalAlignment="Stretch"
                                               SelectionChanged="TxtImportEncodingBox_SelectionChanged">
                                         <ComboBoxItem Tag="Auto" Content="{DynamicResource Ui.TxtImport.Encoding.Auto}" />
@@ -4179,12 +4179,12 @@
                                         <ComboBoxItem Tag="Utf16LittleEndian" Content="UTF-16 LE" />
                                         <ComboBoxItem Tag="Utf16BigEndian" Content="UTF-16 BE" />
                                         <ComboBoxItem Tag="Gb18030" Content="GB18030" />
-                                    </ComboBox>
+                                    </local:LocalizedComboBox>
 
                                     <TextBlock Text="{DynamicResource Ui.TxtImport.HeadingRule}"
                                                FontWeight="SemiBold"
                                                Margin="0,4,0,0" />
-                                    <ComboBox x:Name="TxtImportHeadingRuleBox"
+                                    <local:LocalizedComboBox x:Name="TxtImportHeadingRuleBox"
                                               HorizontalAlignment="Stretch"
                                               SelectionChanged="TxtImportHeadingRuleBox_SelectionChanged">
                                         <ComboBoxItem Tag="Automatic" Content="{DynamicResource Ui.TxtImport.Rule.Automatic}" />
@@ -4193,7 +4193,7 @@
                                         <ComboBoxItem Tag="SpecialHeadings" Content="{DynamicResource Ui.TxtImport.Rule.Special}" />
                                         <ComboBoxItem Tag="NoHeadings" Content="{DynamicResource Ui.TxtImport.Rule.None}" />
                                         <ComboBoxItem Tag="CustomRegex" Content="{DynamicResource Ui.TxtImport.Rule.Custom}" />
-                                    </ComboBox>
+                                    </local:LocalizedComboBox>
                                     <TextBox x:Name="TxtImportCustomPatternBox"
                                              IsVisible="False"
                                              PlaceholderText="{DynamicResource Ui.TxtImport.CustomPattern.Placeholder}"
@@ -4221,20 +4221,20 @@
                                                          Grid.Column="1"
                                                          PlaceholderText="{DynamicResource Ui.TxtImport.Correction.Heading}" />
                                             </Grid>
-                                            <ComboBox x:Name="TxtImportCorrectionHeadingBox"
+                                            <local:LocalizedComboBox x:Name="TxtImportCorrectionHeadingBox"
                                                       SelectedIndex="0"
                                                       HorizontalAlignment="Stretch">
                                                 <ComboBoxItem Tag="Auto" Content="{DynamicResource Ui.TxtImport.Correction.KeepRule}" />
                                                 <ComboBoxItem Tag="True" Content="{DynamicResource Ui.TxtImport.Correction.ForceHeading}" />
                                                 <ComboBoxItem Tag="False" Content="{DynamicResource Ui.TxtImport.Correction.ForceText}" />
-                                            </ComboBox>
-                                            <ComboBox x:Name="TxtImportCorrectionVolumeBox"
+                                            </local:LocalizedComboBox>
+                                            <local:LocalizedComboBox x:Name="TxtImportCorrectionVolumeBox"
                                                       SelectedIndex="0"
                                                       HorizontalAlignment="Stretch">
                                                 <ComboBoxItem Tag="Auto" Content="{DynamicResource Ui.TxtImport.Correction.KeepVolume}" />
                                                 <ComboBoxItem Tag="True" Content="{DynamicResource Ui.TxtImport.Correction.ForceVolume}" />
                                                 <ComboBoxItem Tag="False" Content="{DynamicResource Ui.TxtImport.Correction.ForceChapter}" />
-                                            </ComboBox>
+                                            </local:LocalizedComboBox>
                                             <Button Content="{DynamicResource Ui.TxtImport.Correction.Apply}"
                                                     Classes="quiet"
                                                     HorizontalAlignment="Stretch"
@@ -6055,14 +6055,14 @@
                                 <TextBlock Text="{DynamicResource Ui.Auto.6F5D72AA32F2C95E}" FontSize="16" FontWeight="SemiBold" />
                                 <StackPanel Spacing="5">
                                     <TextBlock Text="{DynamicResource Ui.Auto.EC309AB207EF7FA3}" FontSize="11" />
-                                    <ComboBox x:Name="ReaderAiProviderBox"
+                                    <local:LocalizedComboBox x:Name="ReaderAiProviderBox"
                                               Classes="readerSettingsField"
                                               SelectedIndex="0"
                                               SelectionChanged="ReaderAiProviderBox_SelectionChanged">
                                         <ComboBoxItem Content="DeepSeek" Tag="deepseek" />
                                         <ComboBoxItem Content="OpenAI" Tag="openai" />
                                         <ComboBoxItem Content="{DynamicResource Ui.Auto.988FB59B290B037D}" Tag="custom" />
-                                    </ComboBox>
+                                    </local:LocalizedComboBox>
                                 </StackPanel>
                                 <StackPanel Spacing="5">
                                     <TextBlock Text="Base URL" FontSize="11" />
@@ -6108,8 +6108,8 @@
                                     <StackPanel Spacing="8">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <StackPanel Spacing="3">
-                                                <TextBlock Text="本地语义检索模型" FontSize="11" FontWeight="SemiBold" />
-                                                <TextBlock Text="用于书籍问答的向量检索。"
+                                                <TextBlock Text="{DynamicResource Ui.Reader.EmbeddingModelTitle}" FontSize="11" FontWeight="SemiBold" />
+                                                <TextBlock Text="{DynamicResource Ui.Reader.EmbeddingModelDescriptionShort}"
                                                            FontSize="10"
                                                            Foreground="{DynamicResource ReaderMutedBrush}"
                                                            TextWrapping="Wrap" />
@@ -6138,14 +6138,14 @@
                                                     Classes="quiet"
                                                     Padding="9,5"
                                                     FontSize="10"
-                                                    Content="下载"
+                                                    Content="{DynamicResource Ui.Auto.4673A23061656125}"
                                                     Click="ReaderEmbeddingModelDownloadButton_Click" />
                                             <Button x:Name="ReaderEmbeddingModelCancelButton"
                                                     Grid.Column="2"
                                                     Classes="quiet"
                                                     Padding="9,5"
                                                     FontSize="10"
-                                                    Content="取消"
+                                                    Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
                                                     IsVisible="False"
                                                     Click="ReaderEmbeddingModelCancelButton_Click" />
                                         </Grid>
@@ -6155,7 +6155,7 @@
                                                     Padding="0"
                                                     MinHeight="0"
                                                     FontSize="10"
-                                                    Content="MIT 许可证"
+                                                    Content="{DynamicResource Ui.Auto.1B2AD79BBBDABD3E}"
                                                     Click="EmbeddingModelLicenseButton_Click" />
                                             <TextBlock x:Name="ReaderEmbeddingModelLicenseText"
                                                        Grid.Column="1"
