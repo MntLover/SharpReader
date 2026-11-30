@@ -395,8 +395,10 @@ public partial class MainWindow
         }
         else
         {
-            foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
-            SetDeviceShelfCardSelected(card, true);
+            // A plain click is not a selection gesture on the device shelf:
+            // selecting a stacked series card would silently mark every
+            // volume. Selection stays explicit through Ctrl/Shift clicks,
+            // the grid rubber band, or the context menu.
             _deviceMultiSelectAnchor = card;
         }
 

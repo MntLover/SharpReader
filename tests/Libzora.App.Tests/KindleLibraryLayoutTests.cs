@@ -234,6 +234,14 @@ public sealed partial class SettingsTests
         scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
         scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
         await Render();
+        // A plain click must not select the card, let alone the whole series.
+        Assert.All(stack.SeriesMembers, member => Assert.False(member.IsSelected));
+        Assert.False(scope.Get<Control>("DeviceBookSelectionBar").IsVisible);
+
+        // Ctrl-click is the explicit selection gesture.
+        scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.Control);
+        scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.Control);
+        await Render();
         Assert.All(stack.SeriesMembers, member => Assert.True(member.IsSelected));
         Assert.Equal("已选择 3 本书", scope.Get<TextBlock>("DeviceBookSelectionText").Text);
         Assert.True(scope.Get<Control>("DeviceBookSelectionBar").IsVisible);
