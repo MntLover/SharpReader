@@ -42,6 +42,15 @@ public static class BookSeriesGrouping
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(250));
 
+    // Kindle shelves commonly name a volume "Series - 10 Volume title". The
+    // number must be followed by a title, so a year/edition suffix such as
+    // "2nd Edition" never matches. Device shelves already infer stacks from
+    // this form; the computer library accepts it for exported volumes too.
+    private static readonly Regex NumberedTitlePattern = new(
+        "^(.+?)\\s+[-\\u2013\\u2014]\\s*([0-9]{1,3})\\s+\\S.*$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(250));
+
     private readonly record struct VolumeHint(string Name, double Index);
 
     private readonly record struct Candidate(
@@ -159,7 +168,17 @@ public static class BookSeriesGrouping
     {
         var title = value.Normalize(NormalizationForm.FormKC).Trim();
         var match = VolumePattern.Match(title);
-        if (!match.Success) return null;
+        if (!match.Success)
+        {
+            var numbered = NumberedTitlePattern.Match(title);
+            if (!numbered.Success) return null;
+            var numberedName = numbered.Groups[1].Value.Trim();
+            return numberedName.Length > 0
+                && double.TryParse(numbered.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var numberedIndex)
+                && double.IsFinite(numberedIndex)
+                    ? new VolumeHint(numberedName, numberedIndex)
+                    : null;
+        }
         var name = match.Groups[1].Value.Trim();
         var number = match.Groups[2].Success
             ? match.Groups[2].Value

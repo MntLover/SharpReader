@@ -56,6 +56,31 @@ public sealed class BookSeriesGroupingTests
     }
 
     [Fact]
+    public void InfersKindleNumberedTitlesFromDeviceExports()
+    {
+        var stacks = BookSeriesGrouping.Stacks([
+            Book("v10", "金田一少年事件簿 - 10 金田一少年的殺人", authors: "天树征丸"),
+            Book("v1", "金田一少年事件簿 - 01 歌剧院杀人事件", authors: "天树征丸"),
+            Book("v9", "金田一少年事件簿 - 09 飞驒机关宅邸杀人事件", authors: "天树征丸")
+        ]);
+
+        var stack = Assert.Single(stacks);
+        Assert.Equal("金田一少年事件簿", stack.Title);
+        Assert.Equal(["v1", "v9", "v10"], stack.Members.Select(member => member.Id));
+    }
+
+    [Fact]
+    public void OrdinalEditionsAreNotVolumeMarkers()
+    {
+        var stacks = BookSeriesGrouping.Stacks([
+            Book("a", "Handbook - 2nd Edition"),
+            Book("b", "Handbook - 3rd Edition")
+        ]);
+
+        Assert.Empty(stacks);
+    }
+
+    [Fact]
     public void BareNumbersAreNotVolumeMarkers()
     {
         var stacks = BookSeriesGrouping.Stacks([
