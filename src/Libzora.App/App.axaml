@@ -1476,6 +1476,20 @@
         <Style Selector="Grid.libraryShell ComboBox:focus">
             <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
         </Style>
+        <!-- Settings fields share the row background; interaction is shown by the underline. -->
+        <Style Selector="Grid.settingsPage ComboBox:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+        </Style>
+        <Style Selector="Grid.settingsPage ComboBox:pointerover,
+                         Grid.settingsPage ComboBox:focus-visible,
+                         Grid.settingsPage ComboBox:dropdownopen">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
+        </Style>
+        <Style Selector="Grid.settingsPage ComboBox /template/ Border#Background,
+                         Grid.settingsPage ComboBox /template/ Border#HighlightBackground">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
         <Style Selector="Grid.libraryShell NumericUpDown">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />

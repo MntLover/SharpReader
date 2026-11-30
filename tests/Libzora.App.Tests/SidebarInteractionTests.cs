@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Libzora.Core;
@@ -11,6 +12,47 @@ namespace Libzora.Ui.Tests;
 
 public sealed partial class SettingsTests
 {
+    [Theory]
+    [InlineData(AppTheme.Classic)]
+    [InlineData(AppTheme.Beige)]
+    [InlineData(AppTheme.Green)]
+    public Task SettingsSelectorsKeepTransparentBackgroundWhenHoveredAndOpened(AppTheme theme) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        scope.Get<ComboBox>("MainThemeBox").SelectedIndex = (int)theme;
+        scope.Call("SettingsButton_Click", null, new RoutedEventArgs());
+        await Render();
+
+        var selector = scope.Get<ComboBox>("UiLanguageBox");
+        var point = selector.TranslatePoint(new Point(selector.Bounds.Width / 2, selector.Bounds.Height / 2), scope.Window)!.Value;
+        scope.Window.MouseMove(point);
+        await Render();
+        Assert.True(selector.IsPointerOver);
+        Assert.Equal(ResourceColor("InkBrush"), ColorOf(selector.BorderBrush));
+        Assert.Equal(new Thickness(0, 0, 0, 1), selector.BorderThickness);
+
+        foreach (var isOpen in new[] { false, true })
+        {
+            selector.IsDropDownOpen = isOpen;
+            await Render();
+            var backgrounds = selector.GetVisualDescendants().OfType<Border>()
+                .Where(border => border.Name is "Background" or "HighlightBackground").ToArray();
+            Assert.NotEmpty(backgrounds);
+            Assert.All(backgrounds, border => Assert.Equal(Colors.Transparent, ColorOf(border.Background)));
+        }
+        selector.IsDropDownOpen = false;
+        scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        await Render();
+        selector.IsDropDownOpen = false;
+        await Render();
+        Assert.True(selector.IsFocused);
+        scope.Window.MouseMove(new Point(500, 20));
+        await Render();
+        Assert.False(selector.IsPointerOver);
+        Assert.Equal(ResourceColor("HairlineBrush"), ColorOf(selector.BorderBrush));
+    });
+
     [Theory]
     [InlineData("BookManagementSectionButton")]
     [InlineData("SettingsNavigationButton")]
