@@ -435,12 +435,38 @@ public sealed partial record PluginManifest
     {
         if (string.IsNullOrWhiteSpace(language) || Localizations.Count == 0) return null;
         if (Localizations.TryGetValue(language, out var exact)) return exact;
-        var prefix = language.Split('-')[0];
-        return Localizations
+        var prefix = language.Split('-', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? language;
+        if (prefix.Equals("zh", StringComparison.OrdinalIgnoreCase))
+        {
+            // Simplified and Traditional Chinese are different scripts; never
+            // show the other one when the requested variant is missing.
+            var traditional = IsTraditionalChinese(language);
+            return Localizations
+                .Where(pair => pair.Key.Split('-')[0].Equals("zh", StringComparison.OrdinalIgnoreCase)
+                    && IsTraditionalChinese(pair.Key) == traditional)
+                .Select(pair => pair.Value)
+                .FirstOrDefault();
+        }
+
+        var match = Localizations
             .Where(pair => pair.Key.Split('-')[0].Equals(prefix, StringComparison.OrdinalIgnoreCase))
             .Select(pair => pair.Value)
             .FirstOrDefault();
+        if (match is not null || prefix.Equals("en", StringComparison.OrdinalIgnoreCase)) return match;
+
+        // Other languages prefer the plugin's English copy over its default copy.
+        return Localizations
+            .FirstOrDefault(pair => pair.Key.Split('-')[0].Equals("en", StringComparison.OrdinalIgnoreCase))
+            .Value;
     }
+
+    private static bool IsTraditionalChinese(string language) =>
+        language.Split('-', StringSplitOptions.RemoveEmptyEntries)
+            .Skip(1)
+            .Any(part => part.Equals("Hant", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("TW", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("HK", StringComparison.OrdinalIgnoreCase)
+                || part.Equals("MO", StringComparison.OrdinalIgnoreCase));
 
     public static bool TryParseVersion(string value, out Version version)
     {

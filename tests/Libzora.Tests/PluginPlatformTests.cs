@@ -68,6 +68,50 @@ public sealed class PluginPlatformTests : IDisposable
         Assert.Equal("海盗腔", manifest.GetTitle("en-US", "pirate", "海盗腔"));
     }
 
+    [Fact]
+    public void ChineseLocalizationNeverFallsBackToTheOtherScript()
+    {
+        var manifest = PluginManifest.Parse("""
+        {
+          "id": "com.example.script",
+          "name": "平台测试",
+          "version": "1.0.0",
+          "apiVersion": 1,
+          "i18n": {
+            "zh-Hant": { "name": "平臺測試" }
+          }
+        }
+        """);
+
+        Assert.Equal("平台测试", manifest.GetName("zh-CN"));
+        Assert.Equal("平台测试", manifest.GetName("zh-Hans"));
+        Assert.Equal("平台测试", manifest.GetName("zh-SG"));
+        Assert.Equal("平臺測試", manifest.GetName("zh-Hant"));
+        Assert.Equal("平臺測試", manifest.GetName("zh-TW"));
+        Assert.Equal("平臺測試", manifest.GetName("zh-HK"));
+    }
+
+    [Fact]
+    public void OtherLanguagesPreferTheEnglishCopyOverThePluginDefault()
+    {
+        var manifest = PluginManifest.Parse("""
+        {
+          "id": "com.example.fallback",
+          "name": "平台测试",
+          "version": "1.0.0",
+          "apiVersion": 1,
+          "i18n": {
+            "en-US": { "name": "Platform test", "description": "English description" }
+          }
+        }
+        """);
+
+        Assert.Equal("Platform test", manifest.GetName("de-DE"));
+        Assert.Equal("Platform test", manifest.GetName("ja-JP"));
+        Assert.Equal("English description", manifest.GetDescription("fr-FR"));
+        Assert.Equal("平台测试", manifest.GetName("zh-CN"));
+    }
+
     [Theory]
     [InlineData("\"permissions\": { \"content\": true }", "permissions.library")]
     [InlineData("\"minAppVersion\": \"one\"", "minAppVersion")]

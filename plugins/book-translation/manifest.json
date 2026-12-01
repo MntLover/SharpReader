@@ -1,7 +1,7 @@
 {
   "id": "com.libzora.book-translation",
   "name": "书籍翻译与注音",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "homepage": "https://libzora.stacker.beauty/",
   "apiVersion": 1,
   "author": "Libzora",
@@ -39,12 +39,12 @@
     }
   },
   "i18n": {
-    "en-US": {
-      "name": "Book Translation & Pinyin",
-      "description": "Translate whole books or add pinyin. Translation uses the configured model service, including local models; pinyin uses the built-in or g2pW engine. Results are added to the library. Translated and pinyin-annotated books are for personal study only; users are responsible for any distribution or public use.",
+    "zh-CN": {
+      "name": "书籍翻译与注音",
+      "description": "整本书翻译和注音。翻译使用应用中配置的模型服务（支持本机模型），注音使用内置或 g2pW 引擎，结果直接加入书库。翻译书籍和注音书籍仅供本人学习使用，传播或公开使用产生的责任由用户承担。",
       "titles": {
-        "translate": "Translate book",
-        "pinyin": "Create pinyin edition"
+        "translate": "翻译书籍",
+        "pinyin": "生成注音书"
       }
     },
     "zh-Hant": {
@@ -53,6 +53,70 @@
       "titles": {
         "translate": "翻譯書籍",
         "pinyin": "產生注音書"
+      }
+    },
+    "en-US": {
+      "name": "Book Translation & Pinyin",
+      "description": "Translate whole books or add pinyin. Translation uses the configured model service, including local models; pinyin uses the built-in or g2pW engine. Results are added to the library. Translated and pinyin-annotated books are for personal study only; users are responsible for any distribution or public use.",
+      "titles": {
+        "translate": "Translate book",
+        "pinyin": "Create pinyin edition"
+      }
+    },
+    "ja-JP": {
+      "name": "書籍翻訳とピンイン注音",
+      "description": "書籍全体を翻訳し、ピンインを付与します。翻訳には設定済みのモデルサービス（ローカルモデルを含む）を使用し、ピンインには内蔵または g2pW エンジンを使用します。結果は本棚に追加されます。翻訳本とピンイン付き書籍は個人学習用です。配布や公開利用に関する責任はユーザーが負います。",
+      "titles": {
+        "translate": "書籍を翻訳",
+        "pinyin": "ピンイン版を作成"
+      }
+    },
+    "de-DE": {
+      "name": "Buchübersetzung & Pinyin",
+      "description": "Ganze Bücher übersetzen oder Pinyin hinzufügen. Die Übersetzung nutzt den konfigurierten Modelldienst (auch lokale Modelle); Pinyin nutzt die integrierte oder die g2pW-Engine. Ergebnisse werden der Bibliothek hinzugefügt. Übersetzte und mit Pinyin versehene Bücher sind nur für den persönlichen Gebrauch bestimmt; die Verantwortung für Weitergabe oder öffentliche Nutzung liegt beim Nutzer.",
+      "titles": {
+        "translate": "Buch übersetzen",
+        "pinyin": "Pinyin-Ausgabe erstellen"
+      }
+    },
+    "fr-FR": {
+      "name": "Traduction de livres et pinyin",
+      "description": "Traduisez des livres entiers ou ajoutez le pinyin. La traduction utilise le service de modèle configuré, y compris les modèles locaux ; le pinyin utilise le moteur intégré ou g2pW. Les résultats sont ajoutés à la bibliothèque. Les livres traduits et annotés en pinyin sont réservés à un usage personnel ; l’utilisateur est responsable de toute diffusion ou utilisation publique.",
+      "titles": {
+        "translate": "Traduire le livre",
+        "pinyin": "Créer une édition pinyin"
+      }
+    },
+    "ko-KR": {
+      "name": "도서 번역 및 병음",
+      "description": "책 전체를 번역하거나 병음을 추가합니다. 번역에는 설정된 모델 서비스(로컬 모델 포함)를 사용하고, 병음에는 내장 또는 g2pW 엔진을 사용합니다. 결과는 서재에 추가됩니다. 번역본과 병음 책은 개인 학습용이며, 배포나 공개 사용에 대한 책임은 사용자에게 있습니다.",
+      "titles": {
+        "translate": "책 번역",
+        "pinyin": "병음판 만들기"
+      }
+    },
+    "es-ES": {
+      "name": "Traducción de libros y pinyin",
+      "description": "Traduce libros completos o añade pinyin. La traducción usa el servicio de modelo configurado, incluidos los modelos locales; el pinyin usa el motor integrado o g2pW. Los resultados se añaden a la biblioteca. Los libros traducidos y con pinyin son solo para uso personal; el usuario es responsable de cualquier distribución o uso público.",
+      "titles": {
+        "translate": "Traducir libro",
+        "pinyin": "Crear edición con pinyin"
+      }
+    },
+    "it-IT": {
+      "name": "Traduzione di libri e pinyin",
+      "description": "Traduci interi libri o aggiungi il pinyin. La traduzione usa il servizio del modello configurato, inclusi i modelli locali; il pinyin usa il motore integrato o g2pW. I risultati vengono aggiunti alla libreria. I libri tradotti e con pinyin sono solo per uso personale; l’utente è responsabile di qualsiasi distribuzione o uso pubblico.",
+      "titles": {
+        "translate": "Traduci libro",
+        "pinyin": "Crea edizione con pinyin"
+      }
+    },
+    "pt-BR": {
+      "name": "Tradução de livros e pinyin",
+      "description": "Traduza livros inteiros ou adicione pinyin. A tradução usa o serviço de modelo configurado, incluindo modelos locais; o pinyin usa o mecanismo integrado ou g2pW. Os resultados são adicionados à biblioteca. Livros traduzidos e com pinyin são apenas para uso pessoal; o usuário é responsável por qualquer distribuição ou uso público.",
+      "titles": {
+        "translate": "Traduzir livro",
+        "pinyin": "Criar edição com pinyin"
       }
     }
   }
