@@ -12,12 +12,17 @@ namespace Libzora.Platform.Windows;
 /// </summary>
 public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceAttachmentProbe
 {
-    private void ApplyIndexedBook(
+    private const long MaximumWpdEmbeddedCoverFallbackBytes = 32L * 1024 * 1024;
+
+    private sealed record CoverHydrationWork(
+        KindleBook Book,
+        string? ThumbnailFileName,
+        bool HasEmbeddedCover);
+
+    private void ApplyIndexedMetadataOnly(
         KindleDevice device,
         KindleBook book,
-        KindleDeviceIndexEntry indexed,
-        WpdNativeSession? nativeSession,
-        CancellationToken cancellationToken)
+        KindleDeviceIndexEntry indexed)
     {
         if (!string.IsNullOrWhiteSpace(indexed.Format))
             book.Format = indexed.Format.Trim().ToLowerInvariant();
@@ -26,15 +31,25 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
             book.Title = indexed.Title.Trim();
         if (!string.IsNullOrWhiteSpace(indexed.Authors))
             book.Authors = indexed.Authors.Trim();
-
         book.CoverPath = FindCachedCover(device, book);
-        if (!indexed.IsDictionary
-            && book.CoverPath is null
-            && device.Profile.UsesKindleThumbnails
-            && _coverCacheDirectory is not null
-            && !string.IsNullOrWhiteSpace(indexed.ThumbnailFileName))
+    }
+
+    private async Task<bool> TryHydrateCoverAsync(
+        KindleDevice device,
+        CoverHydrationWork work,
+        string? objectId,
+        WpdNativeSession? nativeSession,
+        WpdKindleAccess.WpdSession? wpdSession,
+        CancellationToken cancellationToken)
+    {
+        var book = work.Book;
+        if (_coverCacheDirectory is null) return false;
+        book.CoverPath = FindCachedCover(device, book);
+        if (book.CoverPath is not null) return false;
+
+        if (device.Profile.UsesKindleThumbnails && !string.IsNullOrWhiteSpace(work.ThumbnailFileName))
         {
-            var thumbnailName = Path.GetFileName(indexed.ThumbnailFileName.Trim());
+            var thumbnailName = Path.GetFileName(work.ThumbnailFileName.Trim());
             if (!string.IsNullOrWhiteSpace(thumbnailName))
             {
                 var coverPath = Path.Combine(_coverCacheDirectory, GetCoverCacheKey(device, book) + ".jpg");
@@ -42,29 +57,129 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 {
                     if (device.Transport == KindleTransport.Wpd)
                     {
-                        if (nativeSession is not null
-                            && nativeSession.TryCopyThumbnailToLocal(thumbnailName, coverPath, cancellationToken))
+                        if (nativeSession is not null)
                         {
-                            book.CoverPath = coverPath;
+                            if (nativeSession.TryCopyThumbnailToLocal(thumbnailName, coverPath, cancellationToken))
+                            {
+                                book.CoverPath = coverPath;
+                                return false;
+                            }
+                        }
+                        else if (wpdSession is not null)
+                        {
+                            var stagingDirectory = Path.Combine(Path.GetTempPath(), "Libzora", "thumb-cache", Guid.NewGuid().ToString("N"));
+                            try
+                            {
+                                var copied = WpdKindleAccess.CopyStorageFileToLocal(
+                                    wpdSession, device, $@"system\thumbnails\{thumbnailName}", stagingDirectory, cancellationToken);
+                                File.Copy(copied, coverPath, overwrite: true);
+                                book.CoverPath = coverPath;
+                                return false;
+                            }
+                            finally
+                            {
+                                try { if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, recursive: true); }
+                                catch (IOException) { }
+                                catch (UnauthorizedAccessException) { }
+                            }
                         }
                     }
                     else
                     {
                         var deviceRoot = Path.GetFullPath(device.RootPath);
-                        var sourceThumb = Path.GetFullPath(Path.Combine(deviceRoot, "system", "thumbnails", thumbnailName));
-                        EnsureUnderRoot(sourceThumb, Path.Combine(deviceRoot, "system", "thumbnails"));
+                        var thumbDir = Path.Combine(deviceRoot, "system", "thumbnails");
+                        var sourceThumb = Path.GetFullPath(Path.Combine(thumbDir, thumbnailName));
+                        EnsureUnderRoot(sourceThumb, thumbDir);
                         if (File.Exists(sourceThumb) && (File.GetAttributes(sourceThumb) & FileAttributes.ReparsePoint) == 0)
                         {
                             File.Copy(sourceThumb, coverPath, overwrite: true);
                             book.CoverPath = coverPath;
+                            return false;
                         }
                     }
                 }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or COMException or InvalidOperationException)
+                catch (Exception exception) when (exception is IOException or COMException or TimeoutException)
+                {
+                    if (device.Transport == KindleTransport.Wpd) return true;
+                }
+                catch (Exception exception) when (exception is UnauthorizedAccessException or InvalidOperationException)
                 {
                 }
             }
         }
+
+        if (!work.HasEmbeddedCover) return false;
+        if (device.Transport == KindleTransport.Wpd)
+        {
+            if (book.Size <= 0 || book.Size > MaximumWpdEmbeddedCoverFallbackBytes || !IsWpdMetadataFormat(book.Format))
+                return false;
+
+            var stagingDirectory = Path.Combine(Path.GetTempPath(), "Libzora", "cover-fallback", Guid.NewGuid().ToString("N"));
+            try
+            {
+                string localPath;
+                if (nativeSession is not null && !string.IsNullOrWhiteSpace(objectId))
+                {
+                    Directory.CreateDirectory(stagingDirectory);
+                    localPath = Path.Combine(stagingDirectory, Path.GetFileName(book.FileName));
+                    nativeSession.CopyObjectToLocal(objectId, localPath, book.Size, cancellationToken);
+                }
+                else if (wpdSession is not null)
+                {
+                    localPath = WpdKindleAccess.CopyBookToLocal(wpdSession, device, book, stagingDirectory, cancellationToken, objectId);
+                }
+                else
+                {
+                    localPath = await Task.Run(
+                        () => WpdKindleAccess.CopyBookToLocal(device, book, stagingDirectory, cancellationToken),
+                        cancellationToken);
+                }
+                await TryExtractEmbeddedCoverOnlyAsync(device, book, localPath, cancellationToken);
+            }
+            catch (Exception exception) when (exception is IOException or COMException or TimeoutException)
+            {
+                return true;
+            }
+            catch (Exception exception) when (exception is UnauthorizedAccessException or InvalidDataException)
+            {
+            }
+            finally
+            {
+                try { if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, recursive: true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            return false;
+        }
+
+        try
+        {
+            var path = Path.GetFullPath(Path.Combine(device.RootPath, book.RelativePath));
+            EnsureUnderRoot(path, GetDocumentsRoot(device));
+            if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0)
+                await TryExtractEmbeddedCoverOnlyAsync(device, book, path, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+        {
+        }
+        return false;
+    }
+
+    private async Task TryExtractEmbeddedCoverOnlyAsync(
+        KindleDevice device,
+        KindleBook book,
+        string sourcePath,
+        CancellationToken cancellationToken)
+    {
+        if (_coverCacheDirectory is null) return;
+        var metadata = await _metadata.ReadMetadataAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        if (metadata.CoverBytes is not { Length: > 0 }) return;
+        var extension = metadata.CoverExtension.Equals(".png", StringComparison.OrdinalIgnoreCase)
+            ? ".png"
+            : ".jpg";
+        var coverPath = Path.Combine(_coverCacheDirectory, GetCoverCacheKey(device, book) + extension);
+        await File.WriteAllBytesAsync(coverPath, metadata.CoverBytes, cancellationToken).ConfigureAwait(false);
+        book.CoverPath = coverPath;
     }
 
     private static void ApplyCachedBook(KindleBook book, KindleScanCacheEntry cached)
@@ -82,7 +197,8 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         KindleDevice device,
         KindleBook book,
         bool isDictionary,
-        string? thumbnailFileName = null) => new()
+        string? thumbnailFileName = null,
+        bool hasEmbeddedCover = false) => new()
     {
         DeviceIdentity = device.Identity,
         RelativePath = book.RelativePath,
@@ -94,6 +210,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         Authors = book.Authors,
         CoverPath = book.CoverPath,
         ThumbnailFileName = thumbnailFileName,
+        HasEmbeddedCover = !isDictionary && (hasEmbeddedCover || !string.IsNullOrWhiteSpace(book.CoverPath)),
         IsDictionary = isDictionary
     };
 
@@ -191,7 +308,12 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 WriteWpdSidecar(device, book, isDictionary: false, thumbnail?.FileName);
 
             await _scanCache.UpsertDeviceEntryAsync(
-                CreateCacheEntry(device, book, isDictionary: false, thumbnail?.FileName),
+                CreateCacheEntry(
+                    device,
+                    book,
+                    isDictionary: false,
+                    thumbnail?.FileName,
+                    hasEmbeddedCover: !string.IsNullOrWhiteSpace(book.CoverPath)),
                 cancellationToken);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)

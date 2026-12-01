@@ -999,6 +999,82 @@ public sealed class KindleDeviceTests
         }
     }
 
+    [Fact]
+    public async Task DeletedLocalCoverRehydratesThumbnailWithoutRereadingMetadataOnWindows()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "LibzoraTests", Guid.NewGuid().ToString("N"));
+        var deviceRoot = Path.Combine(root, "device");
+        var documents = Path.Combine(deviceRoot, "documents");
+        var thumbnails = Path.Combine(deviceRoot, "system", "thumbnails");
+        Directory.CreateDirectory(documents);
+        Directory.CreateDirectory(thumbnails);
+
+        var azw3 = new byte[256];
+        "BOOKMOBI"u8.CopyTo(azw3.AsSpan(60));
+        "EXTH"u8.CopyTo(azw3.AsSpan(128));
+        var asinBytes = "B0WINTHMB1"u8.ToArray();
+        WriteBigEndian(azw3, 132, 12 + 8 + asinBytes.Length);
+        WriteBigEndian(azw3, 136, 1);
+        WriteBigEndian(azw3, 140, 113);
+        WriteBigEndian(azw3, 144, 8 + asinBytes.Length);
+        asinBytes.CopyTo(azw3.AsSpan(148));
+        await File.WriteAllBytesAsync(Path.Combine(documents, "thumb.azw3"), azw3);
+        var thumbBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };
+        await File.WriteAllBytesAsync(Path.Combine(thumbnails, "thumbnail_B0WINTHMB1_EBOK_portrait.jpg"), thumbBytes);
+
+        try
+        {
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            var metadata = new CountingMetadataService();
+            var service = new KindleDeviceService(paths, metadata);
+            var device = new KindleDevice { RootPath = deviceRoot, VolumeSerial = "WIN-THUMB-RECOVER", IsReady = true };
+
+            var first = Assert.Single(await service.ScanBooksAsync(device));
+            Assert.Equal(1, metadata.ReadCount);
+            Assert.NotNull(first.CoverPath);
+
+            File.Delete(first.CoverPath);
+
+            var second = Assert.Single(await service.ScanBooksAsync(device));
+            Assert.Equal(1, metadata.ReadCount);
+            Assert.NotNull(second.CoverPath);
+            Assert.Equal(thumbBytes, await File.ReadAllBytesAsync(second.CoverPath));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task EmbeddedCoverPdfRecoversCoverAcrossMachinesOnWindows()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "LibzoraTests", Guid.NewGuid().ToString("N"));
+        var deviceRoot = Path.Combine(root, "device");
+        var documents = Path.Combine(deviceRoot, "documents");
+        Directory.CreateDirectory(documents);
+        Libzora.TestFixtures.PdfFixture.Write(documents);
+        try
+        {
+            var device = new KindleDevice { RootPath = deviceRoot, VolumeSerial = "WIN-PDF-RECOVER", IsReady = true };
+            var serviceA = new KindleDeviceService(new AppPaths(Path.Combine(root, "appA")), new BookMetadataService());
+            var first = Assert.Single(await serviceA.ScanBooksAsync(device));
+            Assert.NotNull(first.CoverPath);
+            var expectedCover = await File.ReadAllBytesAsync(first.CoverPath);
+
+            var serviceB = new KindleDeviceService(new AppPaths(Path.Combine(root, "appB")), new BookMetadataService());
+            var second = Assert.Single(await serviceB.ScanBooksAsync(device));
+            Assert.Equal(first.Title, second.Title);
+            Assert.Equal(first.Sha256, second.Sha256);
+            Assert.NotNull(second.CoverPath);
+            Assert.Equal(expectedCover, await File.ReadAllBytesAsync(second.CoverPath));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
+    }
+
     private static async Task<string> ComputeHashAsync(string path)
     {
         await using var stream = File.OpenRead(path);

@@ -17,6 +17,7 @@ internal sealed class KindleScanCacheEntry
     public string Authors { get; set; } = string.Empty;
     public string? CoverPath { get; set; }
     public string? ThumbnailFileName { get; set; }
+    public bool HasEmbeddedCover { get; set; }
     public bool IsDictionary { get; set; }
     public bool LargeMetadataAttempted { get; set; }
 

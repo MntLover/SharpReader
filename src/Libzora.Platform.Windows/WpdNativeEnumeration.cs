@@ -651,6 +651,13 @@ internal sealed class WpdNativeSession : IDisposable
                 PropVariantCollectionClassId);
             WpdNativeTransfer.ThrowIfFailed(ids.Add(value), "添加待删除设备对象");
             WpdNativeTransfer.ThrowIfFailed(_content.Delete(0, ids, out results), "删除设备索引对象");
+            if (results is not null)
+            {
+                for (var i = 0; i < 24; i++) Marshal.WriteByte(value, i, 0);
+                WpdNativeTransfer.ThrowIfFailed(results.GetAt(0, value), "读取设备索引删除结果");
+                if (Marshal.ReadInt16(value) == 10)
+                    WpdNativeTransfer.ThrowIfFailed(Marshal.ReadInt32(value, 8), "删除设备索引对象");
+            }
         }
         finally
         {

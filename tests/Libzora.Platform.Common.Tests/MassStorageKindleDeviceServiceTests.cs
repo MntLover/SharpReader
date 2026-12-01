@@ -322,10 +322,101 @@ public sealed class MassStorageKindleDeviceServiceTests
 
             var enumerated = Assert.Single(updates, u => u.Stage == KindleScanStage.Enumerated);
             Assert.Equal("Coverless", Assert.Single(enumerated.Books).Title);
-            Assert.Equal(1, enumerated.Processed);
+            Assert.Equal(0, enumerated.Processed);
+            Assert.Equal(1, enumerated.Total);
+            var enriched = Assert.Single(updates, u => u.Stage == KindleScanStage.Enriched);
+            Assert.NotNull(Assert.Single(enriched.Books).CoverPath);
+            Assert.Equal(1, enriched.Processed);
             Assert.Equal(initialWriteTime, File.GetLastWriteTimeUtc(indexPath));
         }
         finally { TryDelete(root); }
+    }
+
+    [Fact]
+    public async Task DeletedLocalCoverRehydratesThumbnailWithoutRereadingBookMetadata()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            var thumbnails = Path.Combine(kindle, "system", "thumbnails");
+            Directory.CreateDirectory(documents);
+            Directory.CreateDirectory(thumbnails);
+
+            await File.WriteAllBytesAsync(Path.Combine(documents, "thumb-only.azw3"), CreateAzw3HeaderWithAsin("B0THUMB001"));
+            var thumbBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };
+            await File.WriteAllBytesAsync(Path.Combine(thumbnails, "thumbnail_B0THUMB001_EBOK_portrait.jpg"), thumbBytes);
+
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            var metadata = new CountingMetadataService();
+            var service = new MassStorageKindleDeviceService(paths, metadata, [root]);
+            var device = new KindleDevice { RootPath = kindle, Transport = KindleTransport.MassStorage };
+
+            var first = Assert.Single(await service.ScanBooksAsync(device));
+            Assert.Equal(1, metadata.Reads);
+            Assert.NotNull(first.CoverPath);
+
+            // Simulate user/OS clearing local cover cache while keeping kindle-scan-cache.json.
+            File.Delete(first.CoverPath);
+
+            var second = Assert.Single(await service.ScanBooksAsync(device));
+            Assert.Equal(1, metadata.Reads);
+            Assert.NotNull(second.CoverPath);
+            Assert.Equal(thumbBytes, await File.ReadAllBytesAsync(second.CoverPath));
+        }
+        finally { TryDelete(root); }
+    }
+
+    [Fact]
+    public async Task EmbeddedCoverWithoutDeviceThumbnailRecoversOnCrossMachineScan()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            Directory.CreateDirectory(documents);
+            await File.WriteAllTextAsync(Path.Combine(documents, "embedded.epub"), "epub with embedded cover");
+
+            var device = new KindleDevice { RootPath = kindle, Transport = KindleTransport.MassStorage };
+            var pathsA = new AppPaths(Path.Combine(root, "appA"));
+            var embeddedCover = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+            var metaA = new EmbeddedCoverMetadataService(embeddedCover);
+            var serviceA = new MassStorageKindleDeviceService(pathsA, metaA, [root]);
+
+            var first = Assert.Single(await serviceA.ScanBooksAsync(device));
+            Assert.Equal(1, metaA.Reads);
+            Assert.NotNull(first.CoverPath);
+
+            var pathsB = new AppPaths(Path.Combine(root, "appB"));
+            var metaB = new EmbeddedCoverMetadataService(embeddedCover);
+            var serviceB = new MassStorageKindleDeviceService(pathsB, metaB, [root]);
+
+            var second = Assert.Single(await serviceB.ScanBooksAsync(device));
+            Assert.Equal(1, metaB.Reads);
+            Assert.Equal(first.Title, second.Title);
+            Assert.Equal(first.Sha256, second.Sha256);
+            Assert.NotNull(second.CoverPath);
+            Assert.Equal(embeddedCover, await File.ReadAllBytesAsync(second.CoverPath));
+        }
+        finally { TryDelete(root); }
+    }
+
+    private sealed class EmbeddedCoverMetadataService(byte[] coverBytes) : IMetadataService
+    {
+        public int Reads;
+        public Task<BookMetadata> ReadMetadataAsync(string path, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref Reads);
+            return Task.FromResult(new BookMetadata
+            {
+                Title = "Embedded Title",
+                Authors = "Embedded Author",
+                CoverBytes = coverBytes,
+                CoverExtension = ".png"
+            });
+        }
     }
 
     [Fact]

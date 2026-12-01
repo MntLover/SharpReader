@@ -114,40 +114,78 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
 
             var currentEntries = new List<KindleScanCacheEntry>(enumerated.Count);
             var visibleBooks = new List<KindleBook>(enumerated.Count);
+            var coverPending = new List<CoverHydrationWork>();
             var pending = new List<KindleBook>();
 
             foreach (var book in enumerated)
             {
                 var key = NormalizeDevicePath(book.RelativePath);
+                var indexKey = KindleDeviceIndex.NormalizeKey(book.RelativePath, device.Profile.BooksDirectory);
                 if (cachedEntries.TryGetValue(key, out var cached)
                     && cached.Matches(book.Size, book.ModifiedAt))
                 {
-                    if (!NeedsLargeWpdBookRescan(device, book, cached.Sha256, cached.IsDictionary)
-                        // A successful scan may legitimately find no cover. Cache that
-                        // outcome too, rather than copying the entire MTP book again.
-                        && (cached.CoverPath is null || File.Exists(cached.CoverPath)))
+                    if (NeedsLargeWpdBookRescan(device, book, cached.Sha256, cached.IsDictionary))
                     {
-                        ApplyCachedBook(book, cached);
-                        currentEntries.Add(cached);
-                        if (!cached.IsDictionary) visibleBooks.Add(book);
+                        // Explicit local retry (e.g. legacy large-book cache without hash):
+                        // do not short-circuit via the device-root index.
+                        visibleBooks.Add(book);
+                        pending.Add(book);
                         continue;
                     }
 
-                    // Explicit local retry (e.g. legacy large-book cache without hash):
-                    // do not short-circuit via the device-root index.
+                    ApplyCachedBook(book, cached);
+                    if (cached.IsDictionary)
+                    {
+                        currentEntries.Add(cached);
+                        continue;
+                    }
+
+                    if (cached.CoverPath is null || File.Exists(cached.CoverPath))
+                    {
+                        currentEntries.Add(cached);
+                        visibleBooks.Add(book);
+                        continue;
+                    }
+
+                    var thumbName = cached.ThumbnailFileName;
+                    if (string.IsNullOrWhiteSpace(thumbName)
+                        && deviceIndexMap.TryGetValue(indexKey, out var indexedForThumb)
+                        && indexedForThumb.Matches(book.Size, book.ModifiedAt))
+                    {
+                        thumbName = indexedForThumb.ThumbnailFileName;
+                    }
+
                     visibleBooks.Add(book);
-                    pending.Add(book);
+                    coverPending.Add(new CoverHydrationWork(
+                        book,
+                        thumbName,
+                        HasEmbeddedCover: cached.HasEmbeddedCover || !string.IsNullOrWhiteSpace(cached.CoverPath)));
                     continue;
                 }
 
-                var indexKey = KindleDeviceIndex.NormalizeKey(book.RelativePath, device.Profile.BooksDirectory);
                 if (deviceIndexMap.TryGetValue(indexKey, out var indexed)
                     && indexed.Matches(book.Size, book.ModifiedAt)
                     && (indexed.IsDictionary || !string.IsNullOrWhiteSpace(indexed.Sha256)))
                 {
-                    ApplyIndexedBook(device, book, indexed, nativeSession, cancellationToken);
-                    currentEntries.Add(CreateCacheEntry(device, book, indexed.IsDictionary, indexed.ThumbnailFileName));
-                    if (!indexed.IsDictionary) visibleBooks.Add(book);
+                    ApplyIndexedMetadataOnly(device, book, indexed);
+                    if (indexed.IsDictionary)
+                    {
+                        currentEntries.Add(CreateCacheEntry(
+                            device, book, isDictionary: true, indexed.ThumbnailFileName, hasEmbeddedCover: false));
+                        continue;
+                    }
+
+                    if (book.CoverPath is not null
+                        || (string.IsNullOrWhiteSpace(indexed.ThumbnailFileName) && !indexed.HasEmbeddedCover))
+                    {
+                        currentEntries.Add(CreateCacheEntry(
+                            device, book, isDictionary: false, indexed.ThumbnailFileName, indexed.HasEmbeddedCover));
+                        visibleBooks.Add(book);
+                        continue;
+                    }
+
+                    visibleBooks.Add(book);
+                    coverPending.Add(new CoverHydrationWork(book, indexed.ThumbnailFileName, indexed.HasEmbeddedCover));
                     continue;
                 }
 
@@ -155,39 +193,57 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 pending.Add(book);
             }
 
+            var processed = enumerated.Count - pending.Count - coverPending.Count;
             progress?.Report(new KindleScanProgress(
                 KindleScanStage.Enumerated,
                 visibleBooks.Select(CloneBook).ToArray(),
                 [],
-                enumerated.Count - pending.Count,
+                processed,
                 enumerated.Count));
 
-            var processed = enumerated.Count - pending.Count;
-            if (device.Transport == KindleTransport.Wpd)
+            var wpdDisconnected = false;
+            if (coverPending.Count > 0)
             {
-                await EnrichPendingWpdAsync(
+                (processed, wpdDisconnected) = await HydratePendingCoversAsync(
                     device,
-                    pending,
+                    coverPending,
                     objectIds,
                     nativeSession,
-                    visibleBooks,
                     currentEntries,
                     processed,
                     enumerated.Count,
                     progress,
                     cancellationToken).ConfigureAwait(false);
             }
-            else if (pending.Count > 0)
+
+            if (!wpdDisconnected && pending.Count > 0)
             {
-                await EnrichPendingMassStorageAsync(
-                    device,
-                    pending,
-                    visibleBooks,
-                    currentEntries,
-                    processed,
-                    enumerated.Count,
-                    progress,
-                    cancellationToken).ConfigureAwait(false);
+                if (device.Transport == KindleTransport.Wpd)
+                {
+                    wpdDisconnected = await EnrichPendingWpdAsync(
+                        device,
+                        pending,
+                        objectIds,
+                        nativeSession,
+                        visibleBooks,
+                        currentEntries,
+                        processed,
+                        enumerated.Count,
+                        progress,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await EnrichPendingMassStorageAsync(
+                        device,
+                        pending,
+                        visibleBooks,
+                        currentEntries,
+                        processed,
+                        enumerated.Count,
+                        progress,
+                        cancellationToken).ConfigureAwait(false);
+                }
             }
 
             if (_scanCache is not null)
@@ -203,12 +259,13 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 }
             }
 
-            if (device.Profile.SupportsRootIndex)
+            if (device.Profile.SupportsRootIndex && !wpdDisconnected)
             {
                 var (updatedIndex, changed) = KindleDeviceIndex.BuildUpdated(
                     deviceIndex,
                     currentEntries,
-                    device.Profile.BooksDirectory);
+                    device.Profile.BooksDirectory,
+                    enumerated);
                 if (changed)
                 {
                     var serialized = KindleDeviceIndex.Serialize(updatedIndex);
@@ -241,7 +298,67 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         }
     }
 
-    private async Task EnrichPendingWpdAsync(
+    private async Task<(int Processed, bool WpdDisconnected)> HydratePendingCoversAsync(
+        KindleDevice device,
+        List<CoverHydrationWork> coverPending,
+        Dictionary<string, string> objectIds,
+        WpdNativeSession? nativeSession,
+        List<KindleScanCacheEntry> currentEntries,
+        int processed,
+        int totalCount,
+        IProgress<KindleScanProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        WpdKindleAccess.WpdSession? wpdSession = null;
+        var wpdDisconnected = false;
+        try
+        {
+            if (device.Transport == KindleTransport.Wpd && nativeSession is null)
+                wpdSession = new WpdKindleAccess.WpdSession(device);
+
+            foreach (var work in coverPending)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                objectIds.TryGetValue(work.Book.RelativePath, out var objectId);
+                var disconnected = await Task.Run(
+                    () => TryHydrateCoverAsync(device, work, objectId, nativeSession, wpdSession, cancellationToken),
+                    cancellationToken).ConfigureAwait(false);
+
+                processed++;
+                if (!disconnected)
+                {
+                    currentEntries.Add(CreateCacheEntry(
+                        device,
+                        work.Book,
+                        isDictionary: false,
+                        work.ThumbnailFileName,
+                        hasEmbeddedCover: work.HasEmbeddedCover || !string.IsNullOrWhiteSpace(work.Book.CoverPath)));
+                }
+                progress?.Report(new KindleScanProgress(
+                    KindleScanStage.Enriched,
+                    [CloneBook(work.Book)],
+                    [],
+                    processed,
+                    totalCount));
+                if (disconnected)
+                {
+                    wpdDisconnected = true;
+                    break;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or COMException)
+        {
+            wpdDisconnected = device.Transport == KindleTransport.Wpd;
+        }
+        finally
+        {
+            wpdSession?.Dispose();
+        }
+        return (processed, wpdDisconnected);
+    }
+
+    private async Task<bool> EnrichPendingWpdAsync(
         KindleDevice device,
         List<KindleBook> pending,
         Dictionary<string, string> objectIds,
@@ -254,6 +371,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         CancellationToken cancellationToken)
     {
         WpdKindleAccess.WpdSession? wpdSession = null;
+        var wpdDisconnected = false;
         try
         {
             if (nativeSession is null && pending.Count > 0)
@@ -291,13 +409,22 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 {
                     cacheable = false;
                     stopWpdEnrichment = true;
+                    wpdDisconnected = true;
                 }
 
                 if (book.Size > MaximumMetadataFileSize
                     && IsWpdMetadataFormat(book.Format) && string.IsNullOrWhiteSpace(book.Sha256))
                     cacheable = false;
                 processed++;
-                if (cacheable) currentEntries.Add(CreateCacheEntry(device, book, isDictionary, thumbnailFileName));
+                if (cacheable)
+                {
+                    currentEntries.Add(CreateCacheEntry(
+                        device,
+                        book,
+                        isDictionary,
+                        thumbnailFileName,
+                        hasEmbeddedCover: !isDictionary && !string.IsNullOrWhiteSpace(book.CoverPath)));
+                }
                 if (isDictionary)
                 {
                     visibleBooks.RemoveAll(candidate => candidate.RelativePath.Equals(
@@ -318,6 +445,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         {
             wpdSession?.Dispose();
         }
+        return wpdDisconnected;
     }
 
     private async Task EnrichPendingMassStorageAsync(
@@ -370,7 +498,12 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 {
                     processed++;
                     if (cacheable)
-                        currentEntries.Add(CreateCacheEntry(device, book, isDictionary, thumbnailFileName));
+                        currentEntries.Add(CreateCacheEntry(
+                            device,
+                            book,
+                            isDictionary,
+                            thumbnailFileName,
+                            hasEmbeddedCover: !isDictionary && !string.IsNullOrWhiteSpace(book.CoverPath)));
                     if (isDictionary)
                     {
                         visibleBooks.RemoveAll(candidate => candidate.RelativePath.Equals(

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Libzora.Core;
 
 namespace Libzora.Infrastructure;
 
@@ -21,13 +22,24 @@ internal sealed class KindleDeviceIndexEntry
     public string Title { get; set; } = string.Empty;
     public string Authors { get; set; } = string.Empty;
     public string? ThumbnailFileName { get; set; }
+    public bool HasEmbeddedCover { get; set; }
     public bool IsDictionary { get; set; }
 
     public bool Matches(long size, DateTimeOffset? modifiedAt)
     {
         if (Size != size) return false;
         if (ModifiedAt is null || modifiedAt is null) return ModifiedAt is null && modifiedAt is null;
-        return Math.Abs((ModifiedAt.Value - modifiedAt.Value).TotalSeconds) <= 2.5;
+        var delta = Math.Abs((ModifiedAt.Value - modifiedAt.Value).TotalSeconds);
+        if (delta <= 2.5) return true;
+        // Windows WPD Shell projection double-shifts local-to-UTC relative to
+        // macOS libmtp and MassStorage, and FAT32 / DST / timezone switches also
+        // shift wall-clock timestamps by multiples of 15 minutes (up to 28h).
+        if (delta <= 28d * 3600d + 2.5)
+        {
+            var remainder = delta % 900d;
+            return Math.Min(remainder, 900d - remainder) <= 2.5;
+        }
+        return false;
     }
 }
 
@@ -113,7 +125,8 @@ internal static class KindleDeviceIndex
     public static (KindleDeviceIndexDocument Document, bool Changed) BuildUpdated(
         KindleDeviceIndexDocument? existing,
         IEnumerable<KindleScanCacheEntry> currentEntries,
-        string? booksDirectory)
+        string? booksDirectory,
+        IEnumerable<KindleBook>? enumeratedBooks = null)
     {
         ArgumentNullException.ThrowIfNull(currentEntries);
         var deduped = new Dictionary<string, KindleDeviceIndexEntry>(StringComparer.OrdinalIgnoreCase);
@@ -135,8 +148,47 @@ internal static class KindleDeviceIndex
                 ThumbnailFileName = string.IsNullOrWhiteSpace(entry.ThumbnailFileName)
                     ? null
                     : Path.GetFileName(entry.ThumbnailFileName.Trim()),
+                HasEmbeddedCover = !entry.IsDictionary
+                    && (entry.HasEmbeddedCover || !string.IsNullOrWhiteSpace(entry.CoverPath)),
                 IsDictionary = entry.IsDictionary
             };
+        }
+
+        if (existing?.Entries is not null && enumeratedBooks is not null)
+        {
+            var enumeratedMap = new Dictionary<string, KindleBook>(StringComparer.OrdinalIgnoreCase);
+            foreach (var book in enumeratedBooks)
+            {
+                if (book is null || string.IsNullOrWhiteSpace(book.RelativePath)) continue;
+                var key = NormalizeKey(book.RelativePath, booksDirectory);
+                if (key.Length > 0) enumeratedMap[key] = book;
+            }
+
+            foreach (var oldEntry in existing.Entries)
+            {
+                if (oldEntry is null || string.IsNullOrWhiteSpace(oldEntry.RelativePath)) continue;
+                if (!oldEntry.IsDictionary && string.IsNullOrWhiteSpace(oldEntry.Sha256)) continue;
+                var key = NormalizeKey(oldEntry.RelativePath, booksDirectory);
+                if (key.Length == 0 || deduped.ContainsKey(key)) continue;
+                if (!enumeratedMap.TryGetValue(key, out var presentBook)) continue;
+                if (!oldEntry.Matches(presentBook.Size, presentBook.ModifiedAt)) continue;
+
+                deduped[key] = new KindleDeviceIndexEntry
+                {
+                    RelativePath = key,
+                    Size = oldEntry.Size,
+                    ModifiedAt = oldEntry.ModifiedAt,
+                    Format = oldEntry.Format ?? string.Empty,
+                    Sha256 = oldEntry.Sha256 ?? string.Empty,
+                    Title = oldEntry.Title ?? string.Empty,
+                    Authors = oldEntry.Authors ?? string.Empty,
+                    ThumbnailFileName = string.IsNullOrWhiteSpace(oldEntry.ThumbnailFileName)
+                        ? null
+                        : Path.GetFileName(oldEntry.ThumbnailFileName.Trim()),
+                    HasEmbeddedCover = oldEntry.HasEmbeddedCover,
+                    IsDictionary = oldEntry.IsDictionary
+                };
+            }
         }
 
         var sortedNew = deduped.Values
@@ -233,6 +285,7 @@ internal static class KindleDeviceIndex
         && string.Equals(current.Title ?? string.Empty, next.Title ?? string.Empty, StringComparison.Ordinal)
         && string.Equals(current.Authors ?? string.Empty, next.Authors ?? string.Empty, StringComparison.Ordinal)
         && string.Equals(current.ThumbnailFileName ?? string.Empty, next.ThumbnailFileName ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+        && current.HasEmbeddedCover == next.HasEmbeddedCover
         && current.IsDictionary == next.IsDictionary;
 
     private static string NormalizeSlashes(string? path) =>
