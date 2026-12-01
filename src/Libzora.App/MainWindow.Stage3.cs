@@ -692,7 +692,7 @@ public partial class MainWindow
         if (LibraryRoot.ColumnDefinitions.Count >= 3)
             LibraryRoot.ColumnDefinitions[2].Width = new GridLength(0);
         if (!page.IsVisible)
-            FadeInPage(page);
+            page.Opacity = 1;
         DevicePage.IsVisible = ReferenceEquals(page, DevicePage);
         DeviceResourcePage.IsVisible = ReferenceEquals(page, DeviceResourcePage);
         ReadingMaterialsPage.IsVisible = ReferenceEquals(page, ReadingMaterialsPage);

@@ -105,9 +105,9 @@ public partial class MainWindow
         }
     }
 
-    // Fade-in helpers: the overlays and pages carry an Opacity transition in
-    // XAML; showing them at 0 and restoring 1 on the next frame animates the
-    // entrance instead of popping it in.
+    // Fade-in helper: overlays carry an Opacity transition in XAML; showing
+    // them at 0 and restoring 1 on the next frame animates the entrance
+    // instead of popping it in.
     private void ShowOverlay(Control overlay)
     {
         // Flyouts render in Avalonia's popup layer, above in-window overlays.
@@ -117,13 +117,6 @@ public partial class MainWindow
         overlay.IsVisible = true;
         overlay.Opacity = 0;
         Dispatcher.UIThread.Post(() => overlay.Opacity = 1);
-    }
-
-    private static void FadeInPage(Control page)
-    {
-        page.IsVisible = true;
-        page.Opacity = 0;
-        Dispatcher.UIThread.Post(() => page.Opacity = 1);
     }
 
     private Action? _messageSecondaryAction;

@@ -224,8 +224,8 @@ public partial class MainWindow
         _devicePageCount = Math.Max(1, (int)Math.Ceiling(shelf.Count / (double)DevicePageSize));
         if (_devicePageIndex >= _devicePageCount) _devicePageIndex = _devicePageCount - 1;
         var page = shelf.Skip(_devicePageIndex * DevicePageSize).Take(DevicePageSize).ToArray();
-        VisibleDeviceShelfBooks.ReplaceAll(page);
-        VisibleDeviceBooks.ReplaceAll(page.SelectMany(GetDeviceShelfCardBooks));
+        VisibleDeviceShelfBooks.ReplaceAllIfChanged(page);
+        VisibleDeviceBooks.ReplaceAllIfChanged(page.SelectMany(GetDeviceShelfCardBooks).ToArray());
         UpdateDeviceBookPaginationUi();
     }
 
