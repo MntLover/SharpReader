@@ -457,6 +457,7 @@ public partial class MainWindow
             SyncReaderPdfTocSelection();
             UpdateReaderToolbar();
             await UpdateReaderBookmarkIndicatorAsync();
+            await RefreshReaderSeriesContextAsync(card, token);
             await SaveReaderProgressAsync(token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

@@ -364,7 +364,7 @@ public partial class MainWindow
 
         try
         {
-            var targets = ResolveCollectionTargets(_selectedCard, includeSeriesMembers: true);
+            var targets = ResolveCollectionTargets(_selectedCard, includeSeriesMembers: false);
             var folderId = folder.Collection.Id;
             var allInCollection = targets.All(target => target.Book.CollectionIds.Contains(folderId));
             foreach (var target in targets)

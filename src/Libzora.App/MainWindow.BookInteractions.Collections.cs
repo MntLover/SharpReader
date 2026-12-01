@@ -366,6 +366,11 @@ public partial class MainWindow
             await ShowMessageAsync(T("评分无效"), T("请输入 0 到 10 之间的评分，或留空清除评分。"));
             return;
         }
+        if (!BookDetailEditing.TryParseSeriesIndex(DetailSeriesIndexBox.Text, out var seriesIndex))
+        {
+            await ShowMessageAsync(T("分册序号无效"), T("请输入有效的分册序号（非负数字），或留空。"));
+            return;
+        }
         var card = _selectedCard;
         var pendingCover = _pendingDetailCover;
         var title = DetailTitleText.Text?.Trim();
@@ -405,7 +410,8 @@ public partial class MainWindow
             book.Tags = tags;
             book.Category = category;
             book.Description = description;
-            book.Series = series;
+            book.Series = string.IsNullOrWhiteSpace(series) ? null : series;
+            book.SeriesIndex = string.IsNullOrWhiteSpace(series) ? null : seriesIndex;
             book.Publisher = publisher;
             book.PublishDate = publishDate;
             book.Isbn = isbn;

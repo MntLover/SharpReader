@@ -57,6 +57,10 @@ public sealed class LibraryTests
             await command.ExecuteNonQueryAsync();
             Assert.Same(filters, await service.GetFilterOptionsAsync());
             Assert.Same(matches, await service.GetLibraryMatchRecordsAsync());
+            command.CommandText = "UPDATE Books SET Series='External series';";
+            await command.ExecuteNonQueryAsync();
+            Assert.Contains("External series", (await service.GetFilterOptionsAsync()).Series!);
+            Assert.Same(matches, await service.GetLibraryMatchRecordsAsync());
             command.CommandText = "UPDATE Books SET Authors='External author', Title='External title';";
             await command.ExecuteNonQueryAsync();
             Assert.Contains("External author", (await service.GetFilterOptionsAsync()).Authors);
@@ -1326,6 +1330,46 @@ public sealed class LibraryTests
         using var command = connection.CreateCommand();
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task FilterOptionsSeriesSearchAndSeriesSortingWorkAcrossSqliteQueries()
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var epub1 = Path.Combine(root, "s1.epub");
+            var epub2 = Path.Combine(root, "s2.epub");
+            var epub3 = Path.Combine(root, "other.epub");
+            CreateEpub(epub1, "m1", "三体 II");
+            CreateEpub(epub2, "m2", "三体 I");
+            CreateEpub(epub3, "m3", "独立作品");
+
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            var service = new SqliteBookLibraryService(paths, new BookMetadataService());
+            await service.InitializeAsync();
+            await service.ImportAsync([epub1, epub2, epub3]);
+            var books = await service.SearchAsync();
+            var b1 = books.Single(b => b.Title == "三体 I");
+            var b2 = books.Single(b => b.Title == "三体 II");
+            b1.Series = "地球往事";
+            b1.SeriesIndex = 1;
+            b2.Series = "地球往事";
+            b2.SeriesIndex = 2;
+            await service.UpdateMetadataAsync(b1);
+            await service.UpdateMetadataAsync(b2);
+
+            var options = await service.GetFilterOptionsAsync();
+            Assert.Contains("地球往事", options.Series!);
+
+            var filteredPage = await service.SearchPageBySeriesAsync(series: "地球往事", sortMode: LibrarySortMode.SeriesAscending);
+            Assert.Equal(2, filteredPage.TotalCount);
+            Assert.Equal(["三体 I", "三体 II"], filteredPage.Books.Select(b => b.Title));
+
+            var sortedAll = await service.SearchFilteredAsync(sortMode: LibrarySortMode.SeriesAscending);
+            Assert.Equal(["三体 I", "三体 II", "独立作品"], sortedAll.Select(b => b.Title));
+        }
+        finally { TestHelpers.TryDelete(root); }
     }
 
     private static string ResolveDataPath(AppPaths paths, string relativePath) =>

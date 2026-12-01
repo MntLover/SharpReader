@@ -269,7 +269,9 @@ public partial class MainWindow : Window
         _updateService = modules.Integrations.Updates;
         ViewModel = new LibraryViewModel(_library, _paths.Data);
         ViewModel.SortMode = ParseLibrarySortMode(_appSettings.LibrarySortMode);
+        ViewModel.LoadPromotedSeriesFronts(_appSettings.PromotedSeriesFronts);
         ViewModel.SetStackBookSeries(_appSettings.StackBookSeries);
+        ViewModel.SeriesFrontsChanged += (_, _) => ScheduleAppSettingsAutoSave(showSavedStatus: false);
         ViewModel.ViewChanged += ViewModel_ViewChanged;
 
         InitializeComponent();

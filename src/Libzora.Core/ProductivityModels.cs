@@ -10,7 +10,8 @@ public enum LibrarySortMode
     TitleAscending = 1,
     AuthorAscending = 2,
     CreatedDescending = 3,
-    ProgressDescending = 4
+    ProgressDescending = 4,
+    SeriesAscending = 5
 }
 
 public sealed record LibraryPageResult(IReadOnlyList<Book> Books, int TotalCount);
@@ -19,7 +20,8 @@ public sealed record LibraryFilterOptions(
     IReadOnlyList<string> Authors,
     IReadOnlyList<string> Tags,
     IReadOnlyList<string> Formats,
-    IReadOnlyList<string> Categories);
+    IReadOnlyList<string> Categories,
+    IReadOnlyList<string>? Series = null);
 
 public sealed record LibraryCollectionSummary(
     BookCollection Collection,
@@ -105,6 +107,9 @@ public sealed record AppSettings
     public bool CompareKindleLibraryEnabled { get; init; } = true;
     public bool GridGalleryDisplay { get; init; }
     public bool StackBookSeries { get; init; } = true;
+    /// <summary>Persisted promoted volume bookId ("N") keyed by series key.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? PromotedSeriesFronts { get; init; }
     public bool ShowSyncStatusIcon { get; init; } = true;
     public bool ShowLibraryPresenceIcon { get; init; } = true;
     public bool ShowUnearnedReadingMedals { get; init; }
@@ -178,6 +183,21 @@ public sealed record AppSettings
         return normalized.Count > 0 ? normalized : null;
     }
 
+    private static Dictionary<string, string>? NormalizePromotedSeriesFronts(
+        Dictionary<string, string>? fronts)
+    {
+        if (fronts is not { Count: > 0 }) return null;
+        var normalized = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var entry in fronts)
+        {
+            if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value))
+                continue;
+            normalized[entry.Key] = entry.Value.Trim();
+            if (normalized.Count >= 500) break;
+        }
+        return normalized.Count > 0 ? normalized : null;
+    }
+
     public static AppSettings Normalize(AppSettings? settings)
     {
         settings ??= new AppSettings();
@@ -242,6 +262,7 @@ public sealed record AppSettings
                 : ReaderProgressDisplayMode.Chapters,
             ReaderTocFontSize = ReaderTocDefaults.NormalizeFontSize(settings.ReaderTocFontSize),
             MangaBooks = NormalizeMangaBooks(settings.MangaBooks),
+            PromotedSeriesFronts = NormalizePromotedSeriesFronts(settings.PromotedSeriesFronts),
             Translation = BookTranslationSettings.Normalize(settings.Translation),
             McpServer = McpServerSettings.Normalize(settings.McpServer)
         };

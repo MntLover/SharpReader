@@ -213,7 +213,11 @@ public partial class MainWindow
         if (direction == 0 || _readerIsPdf || _readerLayout.FlowMode != 0) return;
         if (_readerScrollPollRunning || _readerDocument is null) return;
         if (direction < 0 && _readerChapterIndex <= 0) return;
-        if (direction > 0 && _readerChapterIndex + 1 >= _readerDocument.Chapters.Count) return;
+        if (direction > 0 && _readerChapterIndex + 1 >= _readerDocument.Chapters.Count)
+        {
+            TryShowReaderNextVolumePrompt();
+            return;
+        }
 
         var now = DateTimeOffset.UtcNow;
         if (_readerContinuousLocked
@@ -510,6 +514,7 @@ public partial class MainWindow
 
         if (nativeTurn.CanTurn(direction))
         {
+            if (direction < 0) HideReaderNextVolumePrompt();
             await TurnReaderPageWithAnimationAsync(host, direction);
             return;
         }
@@ -526,24 +531,29 @@ public partial class MainWindow
                     return;
                 }
                 ReaderStatusText.Text = T("已经是最后一页。");
+                TryShowReaderNextVolumePrompt();
                 return;
             }
 
             if (direction < 0 && _readerChapterIndex > 0)
             {
+                HideReaderNextVolumePrompt();
                 var step = _readerChapterIndex >= 2 ? -2 : -1;
                 await MoveReaderChapterAsync(step, positionAtStart: true);
                 return;
             }
         }
 
-        if (direction > 0 && _readerDocument is not null
-            && _readerChapterIndex < _readerDocument.Chapters.Count - 1)
+        if (direction > 0 && _readerDocument is not null)
         {
-            await MoveReaderChapterAsync(1);
+            if (_readerChapterIndex < _readerDocument.Chapters.Count - 1)
+                await MoveReaderChapterAsync(1);
+            else
+                TryShowReaderNextVolumePrompt();
         }
         else if (direction < 0 && _readerChapterIndex > 0)
         {
+            HideReaderNextVolumePrompt();
             await MoveReaderChapterAsync(-1);
         }
     }

@@ -38,8 +38,23 @@ public static class BookSeriesGrouping
     // Require an explicit volume marker. CJK markers are escaped so the UI
     // string linter ignores the regex source.
     private static readonly Regex VolumePattern = new(
-        "^(.+?)(?:[\\s._:\\-–—]*\\u7B2C\\s*([0-9]+)\\s*[\\u5377\\u518A\\u518C]|[\\s._:\\-–—]+(?:vol(?:ume)?\\.?|book)\\s*([0-9]+))$",
+        "^(.+?)(?:[\\s._:\\-–—]*\\u7B2C\\s*([0-9]+(?:\\.[0-9]+)?)\\s*[\\u5377\\u518A\\u518C\\u90E8\\u96C6\\u8F91\\u8F2F\\u7BC7\\u8BDD\\u8A71](?:\\s*[:\\uFF1A\\-–—\\s]\\s*\\S.*)?|[\\s._:\\-–—]+(?:vol(?:ume)?\\.?|book|part)\\s*([0-9]+(?:\\.[0-9]+)?)(?:\\s*[:\\-–—\\s]\\s*\\S.*)?)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(250));
+
+    private static readonly Regex ChineseNumeralVolumePattern = new(
+        "^(.+?)(?:[\\s._:\\-–—]*\\u7B2C\\s*([\\u96F6\\u3007\\u4E00\\u4E8C\\u4E24\\u5169\\u4E09\\u56DB\\u4E94\\u516D\\u4E03\\u516B\\u4E5D\\u5341\\u767E]+)\\s*[\\u5377\\u518A\\u518C\\u90E8\\u96C6\\u8F91\\u8F2F\\u7BC7\\u8BDD\\u8A71](?:\\s*[:\\uFF1A\\-–—\\s]\\s*\\S.*)?|[\\s._:\\-–—\\u00B7\\(\\[\\uFF08\\u3010]+\\u5377\\s*([\\u96F6\\u3007\\u4E00\\u4E8C\\u4E24\\u5169\\u4E09\\u56DB\\u4E94\\u516D\\u4E03\\u516B\\u4E5D\\u5341\\u767E0-9]+)[\\)\\]\\uFF09\\u3011]*(?:\\s*[:\\uFF1A\\-–—\\s]\\s*\\S.*)?)$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(250));
+
+    private static readonly Regex PositionalVolumePattern = new(
+        "^(.+?)(?:[\\s._:\\-–—\\u00B7\\(\\[\\uFF08\\u3010]+([\\u4E0A\\u4E2D\\u4E0B])|[\\s._:\\-–—\\u00B7\\(\\[\\uFF08\\u3010]*([\\u4E0A\\u4E2D\\u4E0B][\\u90E8\\u518C\\u518A\\u5377\\u7BC7]|[\\u524D\\u540E\\u5F8C][\\u7BC7\\u7F16\\u7DE8]))[\\)\\]\\uFF09\\u3011]*$",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(250));
+
+    private static readonly Regex BracketedNumberPattern = new(
+        "^(.+?)\\s*[\\(\\[\\uFF08\\u3010]\\s*([0-9]{1,3}(?:\\.[0-9]+)?)\\s*[\\)\\]\\uFF09\\u3011]$",
+        RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(250));
 
     // Kindle shelves commonly name a volume "Series - 10 Volume title". The
@@ -164,30 +179,171 @@ public static class BookSeriesGrouping
         return new Candidate(book, name.Trim(), nameKey, Normalize(book.Authors), index, tagged);
     }
 
+    public static bool TryInferVolume(string value, out string seriesName, out double index)
+    {
+        if (Volume(value) is { } hint)
+        {
+            seriesName = hint.Name;
+            index = hint.Index;
+            return true;
+        }
+        seriesName = string.Empty;
+        index = 0;
+        return false;
+    }
+
     private static VolumeHint? Volume(string value)
     {
+        if (string.IsNullOrWhiteSpace(value)) return null;
         var title = value.Normalize(NormalizationForm.FormKC).Trim();
         var match = VolumePattern.Match(title);
-        if (!match.Success)
+        if (match.Success)
         {
-            var numbered = NumberedTitlePattern.Match(title);
-            if (!numbered.Success) return null;
-            var numberedName = numbered.Groups[1].Value.Trim();
-            return numberedName.Length > 0
-                && double.TryParse(numbered.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var numberedIndex)
-                && double.IsFinite(numberedIndex)
-                    ? new VolumeHint(numberedName, numberedIndex)
-                    : null;
+            var name = TrimSeriesPrefix(match.Groups[1].Value);
+            var number = match.Groups[2].Success
+                ? match.Groups[2].Value
+                : match.Groups[3].Value;
+            if (name.Length > 0
+                && double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var index)
+                && double.IsFinite(index))
+                return new VolumeHint(name, index);
         }
-        var name = match.Groups[1].Value.Trim();
-        var number = match.Groups[2].Success
-            ? match.Groups[2].Value
-            : match.Groups[3].Value;
-        if (name.Length == 0
-            || !double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var index)
-            || !double.IsFinite(index))
-            return null;
-        return new VolumeHint(name, index);
+
+        var chineseMatch = ChineseNumeralVolumePattern.Match(title);
+        if (chineseMatch.Success)
+        {
+            var name = TrimSeriesPrefix(chineseMatch.Groups[1].Value);
+            var token = chineseMatch.Groups[2].Success
+                ? chineseMatch.Groups[2].Value
+                : chineseMatch.Groups[3].Value;
+            if (name.Length > 0 && TryParseVolumeNumber(token, out var index))
+                return new VolumeHint(name, index);
+        }
+
+        var numbered = NumberedTitlePattern.Match(title);
+        if (numbered.Success)
+        {
+            var numberedName = TrimSeriesPrefix(numbered.Groups[1].Value);
+            if (numberedName.Length > 0
+                && double.TryParse(numbered.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var numberedIndex)
+                && double.IsFinite(numberedIndex))
+                return new VolumeHint(numberedName, numberedIndex);
+        }
+
+        var positional = PositionalVolumePattern.Match(title);
+        if (positional.Success)
+        {
+            var name = TrimSeriesPrefix(positional.Groups[1].Value);
+            var marker = positional.Groups[2].Success
+                ? positional.Groups[2].Value
+                : positional.Groups[3].Value;
+            if (name.Length >= 2 && TryParsePositionalIndex(marker, out var posIndex))
+                return new VolumeHint(name, posIndex);
+        }
+
+        var bracketed = BracketedNumberPattern.Match(title);
+        if (bracketed.Success)
+        {
+            var name = TrimSeriesPrefix(bracketed.Groups[1].Value);
+            if (name.Length > 0
+                && double.TryParse(bracketed.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var bracketIndex)
+                && double.IsFinite(bracketIndex)
+                && bracketIndex > 0
+                && bracketIndex <= 999)
+                return new VolumeHint(name, bracketIndex);
+        }
+
+        return null;
+    }
+
+    private static string TrimSeriesPrefix(string prefix) =>
+        prefix.Trim().TrimEnd('.', '_', ':', '-', '–', '—', '·', '(', '[', '（', '【').Trim();
+
+    private static bool TryParsePositionalIndex(string marker, out double index)
+    {
+        if (string.IsNullOrEmpty(marker))
+        {
+            index = 0;
+            return false;
+        }
+        switch (marker[0])
+        {
+            case '\u4E0A': // 上
+            case '\u524D': // 前
+                index = 1;
+                return true;
+            case '\u4E2D': // 中
+                index = 2;
+                return true;
+            case '\u4E0B': // 下
+            case '\u540E': // 后
+            case '\u5F8C': // 後
+                index = 3;
+                return true;
+            default:
+                index = 0;
+                return false;
+        }
+    }
+
+    private static bool TryParseVolumeNumber(string token, out double value)
+    {
+        if (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            && double.IsFinite(value))
+            return true;
+
+        return TryParseChineseNumber(token, out value);
+    }
+
+    private static bool TryParseChineseNumber(string text, out double value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        var total = 0;
+        var current = 0;
+        var hasDigit = false;
+        foreach (var ch in text.Trim())
+        {
+            switch (ch)
+            {
+                case '\u96F6': // 零
+                case '\u3007': // 〇
+                    current = 0;
+                    hasDigit = true;
+                    break;
+                case '\u4E00': current = 1; hasDigit = true; break; // 一
+                case '\u4E8C':
+                case '\u4E24':
+                case '\u5169': current = 2; hasDigit = true; break; // 二 两 兩
+                case '\u4E09': current = 3; hasDigit = true; break; // 三
+                case '\u56DB': current = 4; hasDigit = true; break; // 四
+                case '\u4E94': current = 5; hasDigit = true; break; // 五
+                case '\u516D': current = 6; hasDigit = true; break; // 六
+                case '\u4E03': current = 7; hasDigit = true; break; // 七
+                case '\u516B': current = 8; hasDigit = true; break; // 八
+                case '\u4E5D': current = 9; hasDigit = true; break; // 九
+                case '\u5341': // 十
+                    total += (current == 0 ? 1 : current) * 10;
+                    current = 0;
+                    hasDigit = true;
+                    break;
+                case '\u767E': // 百
+                    if (current == 0) return false;
+                    total += current * 100;
+                    current = 0;
+                    hasDigit = true;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        if (!hasDigit) return false;
+        var combined = total + current;
+        if (combined <= 0 || combined > 999) return false;
+        value = combined;
+        return true;
     }
 
     public static string ExplicitSeriesKey(string seriesName) =>

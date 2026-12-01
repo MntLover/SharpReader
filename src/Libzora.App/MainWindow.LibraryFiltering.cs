@@ -140,6 +140,7 @@ public partial class MainWindow
         LegalOverlay.IsVisible ||
         OnboardingOverlay.IsVisible || MessageOverlay.IsVisible
         || ConfirmationOverlay.IsVisible || CollectionNameOverlay.IsVisible
+        || BatchMetadataOverlay.IsVisible
         || KindleSyncDiffDetailsOverlay.IsVisible || KindleBackupPickerOverlay.IsVisible
         || KindleSyncProgressOverlay.IsVisible
         || DevicePromptOverlay.IsVisible || DeviceModelInputOverlay.IsVisible
@@ -148,8 +149,8 @@ public partial class MainWindow
     private bool IsTextInputFocused()
     {
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        return focused is TextBox or ComboBox
-            || (focused as Visual)?.GetVisualAncestors().Any(parent => parent is TextBox or ComboBox) == true;
+        return focused is TextBox or ComboBox or AutoCompleteBox
+            || (focused as Visual)?.GetVisualAncestors().Any(parent => parent is TextBox or ComboBox or AutoCompleteBox) == true;
     }
 
     private static bool IsMacSettingsGesture(KeyEventArgs e) =>
@@ -522,6 +523,7 @@ public partial class MainWindow
         ViewModel.TagFilter = TagFilterBox.SelectedIndex < 0 ? null : TagFilterBox.SelectedItem as string;
         ViewModel.FormatFilter = FormatFilterBox.SelectedIndex < 0 ? null : FormatFilterBox.SelectedItem as string;
         ViewModel.CategoryFilter = CategoryFilterBox.SelectedIndex < 0 ? null : CategoryFilterBox.SelectedItem as string;
+        ViewModel.SeriesFilter = SeriesFilterBox.SelectedIndex < 0 ? null : SeriesFilterBox.SelectedItem as string;
         ViewModel.ReadingStatusFilter = ReadingStatusFilterBox.SelectedIndex < 0
             ? null
             : (LibraryReadingStatus)ReadingStatusFilterBox.SelectedIndex;
@@ -550,6 +552,7 @@ public partial class MainWindow
             ViewModel.TagFilter = null;
             ViewModel.FormatFilter = null;
             ViewModel.CategoryFilter = null;
+            ViewModel.SeriesFilter = null;
             ViewModel.ReadingStatusFilter = null;
             ViewModel.FavoriteFilter = null;
             ViewModel.CollectionFilterId = null;
@@ -560,6 +563,7 @@ public partial class MainWindow
             TagFilterBox.SelectedIndex = -1;
             FormatFilterBox.SelectedIndex = -1;
             CategoryFilterBox.SelectedIndex = -1;
+            SeriesFilterBox.SelectedIndex = -1;
             ReadingStatusFilterBox.SelectedIndex = -1;
             FavoritesFilterBox.SelectedIndex = -1;
             LibrarySortBox.SelectedIndex = 0;

@@ -56,6 +56,7 @@ public partial class MainWindow
             SendToKindleWebEnabled = SendToKindleWebEnabledCheck.IsChecked != false,
             GridGalleryDisplay = GridGalleryDisplayCheck.IsChecked == true,
             StackBookSeries = StackBookSeriesCheck.IsChecked != false,
+            PromotedSeriesFronts = ViewModel.GetPromotedSeriesFronts(),
             LibraryViewMode = _lastNonCollectionLibraryViewMode.ToString(),
             LibrarySortMode = ViewModel.SortMode.ToString(),
             DeviceLibraryViewMode = _deviceGridView ? "Grid" : "List",

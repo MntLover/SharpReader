@@ -53,6 +53,7 @@ public sealed partial class SqliteBookLibraryService
         string? tag,
         string? format,
         string? category,
+        string? series,
         Guid? collectionId,
         LibraryReadingStatus? readingStatus,
         bool? favorite,
@@ -69,7 +70,8 @@ public sealed partial class SqliteBookLibraryService
             category,
             collectionId,
             readingStatus,
-            favorite);
+            favorite,
+            series);
         var command = connection.CreateCommand();
         command.CommandText = $"""
             SELECT b.Id, b.Title, b.Authors, b.Series, b.SeriesIndex, b.Description, b.Tags, b.Category, b.IsFavorite, b.ReadingStatus, b.CoverPath, b.CreatedAt, b.UpdatedAt,
@@ -78,7 +80,7 @@ public sealed partial class SqliteBookLibraryService
             {where}
             ORDER BY {GetLibrarySortSql(sortMode)};
             """;
-        AddLibrarySearchParameters(command, null, author, tag, format, category, collectionId, readingStatus);
+        AddLibrarySearchParameters(command, null, author, tag, format, category, collectionId, readingStatus, series);
 
         var matches = new List<Book>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))

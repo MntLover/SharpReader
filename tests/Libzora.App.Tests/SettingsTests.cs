@@ -712,6 +712,29 @@ public sealed partial class SettingsTests(SettingsUiSession session)
     });
 
     [Fact]
+    public Task SettingsControlsStayInPlaceWhenWindowWidens() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        scope.Window.Width = 1294;
+        scope.Call("SettingsButton_Click", null, new RoutedEventArgs());
+        scope.Call("ShowSettingsSection", "General");
+        await Render();
+
+        var language = scope.Get<ComboBox>("UiLanguageBox");
+        var toggle = scope.Get<ToggleSwitch>("NetworkEnabledCheck");
+        var thumb = toggle.GetVisualDescendants().OfType<Border>().Single(c => c.Name == "SwitchThumb");
+        var languagePosition = language.TranslatePoint(default, scope.Window)!.Value.X;
+        var togglePosition = thumb.TranslatePoint(default, scope.Window)!.Value.X;
+        var selectorWidth = language.Bounds.Width;
+
+        scope.Window.Width = 1800;
+        await Render();
+        Assert.Equal(languagePosition, language.TranslatePoint(default, scope.Window)!.Value.X, 1);
+        Assert.Equal(togglePosition, thumb.TranslatePoint(default, scope.Window)!.Value.X, 1);
+        Assert.Equal(selectorWidth, language.Bounds.Width, 1);
+    });
+
+    [Fact]
     public Task SettingsRowsAlignAndCommonControlsHaveTooltips() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();

@@ -15,4 +15,14 @@ public static class BookDetailEditing
         rating = value;
         return true;
     }
+
+    public static bool TryParseSeriesIndex(string? text, out double? seriesIndex)
+    {
+        seriesIndex = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (!double.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+            || !double.IsFinite(value) || value < 0 || value > 99999) return false;
+        seriesIndex = value;
+        return true;
+    }
 }
