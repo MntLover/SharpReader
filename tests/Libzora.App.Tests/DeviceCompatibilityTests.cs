@@ -346,6 +346,64 @@ public sealed partial class SettingsTests
     });
 
     [Fact]
+    public Task CancelingRescanBlocksSyncUntilACompleteScanSucceeds() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var device = Reader(scope, "SCAN-RESCAN-CANCEL", ReaderDeviceProfiles.Kindle);
+        var books = new[]
+        {
+            new KindleBook { RelativePath = "one.azw3", Title = "One", Format = "azw3" },
+            new KindleBook { RelativePath = "two.azw3", Title = "Two", Format = "azw3" }
+        };
+        var pending = new TaskCompletionSource<IReadOnlyList<KindleBook>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IProgress<KindleScanProgress>? rescanProgress = null;
+        var attempts = 0;
+        var service = new ReaderService
+        {
+            Devices = [device],
+            ProgressiveBooksReader = progress => ++attempts == 2
+                ? CaptureRescan(progress)
+                : Task.FromResult<IReadOnlyList<KindleBook>>(books)
+        };
+        Task<IReadOnlyList<KindleBook>> CaptureRescan(IProgress<KindleScanProgress>? progress)
+        {
+            rescanProgress = progress;
+            return pending.Task;
+        }
+        await UseReaderServiceAsync(scope, service);
+        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+        await scope.Field<Task>("_deviceWarmTask");
+        await Render();
+        Assert.True(scope.Field<bool>("_deviceBooksLoaded"));
+        Assert.Equal(2, scope.Window.DeviceBooks.Count);
+        Assert.True(scope.Get<Button>("SyncKindleFullButton").IsEnabled);
+
+        var rescan = scope.Call<Task>("RefreshDeviceBooksAsync", CancellationToken.None);
+        await Until(() => rescanProgress is not null);
+        rescanProgress!.Report(new KindleScanProgress(KindleScanStage.Enumerated, [books[0]], [], 1, 1));
+        await Until(() => scope.Window.DeviceBooks.Count == 1);
+        var center = scope.Field<BackgroundTaskCenterService>("_backgroundTasks");
+        var task = Assert.Single(center.GetSnapshot(), item => item.Title == "刷新设备书库" && item.Status == BackgroundTaskStatus.Running);
+        Assert.True(center.Cancel(task.Id));
+        pending.SetResult([books[0]]);
+        await rescan;
+        await Render();
+        Assert.False(scope.Field<bool>("_deviceBooksLoaded"));
+        Assert.True(scope.Field<bool>("_deviceBooksDirty"));
+        Assert.False(scope.Get<Button>("SyncKindleFullButton").IsEnabled);
+        await scope.Call<Task>("RunKindleFullSyncAsync", device);
+        Assert.False(scope.Get<Control>("ConfirmationOverlay").IsVisible);
+        Assert.Equal(0, service.AnnotationSnapshotRequests);
+
+        await scope.Call<Task>("RefreshDeviceBooksAsync", CancellationToken.None);
+        await Render();
+        Assert.True(scope.Field<bool>("_deviceBooksLoaded"));
+        Assert.False(scope.Field<bool>("_deviceBooksDirty"));
+        Assert.Equal(2, scope.Window.DeviceBooks.Count);
+        Assert.True(scope.Get<Button>("SyncKindleFullButton").IsEnabled);
+    });
+
+    [Fact]
     public Task DeviceExportDismissesSelectionWhenConfirmedAndKeepsLaterSelection() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();

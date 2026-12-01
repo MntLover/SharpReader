@@ -400,6 +400,10 @@ public partial class MainWindow
         if (_kindle is null) return;
 
         var scanGeneration = ++_deviceBookScanGeneration;
+        // Progressive updates can replace the previous complete snapshot. Keep
+        // them out of sync plans until this scan publishes its final result.
+        _deviceBooksLoaded = false;
+        _deviceBooksDirty = true;
         _deviceBookScanFailed = false;
 
         Func<string> scanStatusFactory = () => T("正在扫描设备书籍…");
