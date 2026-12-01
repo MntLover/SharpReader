@@ -17,6 +17,18 @@ public sealed record ReaderDeviceProfile
     public bool CanReadNotes => SupportsClippings || SupportsKoboNotes;
     public bool CanDeleteNotes => SupportsClippings;
     public bool UsesKindleThumbnails => Family == ReaderDeviceFamily.Kindle;
+    public bool SupportsRootIndex => Family == ReaderDeviceFamily.Kindle;
+
+    public bool ShouldSkipBookDirectory(string? directoryName, bool isRootLevel = false)
+    {
+        if (string.IsNullOrWhiteSpace(directoryName)) return true;
+        _ = isRootLevel;
+        return directoryName.StartsWith('.')
+            || directoryName.EndsWith(".sdr", StringComparison.OrdinalIgnoreCase)
+            || directoryName.Equals("system", StringComparison.OrdinalIgnoreCase)
+            || directoryName.Equals("fonts", StringComparison.OrdinalIgnoreCase)
+            || directoryName.Equals("dictionaries", StringComparison.OrdinalIgnoreCase);
+    }
 
     public bool SupportsResource(KindleResourceKind kind) =>
         (kind == KindleResourceKind.Font ? FontsDirectory : DictionariesDirectory) is not null;

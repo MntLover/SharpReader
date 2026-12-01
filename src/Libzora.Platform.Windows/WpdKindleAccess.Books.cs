@@ -308,7 +308,7 @@ internal static partial class WpdKindleAccess
         }
     }
 
-    public static void SendBook(
+    public static (long Size, DateTimeOffset? ModifiedAt) SendBook(
         KindleDevice device,
         string sourcePath,
         string finalName,
@@ -431,7 +431,19 @@ internal static partial class WpdKindleAccess
                 TryRemoveDocumentItem(device, backupName);
                 previousBookRenamed = false;
             }
+            DateTimeOffset? modifiedAt = null;
+            dynamic? verifiedItem = FindChild(documents, finalName);
+            try
+            {
+                if (verifiedItem is not null)
+                    modifiedAt = ReadDateTimeOffsetProperty(verifiedItem, "System.DateModified");
+            }
+            finally
+            {
+                Release(verifiedItem);
+            }
             progress?.Report(new TransferProgress(sourceInfo.Length, sourceInfo.Length, $"已发送 {finalName}"));
+            return (sourceInfo.Length, modifiedAt);
         }
         catch (Exception exception)
         {

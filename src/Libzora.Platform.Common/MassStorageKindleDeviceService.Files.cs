@@ -19,6 +19,53 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         return Directory.EnumerateFiles(root, "*", options);
     }
 
+    private static IEnumerable<string> EnumerateBookFiles(
+        string documentsRoot,
+        ReaderDeviceProfile profile,
+        CancellationToken cancellationToken)
+    {
+        var directories = new Stack<(string Path, int Depth)>();
+        directories.Push((documentsRoot, 0));
+
+        while (directories.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (currentDir, depth) = directories.Pop();
+            IEnumerable<string> entries;
+            try
+            {
+                entries = Directory.EnumerateFileSystemEntries(currentDir);
+            }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+
+            foreach (var entryPath in entries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                FileAttributes attributes;
+                try
+                {
+                    attributes = File.GetAttributes(entryPath);
+                }
+                catch (IOException) { continue; }
+                catch (UnauthorizedAccessException) { continue; }
+
+                if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+                var name = Path.GetFileName(entryPath);
+                if ((attributes & FileAttributes.Directory) != 0)
+                {
+                    if (!profile.ShouldSkipBookDirectory(name, depth == 0))
+                        directories.Push((entryPath, depth + 1));
+                    continue;
+                }
+
+                var withinDocuments = Path.GetRelativePath(documentsRoot, entryPath);
+                if (profile.IsBookPath(withinDocuments))
+                    yield return entryPath;
+            }
+        }
+    }
+
     private static string GetDocumentsRoot(KindleDevice device)
     {
         return ReaderDevicePaths.ResolveDirectory(device.RootPath, device.Profile.BooksDirectory);

@@ -31,6 +31,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
     private readonly AppPaths? _paths;
     private readonly string? _coverCacheDirectory;
     private readonly KindleScanCacheStore? _scanCache;
+    private readonly KindleAnnotationReadCache _annotationReadCache = new();
     private readonly Func<CancellationToken, Task<IReadOnlyList<KindleDevice>>> _detectWpdDevicesAsync;
     private readonly Func<CancellationToken, IReadOnlyList<KindleDevice>> _detectMassStorageDevices;
     private readonly TimeSpan _wpdDetectionTimeout;

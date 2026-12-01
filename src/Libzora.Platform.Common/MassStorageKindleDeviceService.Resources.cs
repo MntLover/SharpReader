@@ -150,7 +150,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         return await KindleClippingsParser.ParseAsync(reader, maxItems, cancellationToken);
     }
 
-    private static async Task<IReadOnlyList<KindleClipping>> ReadAnnotationDatabasesAsync(
+    private async Task<IReadOnlyList<KindleClipping>> ReadAnnotationDatabasesAsync(
         KindleDevice device,
         CancellationToken cancellationToken,
         int maxItems)
@@ -159,8 +159,20 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         var databases = KindleAnnotationDeviceFiles.FindMountedDatabases(device.RootPath, cancellationToken);
         if (databases.Count == 0) return [];
         var documents = GetDocumentsRoot(device);
-        var titleResolver = KindleAnnotationBookTitleResolver.Create(
-            KindleAnnotationDeviceFiles.FindSdrFolderNames(documents, cancellationToken));
+        var sdrFolders = KindleAnnotationDeviceFiles.FindSdrFolderNames(documents, cancellationToken);
+        var fingerprint = KindleAnnotationReadCache.BuildFingerprint(
+            device.Identity,
+            maxItems,
+            databases.Select(path =>
+            {
+                var info = new FileInfo(path);
+                return (Path.GetRelativePath(device.RootPath, path), info.Length, info.LastWriteTimeUtc.Ticks);
+            }),
+            sdrFolders);
+        if (_annotationReadCache.TryGet(device.Identity, fingerprint, out var cachedNotes))
+            return cachedNotes;
+
+        var titleResolver = KindleAnnotationBookTitleResolver.Create(sdrFolders);
         var result = new List<KindleClipping>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var database in databases)
@@ -176,6 +188,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             foreach (var note in notes)
                 if (ids.Add(note.Id)) result.Add(note);
         }
+        _annotationReadCache.Set(device.Identity, fingerprint, result);
         return result;
     }
 }

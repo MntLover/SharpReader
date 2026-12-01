@@ -9,20 +9,20 @@ namespace Libzora.Platform.Windows;
 /// Shell.Application.CopyHere. The latter is allowed to ignore its "no UI"
 /// flag and can show the Windows copy dialog.
 /// </summary>
-internal static class WpdNativeTransfer
+internal static partial class WpdNativeTransfer
 {
-    private static readonly Guid PortableDeviceClassId = new("F7C0039A-4762-488A-B4B3-760EF9A1BA9B");
-    private static readonly Guid PortableDeviceValuesClassId = new("0C15D503-D017-47CE-9016-7B3F978721CC");
-    private static readonly Guid WpdObjectPropertySet = new("EF6B490D-5CD8-437A-AFFC-DA8B60EE4A3C");
+    internal static readonly Guid PortableDeviceClassId = new("F7C0039A-4762-488A-B4B3-760EF9A1BA9B");
+    internal static readonly Guid PortableDeviceValuesClassId = new("0C15D503-D017-47CE-9016-7B3F978721CC");
+    internal static readonly Guid WpdObjectPropertySet = new("EF6B490D-5CD8-437A-AFFC-DA8B60EE4A3C");
 
-    private static readonly PropertyKey WpdObjectParentId = new(WpdObjectPropertySet, 3);
-    private static readonly PropertyKey WpdObjectName = new(WpdObjectPropertySet, 4);
-    private static readonly PropertyKey WpdObjectSize = new(WpdObjectPropertySet, 11);
-    private static readonly PropertyKey WpdObjectOriginalFileName = new(WpdObjectPropertySet, 12);
-    private static readonly PropertyKey WpdResourceDefault = new(
+    internal static readonly PropertyKey WpdObjectParentId = new(WpdObjectPropertySet, 3);
+    internal static readonly PropertyKey WpdObjectName = new(WpdObjectPropertySet, 4);
+    internal static readonly PropertyKey WpdObjectSize = new(WpdObjectPropertySet, 11);
+    internal static readonly PropertyKey WpdObjectOriginalFileName = new(WpdObjectPropertySet, 12);
+    internal static readonly PropertyKey WpdResourceDefault = new(
         new Guid("E81E79BE-34F0-41BF-B53F-F1A06AE87842"),
         0);
-    private const uint StgmRead = 0;
+    internal const uint StgmRead = 0;
 
     /// <summary>
     /// Reads a WPD object's default resource directly into a local file.
@@ -137,7 +137,7 @@ internal static class WpdNativeTransfer
     }
 
     [ComImport, Guid("89B2E422-4F1B-4316-BCEF-A44AFEA83EB3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IPortableDevicePropVariantCollection
+    internal interface IPortableDevicePropVariantCollection
     {
         [PreserveSig] int GetCount(out uint count);
         [PreserveSig] int GetAt(uint index, IntPtr value);
@@ -220,7 +220,7 @@ internal static class WpdNativeTransfer
         }
     }
 
-    private static void CopyToDevice(
+    internal static void CopyToDevice(
         string sourcePath,
         long totalBytes,
         IStream destination,
@@ -264,7 +264,7 @@ internal static class WpdNativeTransfer
         }
     }
 
-    private static void CopyFromDevice(
+    internal static void CopyFromDevice(
         IStream source,
         string destinationPath,
         long expectedSize,
@@ -349,7 +349,7 @@ internal static class WpdNativeTransfer
         return win32Error is 32 or 33;
     }
 
-    private static void SetStringValue(
+    internal static void SetStringValue(
         IPortableDeviceValues values,
         PropertyKey key,
         string value,
@@ -359,7 +359,7 @@ internal static class WpdNativeTransfer
         ThrowIfFailed(result, $"设置 WPD {description}");
     }
 
-    private static void SetUnsignedLargeIntegerValue(
+    internal static void SetUnsignedLargeIntegerValue(
         IPortableDeviceValues values,
         PropertyKey key,
         ulong value,
@@ -369,7 +369,7 @@ internal static class WpdNativeTransfer
         ThrowIfFailed(result, $"设置 WPD {description}");
     }
 
-    private static string GetPortableDevicePath(string shellPath)
+    internal static string GetPortableDevicePath(string shellPath)
     {
         var start = shellPath.IndexOf(@"\\?\", StringComparison.OrdinalIgnoreCase);
         if (start < 0)
@@ -377,7 +377,7 @@ internal static class WpdNativeTransfer
         return shellPath[start..];
     }
 
-    private static T CreateComObject<T>(Guid classId) where T : class
+    internal static T CreateComObject<T>(Guid classId) where T : class
     {
         var type = Type.GetTypeFromCLSID(classId, throwOnError: true)
             ?? throw new COMException($"Windows 未注册 COM 类 {classId}。");
@@ -385,27 +385,27 @@ internal static class WpdNativeTransfer
             ?? throw new COMException($"无法创建 COM 类 {classId}。"));
     }
 
-    private static void ThrowIfFailed(int result, string operation)
+    internal static void ThrowIfFailed(int result, string operation)
     {
         if (result < 0)
             throw new COMException($"{operation}失败（HRESULT 0x{result:X8}）。", result);
     }
 
-    private static void Release(object? value)
+    internal static void Release(object? value)
     {
         if (value is not null && Marshal.IsComObject(value))
             Marshal.FinalReleaseComObject(value);
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct PropertyKey(Guid formatId, uint propertyId)
+    internal struct PropertyKey(Guid formatId, uint propertyId)
     {
         public Guid FormatId = formatId;
         public uint PropertyId = propertyId;
     }
 
     [ComImport, Guid("625E2DF8-6392-4CF0-9AD1-3CFA5F17775C"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IPortableDevice
+    internal interface IPortableDevice
     {
         [PreserveSig]
         int Open(
@@ -420,16 +420,16 @@ internal static class WpdNativeTransfer
     }
 
     [ComImport, Guid("6A96ED84-7C73-4480-9938-BF5AF477D426"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IPortableDeviceContent
+    internal interface IPortableDeviceContent
     {
         [PreserveSig]
         int EnumObjects(
             uint flags,
             [MarshalAs(UnmanagedType.LPWStr)] string parentObjectId,
             IntPtr filter,
-            IntPtr enumObjectIds);
+            [MarshalAs(UnmanagedType.Interface)] out IEnumPortableDeviceObjectIDs enumObjectIds);
 
-        [PreserveSig] int Properties(out IntPtr properties);
+        [PreserveSig] int Properties([MarshalAs(UnmanagedType.Interface)] out IPortableDeviceProperties properties);
         [PreserveSig]
         int Transfer([MarshalAs(UnmanagedType.Interface)] out IPortableDeviceResources resources);
         [PreserveSig] int CreateObjectWithPropertiesOnly(IntPtr values, IntPtr objectId);
@@ -449,7 +449,7 @@ internal static class WpdNativeTransfer
     }
 
     [ComImport, Guid("FD8878AC-D841-4D17-891C-E6829CDB6934"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IPortableDeviceResources
+    internal interface IPortableDeviceResources
     {
         [PreserveSig]
         int GetSupportedResources(
@@ -486,7 +486,7 @@ internal static class WpdNativeTransfer
     }
 
     [ComImport, Guid("6848F6F2-3155-4F86-B6F5-263EEEAB3143"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IPortableDeviceValues
+    internal interface IPortableDeviceValues
     {
         [PreserveSig] int GetCount(out uint count);
         [PreserveSig] int GetAt(uint index, out PropertyKey key, IntPtr value);

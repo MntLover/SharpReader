@@ -62,8 +62,18 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 Path.GetFileNameWithoutExtension(sourcePath),
                 Path.GetExtension(sourcePath),
                 bookFile.Id);
-            await Task.Run(
+            var (sentSize, sentModifiedAt) = await Task.Run(
                 () => WpdKindleAccess.SendBook(device, sourcePath, wpdFileName, thumbnail, progress, cancellationToken),
+                cancellationToken);
+            await PrepopulateSentBookCacheAsync(
+                device,
+                wpdFileName,
+                sentSize,
+                sentModifiedAt,
+                sourcePath,
+                bookFile.Sha256,
+                thumbnail,
+                coverOverridePath,
                 cancellationToken);
             return;
         }
@@ -92,6 +102,17 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 progress?.Report(new TransferProgress(total, total, "正在同步设备书架封面"));
                 await WriteMassStorageThumbnailAsync(device, thumbnail, cancellationToken);
             }
+            var destInfo = new FileInfo(destination);
+            await PrepopulateSentBookCacheAsync(
+                device,
+                Path.GetRelativePath(device.RootPath, destination),
+                destInfo.Length,
+                destInfo.LastWriteTimeUtc,
+                sourcePath,
+                hash,
+                thumbnail,
+                coverOverridePath,
+                cancellationToken);
         }
         finally
         {
@@ -184,6 +205,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         if (device.Transport == KindleTransport.Wpd)
         {
             await Task.Run(() => WpdKindleAccess.RemoveBook(device, book, cancellationToken), cancellationToken);
+            await TryRemoveScanCacheEntryAsync(device, book.RelativePath);
             return;
         }
 
@@ -199,5 +221,6 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         // is actually gone so a retry can still resume at the old position.
         File.Delete(path);
         KindleReadingState.DeleteForRemovedBook(path);
+        await TryRemoveScanCacheEntryAsync(device, book.RelativePath);
     }
 }

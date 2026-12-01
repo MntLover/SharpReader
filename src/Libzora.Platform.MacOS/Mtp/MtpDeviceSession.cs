@@ -164,13 +164,15 @@ internal sealed class MtpDeviceSession : IDisposable
             .FirstOrDefault(entry => entry.Name.Equals(segments[^1], StringComparison.OrdinalIgnoreCase));
     }
 
-    public IReadOnlyList<MtpEntry> Enumerate(string relativeDirectory)
+    public IReadOnlyList<MtpEntry> Enumerate(
+        string relativeDirectory,
+        Func<MtpEntry, int, bool>? shouldDescend = null)
     {
         var segments = Split(relativeDirectory);
         var root = Resolve(segments);
         if (root is null) return [];
         var results = new List<MtpEntry>();
-        EnumerateChildren(root.Value.StorageId, root.Value.ParentId, root.Value.RelativePath, 0, results);
+        EnumerateChildren(root.Value.StorageId, root.Value.ParentId, root.Value.RelativePath, 0, results, shouldDescend);
         return results;
     }
 
@@ -432,14 +434,20 @@ internal sealed class MtpDeviceSession : IDisposable
         Marshal.FreeHGlobal(_rawDevice);
     }
 
-    private void EnumerateChildren(uint storageId, uint parentId, string relativePath, int depth, List<MtpEntry> results)
+    private void EnumerateChildren(
+        uint storageId,
+        uint parentId,
+        string relativePath,
+        int depth,
+        List<MtpEntry> results,
+        Func<MtpEntry, int, bool>? shouldDescend)
     {
         if (depth > MaximumDepth) return;
         foreach (var entry in Children(storageId, parentId, relativePath))
         {
             results.Add(entry);
-            if (entry.IsFolder)
-                EnumerateChildren(entry.StorageId, entry.ItemId, entry.RelativePath, depth + 1, results);
+            if (entry.IsFolder && (shouldDescend?.Invoke(entry, depth) ?? true))
+                EnumerateChildren(entry.StorageId, entry.ItemId, entry.RelativePath, depth + 1, results, shouldDescend);
         }
     }
 

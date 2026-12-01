@@ -76,6 +76,18 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                 : null;
             if (thumbnail is not null)
                 await WriteThumbnailAsync(device, thumbnail, cancellationToken);
+
+            var destInfo = new FileInfo(destination);
+            await PrepopulateSentBookCacheAsync(
+                device,
+                Path.GetRelativePath(device.RootPath, destination),
+                destInfo.Length,
+                destInfo.LastWriteTimeUtc,
+                sourcePath,
+                hash,
+                thumbnail,
+                coverOverridePath,
+                cancellationToken);
         }
         finally
         {
@@ -119,7 +131,99 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         {
             System.Diagnostics.Debug.WriteLine($"Reading state could not be removed: {exception.Message}");
         }
+        await TryRemoveScanCacheEntryAsync(device, book.RelativePath);
         await Task.CompletedTask;
+    }
+
+    private async Task TryRemoveScanCacheEntryAsync(KindleDevice device, string relativePath)
+    {
+        try
+        {
+            await _scanCache.RemoveDeviceEntriesAsync(device.Identity, [relativePath], CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private async Task PrepopulateSentBookCacheAsync(
+        KindleDevice device,
+        string relativePath,
+        long size,
+        DateTimeOffset? modifiedAt,
+        string sourcePath,
+        string? knownSha256,
+        KindleThumbnail? thumbnail,
+        string? coverOverridePath,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var format = Path.GetExtension(relativePath).TrimStart('.').ToLowerInvariant();
+            var sha256 = !string.IsNullOrWhiteSpace(knownSha256)
+                ? knownSha256
+                : await Hashing.Sha256Async(sourcePath, cancellationToken);
+            var metadata = await _metadata.ReadMetadataAsync(sourcePath, cancellationToken);
+            var book = new KindleBook
+            {
+                RelativePath = relativePath,
+                Size = size,
+                ModifiedAt = modifiedAt,
+                Format = format,
+                Sha256 = sha256
+            };
+            SetFallbackMetadata(book);
+            if (!string.IsNullOrWhiteSpace(metadata.Title)) book.Title = metadata.Title.Trim();
+            if (!string.IsNullOrWhiteSpace(metadata.Authors)) book.Authors = metadata.Authors.Trim();
+
+            byte[]? coverBytes = null;
+            var coverExtension = ".jpg";
+            if (!string.IsNullOrWhiteSpace(coverOverridePath) && File.Exists(coverOverridePath))
+            {
+                coverBytes = await File.ReadAllBytesAsync(coverOverridePath, cancellationToken);
+                coverExtension = Path.GetExtension(coverOverridePath).Equals(".png", StringComparison.OrdinalIgnoreCase)
+                    ? ".png"
+                    : ".jpg";
+            }
+            else if (metadata.CoverBytes is { Length: > 0 })
+            {
+                coverBytes = metadata.CoverBytes;
+                coverExtension = metadata.CoverExtension.Equals(".png", StringComparison.OrdinalIgnoreCase)
+                    ? ".png"
+                    : ".jpg";
+            }
+            else if (thumbnail is { JpegBytes.Length: > 0 })
+            {
+                coverBytes = thumbnail.JpegBytes;
+                coverExtension = ".jpg";
+            }
+
+            if (coverBytes is { Length: > 0 })
+            {
+                var coverPath = Path.Combine(_coverCacheDirectory, GetCoverCacheKey(device, book) + coverExtension);
+                await File.WriteAllBytesAsync(coverPath, coverBytes, cancellationToken);
+                book.CoverPath = coverPath;
+            }
+
+            await _scanCache.UpsertDeviceEntryAsync(new KindleScanCacheEntry
+            {
+                DeviceIdentity = device.Identity,
+                RelativePath = book.RelativePath,
+                Size = book.Size,
+                ModifiedAt = book.ModifiedAt,
+                Format = book.Format,
+                Title = book.Title,
+                Authors = book.Authors,
+                Sha256 = book.Sha256,
+                CoverPath = book.CoverPath,
+                ThumbnailFileName = thumbnail?.FileName,
+                IsDictionary = false,
+                LargeMetadataAttempted = true
+            }, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+        }
     }
 
     public async Task<string> ExportBookAsync(
