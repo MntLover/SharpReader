@@ -94,7 +94,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                     if (_annotationReadCache.TryGet(device.Identity, fingerprint, out var cachedNotes))
                         return cachedNotes;
                 }
-                catch (COMException)
+                catch (Exception exception) when (exception is COMException or InvalidCastException)
                 {
                     nativeSession?.Dispose();
                     nativeSession = null;

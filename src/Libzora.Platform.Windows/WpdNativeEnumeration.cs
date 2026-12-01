@@ -5,11 +5,11 @@ using Libzora.Core;
 
 namespace Libzora.Platform.Windows;
 
-[ComImport, Guid("10ECE955-CF41-4728-BFA0-41EEFDF1BBF9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+[ComImport, Guid("10ECE955-CF41-4728-BFA0-41EEDF1BBF19"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IEnumPortableDeviceObjectIDs
 {
     [PreserveSig]
-    int Next(uint cObjects, [In, Out] IntPtr[] objectIds, out uint fetched);
+    int Next(uint cObjects, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 0)] IntPtr[] objectIds, out uint fetched);
 
     [PreserveSig]
     int Skip(uint cObjects);
@@ -110,7 +110,7 @@ internal sealed class WpdNativeSession : IDisposable
     private static readonly WpdNativeTransfer.PropertyKey WpdFunctionalObjectCategory =
         new(new Guid("8F052D93-ABCA-4FC5-A5AC-B01DF4DBE598"), 2);
 
-    private static readonly Guid WpdContentTypeFolder = new("27E2E392-A111-48E0-AB0C-E17709A05F85");
+    private static readonly Guid WpdContentTypeFolder = new("27E2E392-A111-48E0-AB0C-E17705A05F85");
     private static readonly Guid WpdContentTypeFunctionalObject = new("99ED0160-17FF-4C44-9D98-1D7A6F941921");
     private static readonly Guid WpdFunctionalCategoryStorage = new("23F05BBC-15DE-4C2A-A55B-A9AF5CE412EF");
 
@@ -747,7 +747,7 @@ internal sealed class WpdNativeSession : IDisposable
                 case 7: // VT_DATE
                 {
                     var oaDate = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(propVariant, 8));
-                    return new DateTimeOffset(DateTime.FromOADate(oaDate).ToUniversalTime());
+                    return ConvertWpdAutomationDate(oaDate, TimeZoneInfo.Local);
                 }
                 case 64: // VT_FILETIME
                 {
@@ -774,6 +774,17 @@ internal sealed class WpdNativeSession : IDisposable
             _ = PropVariantClear(propVariant);
             Marshal.FreeCoTaskMem(propVariant);
         }
+    }
+
+    // Shell's WPD System.DateModified projection converts VT_DATE once before
+    // exposing an unspecified DateTime. Match that projection so native and
+    // fallback scans share timestamps, cache keys and the displayed date.
+    internal static DateTimeOffset ConvertWpdAutomationDate(double oaDate, TimeZoneInfo localTimeZone)
+    {
+        var deviceDate = DateTime.FromOADate(oaDate);
+        var shellWallTime = DateTime.SpecifyKind(
+            TimeZoneInfo.ConvertTimeToUtc(deviceDate, localTimeZone), DateTimeKind.Unspecified);
+        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(shellWallTime, localTimeZone));
     }
 
     private static void AddKey(IPortableDeviceKeyCollection collection, WpdNativeTransfer.PropertyKey key) =>
