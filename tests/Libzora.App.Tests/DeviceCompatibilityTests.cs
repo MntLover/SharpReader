@@ -1021,6 +1021,107 @@ public sealed partial class SettingsTests
         Assert.Equal(device.Identity, Assert.Single(scope.Field<IReadOnlyList<KindleDevice>>("_devices")).Identity);
     });
 
+    [Fact]
+    public Task SwitchingToDevicePageDoesNotFlashOpacityOrClobberLoadedStatus() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var device = Reader(scope, "NO-FLICKER", ReaderDeviceProfiles.Kindle);
+        var book = new KindleBook
+        {
+            RelativePath = "documents/sample.azw3",
+            Title = "Sample Book",
+            Authors = "Author",
+            Format = "azw3",
+            Size = 1024,
+            Sha256 = "abc123",
+            ModifiedAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero)
+        };
+        var service = new ReaderService
+        {
+            Devices = [device],
+            ProgressiveBooksReader = _ => Task.FromResult<IReadOnlyList<KindleBook>>([book])
+        };
+        await UseReaderServiceAsync(scope, service);
+        scope.Set("_stage3Ready", true);
+        scope.Set("_deviceShelfControlsReady", true);
+
+        await scope.Call<Task>("OpenKindlePageAsync");
+        var loadedStatus = scope.Get<TextBlock>("DevicePageStatusText").Text;
+        Assert.Contains("已读取 1 本书", loadedStatus);
+
+        scope.Call("ShowLibraryPage");
+        var devicePage = scope.Get<Grid>("DevicePage");
+        Assert.False(devicePage.IsVisible);
+
+        var shelfCollectionChanges = 0;
+        var visibleCollectionChanges = 0;
+        scope.Window.VisibleDeviceShelfBooks.CollectionChanged += (_, _) => shelfCollectionChanges++;
+        scope.Window.VisibleDeviceBooks.CollectionChanged += (_, _) => visibleCollectionChanges++;
+
+        await scope.Call<Task>("OpenKindlePageAsync");
+        Assert.True(devicePage.IsVisible);
+        Assert.Equal(1d, devicePage.Opacity);
+        Assert.Equal(loadedStatus, scope.Get<TextBlock>("DevicePageStatusText").Text);
+
+        scope.Call("ApplyDeviceBookFilter");
+        scope.Call("RefreshLibraryPresenceState", true);
+        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+
+        Assert.Equal(0, shelfCollectionChanges);
+        Assert.Equal(0, visibleCollectionChanges);
+        Assert.Equal(loadedStatus, scope.Get<TextBlock>("DevicePageStatusText").Text);
+    });
+
+    [Fact]
+    public void KindleBookCardViewModelSkipsRedundantNotificationsOnUnchangedUpdate()
+    {
+        var modifiedAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        var card = new KindleBookCardViewModel(new KindleBook
+        {
+            RelativePath = "documents/book.azw3",
+            Title = "Title One",
+            Authors = "Author A",
+            Format = "azw3",
+            Size = 2048,
+            Sha256 = "deadbeef",
+            CoverPath = "C:\\covers\\same.jpg",
+            ModifiedAt = modifiedAt,
+            IsManagedByLibzora = true
+        });
+
+        var changed = new List<string?>();
+        card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        card.UpdateBook(new KindleBook
+        {
+            RelativePath = "documents/book.azw3",
+            Title = "Title One",
+            Authors = "Author A",
+            Format = "azw3",
+            Size = 2048,
+            Sha256 = "deadbeef",
+            CoverPath = "C:\\covers\\same.jpg",
+            ModifiedAt = modifiedAt,
+            IsManagedByLibzora = true
+        });
+        Assert.Empty(changed);
+
+        card.UpdateBook(new KindleBook
+        {
+            RelativePath = "documents/book.azw3",
+            Title = "Title Two",
+            Authors = "Author A",
+            Format = "azw3",
+            Size = 2048,
+            Sha256 = "deadbeef",
+            CoverPath = "C:\\covers\\same.jpg",
+            ModifiedAt = modifiedAt,
+            IsManagedByLibzora = true
+        });
+        Assert.Contains(nameof(KindleBookCardViewModel.Title), changed);
+        Assert.DoesNotContain(nameof(KindleBookCardViewModel.CoverImage), changed);
+    }
+
     private static KindleDevice Reader(TestWindow scope, string identity, ReaderDeviceProfile profile) => new()
     {
         RootPath = Path.Combine(scope.Paths.Data, identity), VolumeSerial = identity, Name = profile.DisplayName,

@@ -154,8 +154,10 @@ public partial class MainWindow
             UpdateDeviceResourceCapabilities();
             DevicePageDeviceText.Text = $"{_deviceDisplayName} · {device.ConnectionLabel}";
             DeviceNameButton.IsEnabled = true;
-            if (changed || (!_deviceBookScanFailed && _deviceBookScanTask is not { IsCompleted: false }))
-                DevicePageStatusText.Text = changed ? T("设备已连接，正在准备设备信息…") : T("设备已连接。");
+            if (changed)
+                DevicePageStatusText.Text = T("设备已连接，正在准备设备信息…");
+            else if (!_deviceBooksLoaded && !_deviceBookScanFailed && _deviceBookScanTask is not { IsCompleted: false })
+                DevicePageStatusText.Text = T("设备已连接。");
             KindleStatusText.Text = _deviceDisplayName;
             KindleConnectionText.Text = T("已连接");
             KindleConnectionText.IsVisible = false;
