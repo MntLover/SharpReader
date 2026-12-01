@@ -7,6 +7,33 @@ namespace Libzora.Tests.Windows;
 public sealed class KindleDeviceTests
 {
     [Fact]
+    public void WpdObjectEnumeratorUsesWindowsPortableDeviceInterfaceId()
+    {
+        // Windows SDK PortableDeviceApi.idl: IEnumPortableDeviceObjectIDs.
+        Assert.Equal(new Guid("10ECE955-CF41-4728-BFA0-41EEDF1BBF19"), typeof(IEnumPortableDeviceObjectIDs).GUID);
+        var idsParameter = typeof(IEnumPortableDeviceObjectIDs).GetMethod("Next")!.GetParameters()[1];
+        var marshal = Assert.Single(idsParameter.GetCustomAttributes(typeof(System.Runtime.InteropServices.MarshalAsAttribute), false)
+            .OfType<System.Runtime.InteropServices.MarshalAsAttribute>());
+        Assert.Equal(System.Runtime.InteropServices.UnmanagedType.LPArray, marshal.Value);
+        Assert.Equal(0, marshal.SizeParamIndex);
+        var folderType = typeof(WpdNativeSession).GetField("WpdContentTypeFolder",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        Assert.Equal(new Guid("27E2E392-A111-48E0-AB0C-E17705A05F85"), folderType.GetValue(null));
+    }
+
+    [Theory]
+    [InlineData(8, -16)]
+    [InlineData(0, 0)]
+    [InlineData(-5, 10)]
+    public void NativeWpdDatesMatchTheShellProjection(int offsetHours, int expectedHours)
+    {
+        var localTimeZone = TimeZoneInfo.CreateCustomTimeZone("fixture", TimeSpan.FromHours(offsetHours), "fixture", "fixture");
+        var deviceDate = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Unspecified);
+        var expected = new DateTimeOffset(DateTime.SpecifyKind(deviceDate.AddHours(expectedHours), DateTimeKind.Utc));
+        Assert.Equal(expected, WpdNativeSession.ConvertWpdAutomationDate(deviceDate.ToOADate(), localTimeZone));
+    }
+
+    [Fact]
     public void ServiceCanProbeAttachmentWithoutOpeningADeviceSession()
     {
         Assert.IsAssignableFrom<IDeviceAttachmentProbe>(new KindleDeviceService());

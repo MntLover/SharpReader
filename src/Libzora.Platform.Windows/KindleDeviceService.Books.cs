@@ -56,7 +56,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                         nativeSession = new WpdNativeSession(device);
                         return nativeSession.ScanBooks(device, supportedExtensions, cancellationToken, objectIds, ReportDiscovered);
                     }
-                    catch (COMException)
+                    catch (Exception exception) when (exception is COMException or InvalidCastException)
                     {
                         nativeSession?.Dispose();
                         nativeSession = null;
