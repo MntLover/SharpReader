@@ -2831,5 +2831,18 @@
   "插件功能": "Funções das extensões",
   "右开": "Da direita para a esquerda",
   "左开": "Da esquerda para a direita",
-  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "{0} arquivos importados, mas ainda não foi possível atualizar a lista de recursos do dispositivo."
+  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "{0} arquivos importados, mas ainda não foi possível atualizar a lista de recursos do dispositivo.",
+  "切换后界面会立即使用所选语言。": "A interface muda imediatamente para o idioma selecionado.",
+  "打开书籍时优先使用的格式；文件不包含该格式时会自动回退到可用格式。": "Formato usado primeiro ao abrir um livro; se o arquivo não o contiver, um formato disponível é usado automaticamente.",
+  "开启后，内容相同的阅读资料会合并显示，避免重复。": "Quando ativado, materiais de leitura com conteúdo idêntico são agrupados para não aparecerem duplicados.",
+  "通过加密连接发送 Kindle 邮箱推送。邮箱服务商要求 SSL/TLS 时必须开启。": "Envia as entregas do Kindle por e-mail usando uma conexão criptografada. Obrigatório quando o provedor exige SSL/TLS.",
+  "开启后，书库与阅读进度会加密同步到你配置的云端存储。": "Quando ativado, a biblioteca e o progresso de leitura são criptografados e sincronizados com o armazenamento em nuvem configurado.",
+  "选择 S3 兼容对象存储或 WebDAV 服务。": "Escolha um armazenamento de objetos compatível com S3 ou um serviço WebDAV.",
+  "两次自动同步之间的间隔，单位为分钟。": "Intervalo entre sincronizações automáticas, em minutos.",
+  "部分 S3 兼容服务需要使用 Path-style 地址才能连接。": "Alguns serviços compatíveis com S3 exigem um endereço no estilo caminho para conectar.",
+  "仅在连接自签名证书或本地测试服务器时开启，会降低连接安全性。": "Ative apenas para certificados autoassinados ou servidores de teste locais; reduz a segurança da conexão.",
+  "自动备份最多保留的份数，较旧的备份会自动清理。": "Número máximo de backups automáticos a manter; os mais antigos são removidos automaticamente.",
+  "允许支持 MCP 的客户端通过本地 stdio 或 HTTP 连接访问本应用。": "Permite que clientes compatíveis com MCP acessem este aplicativo via stdio local ou HTTP.",
+  "stdio 由客户端启动本地进程；HTTP 在本机端口监听并要求访问令牌。": "O stdio inicia um processo local pelo cliente; o HTTP escuta em uma porta local e exige um token de acesso.",
+  "MCP HTTP 传输监听的本地端口。": "Porta local em que o transporte HTTP do MCP escuta."
 }

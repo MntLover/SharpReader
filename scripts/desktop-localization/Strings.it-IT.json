@@ -2831,5 +2831,18 @@
   "插件功能": "Funzioni delle estensioni",
   "右开": "Da destra a sinistra",
   "左开": "Da sinistra a destra",
-  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "Importati {0} file, ma non è stato ancora possibile aggiornare l’elenco delle risorse del dispositivo."
+  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "Importati {0} file, ma non è stato ancora possibile aggiornare l’elenco delle risorse del dispositivo.",
+  "切换后界面会立即使用所选语言。": "L’interfaccia passa subito alla lingua selezionata.",
+  "打开书籍时优先使用的格式；文件不包含该格式时会自动回退到可用格式。": "Formato preferito all’apertura di un libro; se il file non lo contiene, viene usato automaticamente un formato disponibile.",
+  "开启后，内容相同的阅读资料会合并显示，避免重复。": "Se attivato, i materiali di lettura con lo stesso contenuto vengono uniti per evitare duplicati.",
+  "通过加密连接发送 Kindle 邮箱推送。邮箱服务商要求 SSL/TLS 时必须开启。": "Invia le consegne Kindle via email su una connessione crittografata. Obbligatorio se il provider richiede SSL/TLS.",
+  "开启后，书库与阅读进度会加密同步到你配置的云端存储。": "Se attivato, libreria e avanzamento di lettura vengono crittografati e sincronizzati con l’archivio cloud configurato.",
+  "选择 S3 兼容对象存储或 WebDAV 服务。": "Scegli un archivio oggetti compatibile S3 o un servizio WebDAV.",
+  "两次自动同步之间的间隔，单位为分钟。": "Intervallo tra sincronizzazioni automatiche, in minuti.",
+  "部分 S3 兼容服务需要使用 Path-style 地址才能连接。": "Alcuni servizi compatibili S3 richiedono un indirizzo in stile percorso per la connessione.",
+  "仅在连接自签名证书或本地测试服务器时开启，会降低连接安全性。": "Attivalo solo per certificati autofirmati o server di test locali; riduce la sicurezza della connessione.",
+  "自动备份最多保留的份数，较旧的备份会自动清理。": "Numero massimo di backup automatici da conservare; quelli più vecchi vengono eliminati automaticamente.",
+  "允许支持 MCP 的客户端通过本地 stdio 或 HTTP 连接访问本应用。": "Consente ai client compatibili MCP di accedere a questa app tramite stdio locale o HTTP.",
+  "stdio 由客户端启动本地进程；HTTP 在本机端口监听并要求访问令牌。": "stdio avvia un processo locale dal client; HTTP resta in ascolto su una porta locale e richiede un token di accesso.",
+  "MCP HTTP 传输监听的本地端口。": "Porta locale su cui è in ascolto il trasporto HTTP MCP."
 }

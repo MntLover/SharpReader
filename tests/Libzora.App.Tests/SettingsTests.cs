@@ -556,7 +556,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         await using var scope = await TestWindow.Create();
 
         Assert.Null(scope.Window.FindControl<Control>("TransferToast"));
-        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "正在发送…", null, true, false, false);
+        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "正在发送…", null, true, false, false, null, null);
         await Render();
 
         Assert.True(scope.Get<Control>("TaskHistoryActivityIcon").IsVisible);
@@ -566,7 +566,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         Assert.True(scope.Field<Flyout>("_backgroundTaskFlyout").IsOpen);
         var center = scope.Field<Libzora.Infrastructure.BackgroundTaskCenterService>("_backgroundTasks");
         Assert.Contains(center.GetSnapshot(), task => task.Title == "发送到 Kindle 邮箱" && task.Status == Libzora.Core.BackgroundTaskStatus.Running);
-        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "正在发送附件", 37d, false, false, false);
+        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "正在发送附件", 37d, false, false, false, null, null);
         Assert.Contains(center.GetSnapshot(), task => task.ProgressCurrent == 37 && task.ProgressTotal == 100);
         await Render();
 
@@ -577,7 +577,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         Assert.False(scope.Get<Control>("ConfirmationOverlay").IsEffectivelyVisible);
         Capture(scope.Window, "transfer-task-history-running");
 
-        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "已通过邮件发送 1 本书。", 100d, false, true, true);
+        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "已通过邮件发送 1 本书。", 100d, false, true, true, null, null);
         await Until(() => center.GetSnapshot().All(task => task.Status != Libzora.Core.BackgroundTaskStatus.Running));
         await Render();
         Assert.True(scope.Field<Flyout>("_backgroundTaskFlyout").IsOpen);
@@ -597,7 +597,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         using var transferCancellation = new CancellationTokenSource();
         scope.Set("_isTransferring", true);
         scope.Set("_transferCancellation", transferCancellation);
-        scope.Call("ShowTransferToast", "发送到设备", "正在发送…", 0d, false, false, false);
+        scope.Call("ShowTransferToast", "发送到设备", "正在发送…", 0d, false, false, false, null, null);
         await Render();
         rows = scope.Field<StackPanel>("_backgroundTaskRows");
         var cancel = rows.GetVisualDescendants().OfType<Button>()
@@ -612,14 +612,14 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         // overall task must remain active in the task list until the
         // explicit completed state arrives.
         scope.Set("_transferStopRequested", false);
-        scope.Call("ShowTransferToast", "发送到设备", "单本已完成", 100d, false, false, false);
+        scope.Call("ShowTransferToast", "发送到设备", "单本已完成", 100d, false, false, false, null, null);
         await Render();
         Assert.True(scope.Get<Control>("TaskHistoryActivityIcon").IsVisible);
         rows = scope.Field<StackPanel>("_backgroundTaskRows");
         Assert.Contains(rows.GetVisualDescendants().OfType<Button>(),
             button => Avalonia.Automation.AutomationProperties.GetName(button) == "取消");
 
-        scope.Call("ShowTransferToast", "发送到设备", "已发送 1 本书到 Kindle。", 100d, false, true, true);
+        scope.Call("ShowTransferToast", "发送到设备", "已发送 1 本书到 Kindle。", 100d, false, true, true, null, null);
         await Until(() => center.GetSnapshot().All(task => task.Status != Libzora.Core.BackgroundTaskStatus.Running));
         await Render();
         Assert.False(scope.Get<Control>("TaskHistoryActivityIcon").IsVisible);
@@ -708,6 +708,44 @@ public sealed partial class SettingsTests(SettingsUiSession session)
                      "MainReaderAiApiKeyBox", "KindleEmailPasswordBox", "PreferredOpenFormatBox" })
             Assert.False(string.IsNullOrWhiteSpace(ControlAutomationPeer.CreatePeerForElement(scope.Get<Control>(name))!.GetName()), name);
     });
+
+    [Fact]
+    public Task SettingsRowsAlignAndCommonControlsHaveTooltips() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        scope.Call("SettingsButton_Click", null, new RoutedEventArgs());
+        scope.Call("ShowSettingsSection", "Reading");
+        await Render();
+
+        var section = scope.Get<Control>("SettingsReadingSection");
+        var titleX = DescendantText(section, "阅读器默认选项").TranslatePoint(default, scope.Window)!.Value.X;
+        Assert.Equal(titleX, DescendantText(section, "默认打开格式").TranslatePoint(default, scope.Window)!.Value.X, 1);
+        Assert.Equal(titleX, DescendantText(section, "合并相同阅读资料").TranslatePoint(default, scope.Window)!.Value.X, 1);
+
+        foreach (var name in new[]
+                 {
+                     "ReadingMaterialsMergeSourcesCheck", "SendToKindleWebEnabledCheck", "KindleEmailSslCheck",
+                     "S3SyncEnabledCheck", "S3PathStyleCheck", "S3SkipTlsVerifyCheck", "AutoBackupRetentionBox",
+                     "DeleteBookAnnotationsCheck", "PluginBackgroundTasksCheck", "PluginDeveloperModeCheck",
+                     "McpEnabledCheck", "McpTransportBox", "McpHttpPortBox", "BrowseCalibreButton",
+                     "MainReaderEmbeddingModelDownloadButton"
+                 })
+        {
+            Assert.True(HasTooltip(scope.Get<Control>(name)), name);
+        }
+    });
+
+    private static TextBlock DescendantText(Control root, string text) =>
+        root.GetVisualDescendants().OfType<TextBlock>().First(block => block.Text == text);
+
+    private static bool HasTooltip(Control control)
+    {
+        for (Control? current = control; current is not null; current = current.Parent as Control)
+        {
+            if (ToolTip.GetTip(current) is not null) return true;
+        }
+        return false;
+    }
 
     [Theory]
     [InlineData(1024, 664, "zh-CN")]

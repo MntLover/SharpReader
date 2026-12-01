@@ -2773,7 +2773,7 @@
                         <StackPanel Spacing="16">
                             <StackPanel Spacing="0" x:Name="SettingsGeneralSection" IsVisible="False">
                                 <TextBlock Text="{DynamicResource Ui.Auto.835B700E028C9B20}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
-                                <Border Classes="settingsRow">
+                                <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Settings.LanguageHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <TextBlock Text="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         <ComboBox x:Name="UiLanguageBox" Grid.Column="1" Width="180" SelectedIndex="0" SelectionChanged="UiLanguageBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14">
@@ -2790,7 +2790,7 @@
                                         </ComboBox>
                                     </Grid>
                                 </Border>
-                                <Border Classes="settingsRow">
+                                <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Appearance.MainThemeHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock ToolTip.Tip="{DynamicResource Ui.Appearance.MainThemeHint}" Text="{DynamicResource Ui.Appearance.MainTheme}" FontSize="14" TextWrapping="Wrap" />
@@ -2820,7 +2820,7 @@
                                         </local:LocalizedComboBox>
                                     </Grid>
                                 </Border>
-                                <Border Classes="settingsRow">
+                                <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Appearance.MainUiFontHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock ToolTip.Tip="{DynamicResource Ui.Appearance.MainUiFontHint}" Text="{DynamicResource Ui.Appearance.MainUiFont}" FontSize="14" TextWrapping="Wrap" />
@@ -2834,7 +2834,7 @@
                                         </local:LocalizedComboBox>
                                     </Grid>
                                 </Border>
-                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Network}" Classes="settingsSectionTitle" Margin="4,28,0,8" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Network}" Classes="settingsSectionTitle" Margin="0,28,0,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="NetworkEnabledCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.D7842A57D154C697}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.098925F827B88E7A}" AutomationProperties.Name="{DynamicResource Ui.Auto.098925F827B88E7A}" />
                                 <Border Classes="settingsRow">
                                     <Grid x:Name="TranslationGoogleProxyPane" ColumnDefinitions="*,220" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{DynamicResource Ui.Auto.8B7B5D7E5F3A1C20}">
@@ -2855,7 +2855,7 @@
                                 <ToggleSwitch x:Name="ShowSyncStatusIconCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.ShowSyncStatusIconHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Library.ShowSyncStatusIcon}" AutomationProperties.Name="{DynamicResource Ui.Library.ShowSyncStatusIcon}" />
                                 <ToggleSwitch x:Name="ShowLibraryPresenceIconCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.ShowPresenceIconHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Library.ShowPresenceIcon}" AutomationProperties.Name="{DynamicResource Ui.Library.ShowPresenceIcon}" />
                                 <ToggleSwitch x:Name="CollectionsMutuallyExclusiveCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.CollectionsMutuallyExclusiveHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.F6A273284E344858}" AutomationProperties.Name="{DynamicResource Ui.Auto.F6A273284E344858}" />
-                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Import}" Classes="settingsSectionTitle" Margin="4,28,0,8" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Import}" Classes="settingsSectionTitle" Margin="0,28,0,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="AutoGenerateReaderFormatsCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.8B0CC19DB0791E72}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.55A2226420BCBF78}" AutomationProperties.Name="{DynamicResource Ui.Auto.55A2226420BCBF78}" />
                                 <Expander x:Name="SettingsCalibreExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.39F073ED740B19B8}" Tag="{DynamicResource Ui.Auto.76B87E0C608BEE4A}" AutomationProperties.Name="{DynamicResource Ui.Auto.39F073ED740B19B8}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border x:Name="SettingsCalibreSection" Padding="0">
@@ -2873,7 +2873,7 @@
                                                     </TextBox>
                                                     <!-- Keep the folder icon on the same right-hand
                                                          column as the expander chevron above. -->
-                                                    <Button Grid.Column="1" Content="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" ContentTemplate="{StaticResource BrowseFolderActionContent}" Classes="quiet libraryToolbar" Width="20" MinWidth="20" Margin="0,0,-16,0" Click="BrowseCalibreButton_Click" />
+                                                    <Button x:Name="BrowseCalibreButton" Grid.Column="1" Content="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" ContentTemplate="{StaticResource BrowseFolderActionContent}" ToolTip.Tip="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" AutomationProperties.Name="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" Classes="quiet libraryToolbar" Width="20" MinWidth="20" Margin="0,0,-16,0" Click="BrowseCalibreButton_Click" />
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                                                     <Button x:Name="InstallCalibreButton" Content="{DynamicResource Ui.Auto.53E06E722B8528B0}" Classes="quiet" Click="InstallCalibreButton_Click" />
@@ -2891,7 +2891,7 @@
                             </StackPanel>
                             <StackPanel Spacing="0" x:Name="SettingsReadingSection" IsVisible="False">
                                 <TextBlock Text="{DynamicResource Ui.Auto.494315CA7A0FAD60}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
-                                <Border Classes="settingsRow">
+                                <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Settings.OpenFormatHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <TextBlock Text="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                         <local:LocalizedComboBox x:Name="PreferredOpenFormatBox" Grid.Column="1" Width="180" SelectedIndex="0" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14">
@@ -2903,9 +2903,7 @@
                                     </Grid>
                                 </Border>
                                 <ToggleSwitch x:Name="ReadingMaterialsCollapsedByDefaultCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.737AC585CF7AD245}" AutomationProperties.Name="{DynamicResource Ui.Auto.737AC585CF7AD245}" IsVisible="False" />
-                                <Border Classes="settingsRow">
-                                    <ToggleSwitch x:Name="ReadingMaterialsMergeSourcesCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Main.ReadingMaterials.MergeSources}" AutomationProperties.Name="{DynamicResource Main.ReadingMaterials.MergeSources}" />
-                                </Border>
+                                <ToggleSwitch x:Name="ReadingMaterialsMergeSourcesCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Main.ReadingMaterials.MergeSources}" AutomationProperties.Name="{DynamicResource Main.ReadingMaterials.MergeSources}" ToolTip.Tip="{DynamicResource Ui.Settings.MergeReadingMaterialsHint}" />
                                 <Expander x:Name="SettingsLocalResourcesExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.CB3794787648BF83}" Tag="{DynamicResource Ui.Auto.ECFAB6DAC176937A}" AutomationProperties.Name="{DynamicResource Ui.Auto.CB3794787648BF83}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <StackPanel Spacing="16">
                                         <Border x:Name="LocalResourcesSettingsSection" Padding="0">
@@ -2972,7 +2970,7 @@
                                         </Border>
                                     </StackPanel>
                                 </Expander>
-                                <TextBlock Text="{DynamicResource Ui.Auto.1B0049FCFD4163FE}" Classes="settingsSectionTitle" Margin="4,28,0,8" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Auto.1B0049FCFD4163FE}" Classes="settingsSectionTitle" Margin="0,28,0,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="AiEnabledCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.0998EF96E5ED903E}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.538FD705CD18A10F}" AutomationProperties.Name="{DynamicResource Ui.Auto.538FD705CD18A10F}" />
                                 <Expander x:Name="SettingsAiExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.4E8CAA39D9545027}" Tag="{DynamicResource Ui.Auto.C2DB62BA340B2D27}" AutomationProperties.Name="{DynamicResource Ui.Auto.4E8CAA39D9545027}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border x:Name="ReaderAiSettingsPane" Padding="0" SizeChanged="ReaderAiSettingsPane_SizeChanged">
@@ -3015,7 +3013,7 @@
                                                     <ProgressBar x:Name="MainReaderEmbeddingModelProgressBar" Height="5" IsVisible="False" IsIndeterminate="False" />
                                                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                                                         <ComboBox x:Name="MainReaderEmbeddingModelSelectorBox" FontSize="14" MinWidth="180" VerticalAlignment="Center" SelectionChanged="MainReaderEmbeddingModelSelectorBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.753CC20E7DA80BB0}" />
-                                                        <Button x:Name="MainReaderEmbeddingModelDownloadButton" Grid.Column="1" Classes="quiet libraryToolbar" ContentTemplate="{StaticResource DownloadModelActionContent}" Content="{DynamicResource Ui.Auto.BAC3414011D0C5C2}" Click="MainReaderEmbeddingModelDownloadButton_Click" />
+                                                        <Button x:Name="MainReaderEmbeddingModelDownloadButton" Grid.Column="1" Classes="quiet libraryToolbar" ContentTemplate="{StaticResource DownloadModelActionContent}" Content="{DynamicResource Ui.Auto.BAC3414011D0C5C2}" ToolTip.Tip="{DynamicResource Ui.Auto.BAC3414011D0C5C2}" AutomationProperties.Name="{DynamicResource Ui.Auto.BAC3414011D0C5C2}" Click="MainReaderEmbeddingModelDownloadButton_Click" />
                                                         <Button x:Name="MainReaderEmbeddingModelCancelButton" Grid.Column="2" Classes="quiet" Padding="10,5" FontSize="11" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" IsVisible="False" Click="MainReaderEmbeddingModelCancelButton_Click" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
@@ -3061,6 +3059,7 @@
                                             <ToggleSwitch x:Name="SendToKindleWebEnabledCheck"
                                                           Classes="settingsToggle"
                                                           Content="{DynamicResource Ui.KindleWeb.SettingsToggle}"
+                                                          ToolTip.Tip="{DynamicResource Ui.KindleWeb.SettingsHint}"
                                                           AutomationProperties.Name="{DynamicResource Ui.KindleWeb.SettingsToggle}"
                                                           IsChecked="True" />
                                             <TextBlock Text="{DynamicResource Ui.Auto.541BC76EBCBC0228}" FontWeight="SemiBold" FontSize="15" />
@@ -3071,7 +3070,7 @@
                                             <Button Padding="0" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalAlignment="Left" Focusable="True" Click="KindleEmailCalibreGuideLink_Click">
                                                 <TextBlock FontSize="12" Foreground="{DynamicResource InkBrush}" TextDecorations="Underline" Text="{DynamicResource KindleEmail.CalibreGuide}" TextWrapping="Wrap" />
                                             </Button>
-                                            <Grid ColumnDefinitions="150,*" ColumnSpacing="10">
+                                            <Grid ColumnDefinitions="150,*" ColumnSpacing="10" ToolTip.Tip="{DynamicResource KindleEmail.ProviderHint}">
                                                 <TextBlock Text="{DynamicResource KindleEmail.ProviderLabel}" FontSize="14" VerticalAlignment="Center" />
                                                 <local:LocalizedComboBox x:Name="KindleEmailProviderBox" Grid.Column="1" SelectedIndex="0" MinWidth="190" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource KindleEmail.ProviderLabel}">
                                                     <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Gmail}" Tag="gmail" />
@@ -3110,7 +3109,7 @@
                                                         <TextBox x:Name="KindleEmailSmtpPortBox" Text="587" PlaceholderText="587" AutomationProperties.Name="{DynamicResource Ui.Auto.E71AC32B544B0EBF}" FontSize="14" />
                                                     </StackPanel>
                                                 </Grid>
-                                                <CheckBox x:Name="KindleEmailSslCheck" Content="{DynamicResource Ui.Auto.98BFA63342D1FDA2}" IsChecked="True" />
+                                                <CheckBox x:Name="KindleEmailSslCheck" Content="{DynamicResource Ui.Auto.98BFA63342D1FDA2}" IsChecked="True" ToolTip.Tip="{DynamicResource Ui.Settings.KindleSslHint}" />
                                             </StackPanel>
                                             <Grid Margin="0,4,0,0" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8">
                                                 <Button Grid.Column="0" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" Classes="settingsActionCancel" Click="KindleEmailSettingsCancelButton_Click" />
@@ -3127,8 +3126,8 @@
                                     <Border x:Name="SettingsSyncSection" Padding="0">
                                         <StackPanel x:Name="SyncSettingsForm" Spacing="14">
                                             <TextBlock x:Name="S3CustomSettingsHelpText" Text="{DynamicResource Ui.Auto.C93D480F9C6D096F}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                            <ToggleSwitch x:Name="S3SyncEnabledCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.26A77111AC6A6A14}" AutomationProperties.Name="{DynamicResource Ui.Auto.26A77111AC6A6A14}" />
-                                            <Grid ColumnDefinitions="150,*" ColumnSpacing="10">
+                                            <ToggleSwitch x:Name="S3SyncEnabledCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.26A77111AC6A6A14}" ToolTip.Tip="{DynamicResource Ui.Settings.CloudSyncEnabledHint}" AutomationProperties.Name="{DynamicResource Ui.Auto.26A77111AC6A6A14}" />
+                                            <Grid ColumnDefinitions="150,*" ColumnSpacing="10" ToolTip.Tip="{DynamicResource Ui.Settings.CloudSyncProviderHint}">
                                                 <TextBlock Text="{DynamicResource Sync.ProviderLabel}" FontSize="14" VerticalAlignment="Center" />
                                                 <ComboBox x:Name="SyncProviderBox" Grid.Column="1" SelectedIndex="0" MinWidth="160" HorizontalAlignment="Left"
                                                           AutomationProperties.Name="{DynamicResource Sync.ProviderLabel}">
@@ -3190,7 +3189,7 @@
                                                 <ToggleSwitch x:Name="S3DownloadBookFilesCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Sync.DownloadBookFilesOnSyncHelp}" Classes="settingsToggle" Content="{DynamicResource Sync.DownloadFilesLabel}" AutomationProperties.Name="{DynamicResource Sync.DownloadFilesLabel}" />
                                             </StackPanel>
                                             <TextBlock x:Name="S3DownloadBookFilesHelpText" Text="{DynamicResource Sync.DownloadBookFilesOnSyncHelp}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                            <Grid x:Name="S3SyncIntervalRow" ColumnDefinitions="*,150" ColumnSpacing="12">
+                                            <Grid x:Name="S3SyncIntervalRow" ColumnDefinitions="*,150" ColumnSpacing="12" ToolTip.Tip="{DynamicResource Ui.Settings.CloudSyncIntervalHint}">
                                                 <TextBlock Text="{DynamicResource Ui.Auto.D8E73422B3CDF7DE}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                 <NumericUpDown x:Name="S3SyncIntervalBox" Grid.Column="1" Minimum="5" Maximum="1440" Increment="5" Value="30" AutomationProperties.Name="{DynamicResource Ui.Auto.D8E73422B3CDF7DE}" FontSize="14" />
                                             </Grid>
@@ -3224,8 +3223,8 @@
                                                             <TextBlock Text="{DynamicResource Ui.Auto.047FD23D813F5592}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                             <TextBox x:Name="S3PrefixBox" Grid.Column="1" Text="libzora" AutomationProperties.Name="{DynamicResource Ui.Auto.047FD23D813F5592}" FontSize="14" />
                                                         </Grid>
-                                                        <ToggleSwitch x:Name="S3PathStyleCheck" IsChecked="False" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.176EC00F33DEEA1C}" AutomationProperties.Name="{DynamicResource Ui.Auto.176EC00F33DEEA1C}" />
-                                                        <ToggleSwitch x:Name="S3SkipTlsVerifyCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.37E7E1EFA89D10E1}" AutomationProperties.Name="{DynamicResource Ui.Auto.37E7E1EFA89D10E1}" />
+                                                        <ToggleSwitch x:Name="S3PathStyleCheck" IsChecked="False" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.176EC00F33DEEA1C}" ToolTip.Tip="{DynamicResource Ui.Settings.S3PathStyleHint}" AutomationProperties.Name="{DynamicResource Ui.Auto.176EC00F33DEEA1C}" />
+                                                        <ToggleSwitch x:Name="S3SkipTlsVerifyCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.37E7E1EFA89D10E1}" ToolTip.Tip="{DynamicResource Ui.Settings.S3SkipTlsHint}" AutomationProperties.Name="{DynamicResource Ui.Auto.37E7E1EFA89D10E1}" />
                                                         <TextBlock x:Name="S3SyncDeviceText" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
@@ -3252,7 +3251,7 @@
                                             <TextBlock Text="{DynamicResource Ui.Auto.330BB890965835F9}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                             <TextBlock Text="{DynamicResource Ui.Auto.23221B10528D86C7}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                             <ToggleSwitch x:Name="AutoBackupCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.D4B94B23423B837F}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.E4AD8CC2EC98305C}" AutomationProperties.Name="{DynamicResource Ui.Auto.E4AD8CC2EC98305C}" />
-                                            <Grid ColumnDefinitions="*,160" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="*,160" ColumnSpacing="12" ToolTip.Tip="{DynamicResource Ui.Settings.AutoBackupRetentionHint}">
                                                 <TextBlock Text="{DynamicResource Ui.Auto.E5243ABDEA37FB82}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                 <NumericUpDown x:Name="AutoBackupRetentionBox" Grid.Column="1" Minimum="1" Maximum="30" Increment="1" Value="5" AutomationProperties.Name="{DynamicResource Ui.Auto.E5243ABDEA37FB82}" FontSize="14" />
                                             </Grid>
@@ -3280,7 +3279,7 @@
                                     <Border>
                                         <StackPanel Spacing="9">
                                             <StackPanel Spacing="3">
-                                                <ToggleSwitch x:Name="DeleteBookAnnotationsCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBook}" AutomationProperties.Name="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBook}" />
+                                                <ToggleSwitch x:Name="DeleteBookAnnotationsCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBook}" ToolTip.Tip="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBookHelp}" AutomationProperties.Name="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBook}" />
                                                 <TextBlock Text="{DynamicResource Ui.Library.DeleteAnnotationsWhenDeletingBookHelp}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                             </StackPanel>
                                             <ListBox x:Name="LibraryTrashList" ItemsSource="{Binding LibraryTrashItems}" MaxHeight="220" SelectionMode="Single" AutomationProperties.Name="{DynamicResource Ui.Library.TrashEmpty}" FontSize="14">
@@ -3333,11 +3332,13 @@
                                               Content="{DynamicResource Ui.Plugins.BackgroundTasks}"
                                               Classes="settingsToggle"
                                               IsChecked="True"
+                                              ToolTip.Tip="{DynamicResource Ui.Plugins.BackgroundTasksHint}"
                                               AutomationProperties.Name="{DynamicResource Ui.Plugins.BackgroundTasks}" />
                                 <TextBlock Text="{DynamicResource Ui.Plugins.BackgroundTasksHint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="PluginDeveloperModeCheck"
                                               Content="{DynamicResource Ui.Plugins.DeveloperMode}"
                                               Classes="settingsToggle"
+                                              ToolTip.Tip="{DynamicResource Ui.Plugins.DeveloperModeHint}"
                                               AutomationProperties.Name="{DynamicResource Ui.Plugins.DeveloperMode}" />
                                 <TextBlock Text="{DynamicResource Ui.Plugins.DeveloperModeHint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                 <TextBlock x:Name="PluginsEmptyText" Text="{DynamicResource Ui.Plugins.Empty}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" IsVisible="False" />
@@ -3354,8 +3355,8 @@
                                                 <Ellipse x:Name="McpExecutableStatusDot" Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource DangerBrush}" />
                                                 <TextBlock x:Name="McpExecutableStatusText" FontSize="12" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <ToggleSwitch x:Name="McpEnabledCheck" IsChecked="True" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Enabled}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Enabled}" />
-                                            <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
+                                            <ToggleSwitch x:Name="McpEnabledCheck" IsChecked="True" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Enabled}" ToolTip.Tip="{DynamicResource Ui.Settings.McpEnabledHint}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Enabled}" />
+                                            <Grid ColumnDefinitions="*,180" ColumnSpacing="12" ToolTip.Tip="{DynamicResource Ui.Settings.McpTransportHint}">
                                                 <TextBlock Text="{DynamicResource Ui.Mcp.Transport}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                 <local:LocalizedComboBox x:Name="McpTransportBox" Grid.Column="1" SelectedIndex="0" AutomationProperties.Name="{DynamicResource Ui.Mcp.Transport}" FontSize="14">
                                                     <ComboBoxItem Content="{DynamicResource Ui.Mcp.Transport.Stdio}" Tag="stdio" />
@@ -3365,7 +3366,7 @@
                                             <Border x:Name="McpHttpSettingsPanel" Classes="flatSubsection" Padding="12" IsVisible="False">
                                                 <StackPanel Spacing="9">
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.HttpReserved}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                                    <Grid ColumnDefinitions="*,180" ColumnSpacing="12">
+                                                    <Grid ColumnDefinitions="*,180" ColumnSpacing="12" ToolTip.Tip="{DynamicResource Ui.Settings.McpHttpPortHint}">
                                                         <TextBlock Text="{DynamicResource Ui.Mcp.Port}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                         <NumericUpDown x:Name="McpHttpPortBox" Grid.Column="1" Minimum="1" Maximum="65535" Increment="1" Value="8765" AutomationProperties.Name="{DynamicResource Ui.Mcp.Port}" FontSize="14" />
                                                     </Grid>
@@ -3383,50 +3384,50 @@
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.BookLibraryGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <StackPanel Spacing="0">
                                                         <ToggleSwitch x:Name="McpBookLibraryEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.ListLibrary}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.ListLibrary}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ListLibraryDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ListLibraryDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpSearchBooksEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.SearchBooks}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.SearchBooks}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.SearchBooksDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.SearchBooksDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpBookMetadataEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.BookMetadata}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.BookMetadata}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.BookMetadataDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.BookMetadataDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpReadingProgressEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.ReadingProgress}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.ReadingProgress}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ReadingProgressDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ReadingProgressDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpRecentBooksEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.RecentBooks}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.RecentBooks}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.RecentBooksDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.RecentBooksDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpTagsEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.Tags}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.Tags}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.TagsDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.TagsDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpCollectionsEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.Collections}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.Collections}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.CollectionsDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.CollectionsDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpBookFileEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.BookFile}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.BookFile}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.BookFileDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,0" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.BookFileDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.DeviceGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <StackPanel Spacing="0">
                                                         <ToggleSwitch x:Name="McpDeviceListEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeviceList}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeviceList}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeviceListDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeviceListDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpDeviceStatusEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeviceStatus}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeviceStatus}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeviceStatusDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeviceStatusDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpDeviceLibraryEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeviceLibrary}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeviceLibrary}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeviceLibraryDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeviceLibraryDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpEjectDeviceEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.EjectDevice}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.EjectDevice}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.EjectDeviceDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,0" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.EjectDeviceDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.TransferGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <StackPanel Spacing="0">
                                                         <ToggleSwitch x:Name="McpSendToKindleEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.SendToKindle}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.SendToKindle}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.SendToKindleDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.SendToKindleDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpConvertBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.ConvertBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.ConvertBook}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ConvertBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ConvertBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpImportBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.ImportBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.ImportBook}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ImportBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,0" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.ImportBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.OperationsGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <StackPanel Spacing="0">
                                                         <ToggleSwitch x:Name="McpDeleteBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeleteBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeleteBook}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeleteBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeleteBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpDeleteDeviceBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBook}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBookDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpCollectionManageEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.CollectionManage}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.CollectionManage}" />
-                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.CollectionManageDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="12,0,0,4" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{DynamicResource Ui.Mcp.Tool.CollectionManageDescription}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                                         <ToggleSwitch x:Name="McpSearchBookContentEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.SearchBookContent}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.SearchBookContent}" />
                                                         <ToggleSwitch x:Name="McpAnnotationsEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.Annotations}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.Annotations}" />
                                                         <ToggleSwitch x:Name="McpBookmarksEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.Bookmarks}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.Bookmarks}" />
@@ -3524,12 +3525,12 @@
                                         Click="CheckForUpdatesButton_Click" />
                                 <TextBlock x:Name="AboutUpdateStatusText"
                                            IsVisible="False"
-                                           Margin="4,8,0,0"
+                                           Margin="0,8,0,0"
                                            Text="{DynamicResource Ui.Auto.8642A3F7563F3F16}"
                                            FontSize="12"
                                            Foreground="{DynamicResource MutedInkBrush}"
                                            TextWrapping="Wrap" />
-                                <Border BorderThickness="0" Padding="4,28,0,16">
+                                <Border BorderThickness="0" Padding="0,28,0,16">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" VerticalAlignment="Top">
                                         <StackPanel Spacing="18">
                                             <TextBlock Text="{DynamicResource Ui.Auto.52D25A9E30BA94F1}" Classes="settingsSectionTitle" Margin="0,0,0,2" TextWrapping="Wrap" />

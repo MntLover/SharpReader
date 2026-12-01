@@ -1235,11 +1235,11 @@
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Foreground" Value="{DynamicResource MutedInkBrush}" />
             <Setter Property="LetterSpacing" Value="1.6" />
-            <Setter Property="Margin" Value="4,6,0,8" />
+            <Setter Property="Margin" Value="0,6,0,8" />
         </Style>
         <Style Selector="Border.settingsRow">
             <Setter Property="MinHeight" Value="46" />
-            <Setter Property="Padding" Value="4,8" />
+            <Setter Property="Padding" Value="0,8" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -1291,7 +1291,7 @@
             </Setter>
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" Padding="4,12" MinHeight="48"
+                    <Border Background="{TemplateBinding Background}" Padding="0,12" MinHeight="48"
                             VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
                         <Grid ColumnDefinitions="*,20" ColumnSpacing="12">
                             <StackPanel Spacing="4">
@@ -1889,9 +1889,9 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border x:Name="SettingsToggleRow" Background="Transparent" Padding="4,8" CornerRadius="0"
+                    <Border x:Name="SettingsToggleRow" Background="Transparent" Padding="0,8" CornerRadius="0"
                             BorderBrush="Transparent" BorderThickness="1" MinHeight="46">
-                        <Grid ColumnDefinitions="*,24" ColumnSpacing="24">
+                        <Grid ColumnDefinitions="*,24" ColumnSpacing="24" Margin="-1,0,-1,0">
                             <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
                                        FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                             <Grid Grid.Column="1" Width="24" Height="24" VerticalAlignment="Center"
@@ -1922,7 +1922,7 @@
             <Setter Property="MinHeight" Value="46" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="4,8" />
+            <Setter Property="Padding" Value="0,8" />
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />

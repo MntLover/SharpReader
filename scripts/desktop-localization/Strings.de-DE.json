@@ -2831,5 +2831,18 @@
   "插件功能": "Erweiterungsfunktionen",
   "右开": "Von rechts nach links",
   "左开": "Von links nach rechts",
-  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "{0} Dateien importiert, aber die Geräteliste konnte noch nicht aktualisiert werden."
+  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "{0} Dateien importiert, aber die Geräteliste konnte noch nicht aktualisiert werden.",
+  "切换后界面会立即使用所选语言。": "Die Oberfläche wechselt sofort zur ausgewählten Sprache.",
+  "打开书籍时优先使用的格式；文件不包含该格式时会自动回退到可用格式。": "Bevorzugtes Format beim Öffnen eines Buchs; fehlt das Format in der Datei, wird automatisch auf ein verfügbares Format zurückgegriffen.",
+  "开启后，内容相同的阅读资料会合并显示，避免重复。": "Wenn aktiviert, werden Lesematerialien mit identischem Inhalt zusammengeführt, damit sie nicht doppelt erscheinen.",
+  "通过加密连接发送 Kindle 邮箱推送。邮箱服务商要求 SSL/TLS 时必须开启。": "Kindle-E-Mail-Zustellungen werden über eine verschlüsselte Verbindung gesendet. Erforderlich, wenn Ihr Anbieter SSL/TLS vorschreibt.",
+  "开启后，书库与阅读进度会加密同步到你配置的云端存储。": "Wenn aktiviert, werden Bibliothek und Lesefortschritt verschlüsselt mit dem konfigurierten Cloud-Speicher synchronisiert.",
+  "选择 S3 兼容对象存储或 WebDAV 服务。": "Wählen Sie einen S3-kompatiblen Objektspeicher oder einen WebDAV-Dienst.",
+  "两次自动同步之间的间隔，单位为分钟。": "Abstand zwischen automatischen Synchronisierungen in Minuten.",
+  "部分 S3 兼容服务需要使用 Path-style 地址才能连接。": "Einige S3-kompatible Dienste erfordern eine Path-style-Adresse für die Verbindung.",
+  "仅在连接自签名证书或本地测试服务器时开启，会降低连接安全性。": "Nur für selbstsignierte Zertifikate oder lokale Testserver aktivieren; verringert die Verbindungssicherheit.",
+  "自动备份最多保留的份数，较旧的备份会自动清理。": "Maximale Anzahl automatischer Sicherungen; ältere Sicherungen werden automatisch bereinigt.",
+  "允许支持 MCP 的客户端通过本地 stdio 或 HTTP 连接访问本应用。": "Erlaubt MCP-fähigen Clients den Zugriff auf diese App über lokales stdio oder HTTP.",
+  "stdio 由客户端启动本地进程；HTTP 在本机端口监听并要求访问令牌。": "stdio startet einen lokalen Prozess über den Client; HTTP lauscht auf einem lokalen Port und erfordert ein Zugriffstoken.",
+  "MCP HTTP 传输监听的本地端口。": "Lokaler Port, auf dem der MCP-HTTP-Transport lauscht."
 }
