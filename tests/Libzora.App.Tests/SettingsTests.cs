@@ -722,11 +722,18 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         var section = scope.Get<Control>("SettingsReadingSection");
         var titleX = DescendantText(section, "阅读器默认选项").TranslatePoint(default, scope.Window)!.Value.X;
         Assert.Equal(titleX, DescendantText(section, "默认打开格式").TranslatePoint(default, scope.Window)!.Value.X, 1);
-        Assert.Equal(titleX, DescendantText(section, "合并相同阅读资料").TranslatePoint(default, scope.Window)!.Value.X, 1);
+        Assert.Equal(titleX, DescendantText(section, "启用 AI 阅读助手").TranslatePoint(default, scope.Window)!.Value.X, 1);
+
+        scope.Call("SystemS3SyncNavigationButton_Click", null, new RoutedEventArgs());
+        await Render();
+        var s3Section = scope.Get<Control>("SettingsSyncSection");
+        var s3HelpX = scope.Get<TextBlock>("S3CustomSettingsHelpText").TranslatePoint(default, scope.Window)!.Value.X;
+        Assert.Equal(s3HelpX, DescendantText(s3Section, "启用云端同步").TranslatePoint(default, scope.Window)!.Value.X, 1);
+        Assert.Equal(s3HelpX, DescendantText(s3Section, "同步方式").TranslatePoint(default, scope.Window)!.Value.X, 1);
 
         foreach (var name in new[]
                  {
-                     "ReadingMaterialsMergeSourcesCheck", "SendToKindleWebEnabledCheck", "KindleEmailSslCheck",
+                     "SendToKindleWebEnabledCheck", "KindleEmailSslCheck",
                      "S3SyncEnabledCheck", "S3PathStyleCheck", "S3SkipTlsVerifyCheck", "AutoBackupRetentionBox",
                      "DeleteBookAnnotationsCheck", "PluginBackgroundTasksCheck", "PluginDeveloperModeCheck",
                      "McpEnabledCheck", "McpTransportBox", "McpHttpPortBox", "BrowseCalibreButton",
@@ -735,6 +742,29 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         {
             Assert.True(HasTooltip(scope.Get<Control>(name)), name);
         }
+    });
+
+    [Fact]
+    public Task SettingsToolTipsWaitBeforeOpeningAndAutoDismiss() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        scope.Call("SettingsButton_Click", null, new RoutedEventArgs());
+        scope.Call("ShowSettingsSection", "General");
+        await Render();
+
+        var networkToggle = scope.Get<ToggleSwitch>("NetworkEnabledCheck");
+        var proxyBox = scope.Get<TextBox>("TranslationGoogleProxyBox");
+        Assert.Equal(1500, ToolTip.GetShowDelay(networkToggle));
+        Assert.Equal(-1, ToolTip.GetBetweenShowDelay(networkToggle));
+        Assert.Equal(1500, ToolTip.GetShowDelay(proxyBox));
+        Assert.Equal(-1, ToolTip.GetBetweenShowDelay(proxyBox));
+
+        scope.Set("_settingsToolTipDurationMs", 180);
+        ToolTip.SetIsOpen(networkToggle, true);
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+        Assert.True(ToolTip.GetIsOpen(networkToggle));
+        await Until(() => !ToolTip.GetIsOpen(networkToggle));
+        Assert.False(ToolTip.GetIsOpen(networkToggle));
     });
 
     private static TextBlock DescendantText(Control root, string text) =>
@@ -771,7 +801,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
             await Render();
             var section = scope.Get<Control>($"Settings{category}Section");
             Assert.True(section.IsEffectivelyVisible);
-            Assert.True(section.Bounds.Width <= 820);
+            Assert.True(section.Bounds.Width <= 1120);
             foreach (var tab in scope.Get<WrapPanel>("SettingsCategoryButtons").Children)
                 AssertWithinWindow(tab, scope.Window);
             Capture(scope.Window, $"{language}-{width}-{category.ToLowerInvariant()}");

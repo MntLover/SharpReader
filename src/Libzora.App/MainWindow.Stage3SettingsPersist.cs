@@ -64,7 +64,7 @@ public partial class MainWindow
             ShowLibraryPresenceIcon = ShowLibraryPresenceIconCheck.IsChecked != false,
             ShowUnearnedReadingMedals = _showUnearnedReadingMedals,
             ReadingMaterialsCollapsedByDefault = ReadingMaterialsCollapsedByDefaultCheck.IsChecked != false,
-            ReadingMaterialsMergeSources = ReadingMaterialsMergeSourcesCheck.IsChecked != false,
+            ReadingMaterialsMergeSources = true,
             Translation = BookTranslationSettings.Normalize(_appSettings.Translation with
             {
                 GoogleProxyAddress = TranslationGoogleProxyBox.Text ?? string.Empty
@@ -105,7 +105,6 @@ public partial class MainWindow
                 HideUpdateBadge();
             }
             var autoConnectChanged = _appSettings.AutoConnectDevice != settings.AutoConnectDevice;
-            var readingMaterialsMergeChanged = _appSettings.ReadingMaterialsMergeSources != settings.ReadingMaterialsMergeSources;
             _appSettings = settings;
             await _appSettingsStore.SaveAsync(settings, _lifetimeCancellation.Token);
             _appSettingsSavedVersion = version;
@@ -115,7 +114,6 @@ public partial class MainWindow
                 EnvironmentVariableTarget.Process);
             foreach (var group in ReadingMaterialGroups)
                 group.IsExpanded = !settings.ReadingMaterialsCollapsedByDefault;
-            if (readingMaterialsMergeChanged) ApplyReadingMaterialsFilter();
             UpdateLibraryUi();
             SettingsStatusText.Text = string.Empty;
             if (_appSettingsStartupSettled && !_s3SyncExitInProgress && _appSettingsAutoSaveShowStatus)

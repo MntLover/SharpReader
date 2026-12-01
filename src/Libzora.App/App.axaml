@@ -1182,8 +1182,8 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,14,0" />
-            <Setter Property="Padding" Value="6,10,6,9" />
+            <Setter Property="Margin" Value="0,0,9,0" />
+            <Setter Property="Padding" Value="8,10,8,9" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource MutedInkBrush}" />
             <Setter Property="Opacity" Value="0.72" />
@@ -1230,6 +1230,10 @@
             <Setter Property="MinHeight" Value="36" />
             <Setter Property="FontSize" Value="14" />
         </Style>
+        <Style Selector="Grid.settingsPage :is(Control)">
+            <Setter Property="ToolTip.ShowDelay" Value="1500" />
+            <Setter Property="ToolTip.BetweenShowDelay" Value="-1" />
+        </Style>
         <Style Selector="TextBlock.settingsSectionTitle">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Normal" />
@@ -1237,9 +1241,12 @@
             <Setter Property="LetterSpacing" Value="1.6" />
             <Setter Property="Margin" Value="0,6,0,8" />
         </Style>
+        <Style Selector="ScrollViewer.settingsScroll TextBlock.settingsSectionTitle">
+            <Setter Property="Margin" Value="8,6,8,8" />
+        </Style>
         <Style Selector="Border.settingsRow">
             <Setter Property="MinHeight" Value="46" />
-            <Setter Property="Padding" Value="0,8" />
+            <Setter Property="Padding" Value="8,8" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -1273,6 +1280,14 @@
                 </ControlTemplate>
             </Setter>
         </Style>
+        <Style Selector="ScrollViewer.settingsScroll Expander.settingsExpander /template/ local|SettingsExpanderContent#PART_ExpandSite">
+            <Setter Property="Padding" Value="16,4,8,16" />
+        </Style>
+        <Style Selector="ScrollViewer.settingsScroll Expander.settingsExpander ToggleSwitch.settingsToggle,
+                         ScrollViewer.settingsScroll Expander.settingsExpander Border.settingsRow,
+                         ScrollViewer.settingsScroll Expander.settingsExpander Expander.settingsExpander">
+            <Setter Property="Margin" Value="-8,0,-8,0" />
+        </Style>
         <Style Selector="Expander.settingsExpander:not(:expanded):pointerover /template/ Border#SettingsExpanderFrame">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
         </Style>
@@ -1291,7 +1306,7 @@
             </Setter>
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" Padding="0,12" MinHeight="48"
+                    <Border x:Name="SettingsExpanderHeaderBorder" Background="{TemplateBinding Background}" Padding="0,12" MinHeight="48"
                             VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
                         <Grid ColumnDefinitions="*,20" ColumnSpacing="12">
                             <StackPanel Spacing="4">
@@ -1305,6 +1320,9 @@
                     </Border>
                 </ControlTemplate>
             </Setter>
+        </Style>
+        <Style Selector="ScrollViewer.settingsScroll ToggleButton.settingsExpanderHeader /template/ Border#SettingsExpanderHeaderBorder">
+            <Setter Property="Padding" Value="8,12" />
         </Style>
         <Style Selector="ToggleButton.settingsExpanderHeader:pointerover, ToggleButton.settingsExpanderHeader:focus-visible">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
@@ -1889,9 +1907,9 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border x:Name="SettingsToggleRow" Background="Transparent" Padding="0,8" CornerRadius="0"
+                    <Border x:Name="SettingsToggleRow" Background="Transparent" Padding="7,8" CornerRadius="0"
                             BorderBrush="Transparent" BorderThickness="1" MinHeight="46">
-                        <Grid ColumnDefinitions="*,24" ColumnSpacing="24" Margin="-1,0,-1,0">
+                        <Grid ColumnDefinitions="*,24" ColumnSpacing="24">
                             <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
                                        FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
                             <Grid Grid.Column="1" Width="24" Height="24" VerticalAlignment="Center"
@@ -1922,7 +1940,7 @@
             <Setter Property="MinHeight" Value="46" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="0,8" />
+            <Setter Property="Padding" Value="8,8" />
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />

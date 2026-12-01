@@ -320,6 +320,7 @@ public partial class MainWindow
         _accountCenterView?.Dispose();
         _backgroundTaskFlyout?.Hide();
         _settingsSearchCancellation?.Cancel();
+        DisposeSettingsToolTips();
         _txtImportRulesCompletion?.TrySetResult(null);
         CancelTxtImportPreview();
         _bookReflectionFlyout?.Hide();

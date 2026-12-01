@@ -37,7 +37,7 @@ public partial class MainWindow
 
     private Stage3ReadingMaterialViewModel[] ProjectReadingMaterials(Stage3ReadingMaterialViewModel[] filtered, string source)
     {
-        if (source != "all" || !_appSettings.ReadingMaterialsMergeSources) return filtered;
+        if (source != "all") return filtered;
         var devices = filtered.Where(item => item.Source == ReadingMaterialSource.Device && item.KindleClipping is not null)
             .GroupBy(item => item.KindleClipping!.Id, StringComparer.Ordinal)
             .Where(group => group.Count() == 1).ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);

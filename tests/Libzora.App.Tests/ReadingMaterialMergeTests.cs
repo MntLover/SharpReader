@@ -64,13 +64,7 @@ public sealed partial class SettingsTests
         Assert.Same(device, Assert.Single(scope.Window.ReadingMaterials));
         filter.SelectedIndex = 0;
         Assert.True(Assert.Single(scope.Window.ReadingMaterials).IsMerged);
-        scope.Get<ToggleSwitch>("ReadingMaterialsMergeSourcesCheck").IsChecked = false;
-        Assert.True(await scope.Call<Task<bool>>("FlushAppSettingsAsync"));
-        Assert.Equal(2, scope.Window.ReadingMaterials.Count);
-        Assert.False((await new AppSettingsStore(scope.Paths).LoadAsync()).ReadingMaterialsMergeSources);
-        scope.Get<ToggleSwitch>("ReadingMaterialsMergeSourcesCheck").IsChecked = true;
-        Assert.True(await scope.Call<Task<bool>>("FlushAppSettingsAsync"));
-        Assert.True(Assert.Single(scope.Window.ReadingMaterials).IsMerged);
+        Assert.Null(scope.Window.FindControl<ToggleSwitch>("ReadingMaterialsMergeSourcesCheck"));
         Assert.Equal(2, scope.Field<List<Stage3ReadingMaterialViewModel>>("_allStage3ReadingMaterials").Count);
     });
 

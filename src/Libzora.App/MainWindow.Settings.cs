@@ -1,5 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Libzora;
 
@@ -31,6 +34,10 @@ public partial class MainWindow
     private CancellationTokenSource? _settingsSearchCancellation;
     private readonly Dictionary<string, List<SettingsSearchResult>> _settingsSearchCache = new();
     private int _settingsSearchSelectedIndex;
+    private const int SettingsToolTipDefaultDurationMs = 4000;
+    private int _settingsToolTipDurationMs = SettingsToolTipDefaultDurationMs;
+    private IDisposable? _settingsToolTipSubscription;
+    private readonly Dictionary<Control, IDisposable> _settingsToolTipHideTimers = [];
 
     private static readonly string[][] SettingsSearchSynonyms =
     [
@@ -82,5 +89,46 @@ public partial class MainWindow
         // by hand) should show its new version and pages without restarting.
         RefreshPluginContributions();
         ShowSettingsSection(_activeSettingsCategory);
+    }
+
+    private void InitializeSettingsToolTips()
+    {
+        _settingsToolTipSubscription?.Dispose();
+        _settingsToolTipSubscription = ToolTip.IsOpenProperty.Changed.Subscribe(
+            new SettingsPropertyObserver<AvaloniaPropertyChangedEventArgs<bool>>(OnSettingsToolTipIsOpenChanged));
+    }
+
+    private void DisposeSettingsToolTips()
+    {
+        _settingsToolTipSubscription?.Dispose();
+        _settingsToolTipSubscription = null;
+        foreach (var timer in _settingsToolTipHideTimers.Values)
+            timer.Dispose();
+        _settingsToolTipHideTimers.Clear();
+    }
+
+    private void OnSettingsToolTipIsOpenChanged(AvaloniaPropertyChangedEventArgs<bool> e)
+    {
+        if (e.Sender is not Control control) return;
+        if (_settingsToolTipHideTimers.Remove(control, out var existing))
+            existing.Dispose();
+        if (!e.NewValue.GetValueOrDefault()) return;
+        if (!control.GetVisualAncestors().Any(ancestor => ReferenceEquals(ancestor, SettingsPage)))
+            return;
+        if (_settingsToolTipDurationMs <= 0) return;
+
+        _settingsToolTipHideTimers[control] = DispatcherTimer.RunOnce(() =>
+        {
+            _settingsToolTipHideTimers.Remove(control);
+            if (ToolTip.GetIsOpen(control))
+                ToolTip.SetIsOpen(control, false);
+        }, TimeSpan.FromMilliseconds(_settingsToolTipDurationMs));
+    }
+
+    private sealed class SettingsPropertyObserver<T>(Action<T> onNext) : IObserver<T>
+    {
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void OnNext(T value) => onNext(value);
     }
 }

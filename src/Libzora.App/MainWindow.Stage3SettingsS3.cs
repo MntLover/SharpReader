@@ -51,7 +51,6 @@ public partial class MainWindow
             ShowLibraryPresenceIconCheck.IsChecked = _appSettings.ShowLibraryPresenceIcon;
             _showUnearnedReadingMedals = _appSettings.ShowUnearnedReadingMedals;
             ReadingMaterialsCollapsedByDefaultCheck.IsChecked = _appSettings.ReadingMaterialsCollapsedByDefault;
-            ReadingMaterialsMergeSourcesCheck.IsChecked = _appSettings.ReadingMaterialsMergeSources;
             AboutVersionText.Text = T("版本 {0}", ApplicationVersion.GetDisplayVersion(typeof(MainWindow).Assembly));
             CheckForUpdatesButton.IsEnabled = _updateService is not null;
             var updateSupported = _updateService is not null;

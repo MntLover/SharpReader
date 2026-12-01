@@ -2699,8 +2699,8 @@
 
             <!-- One settings destination; inactive categories and collapsed forms leave the focus tree. -->
             <Grid x:Name="SettingsPage" Classes="settingsPage" Grid.Column="1" Margin="30,36,30,18" IsVisible="False">
-                <Grid RowDefinitions="Auto,Auto,*,Auto" MaxWidth="740" HorizontalAlignment="Left" Width="{Binding Bounds.Width, ElementName=SettingsPage}">
-                    <StackPanel Spacing="0" Margin="6,0,0,0">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" MaxWidth="1120" HorizontalAlignment="Left" Width="{Binding Bounds.Width, ElementName=SettingsPage}">
+                    <StackPanel Spacing="0" Margin="8,0,20,0">
                         <StackPanel MinHeight="48" Spacing="3">
                         <TextBlock Text="{DynamicResource Ui.Auto.DF3D58C7D84B85F2}" Classes="pageTitle" TextWrapping="Wrap"
                                    ToolTip.Tip="{DynamicResource Ui.Auto.709BDE6F962E3F2A}" />
@@ -2776,7 +2776,7 @@
                                 <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Settings.LanguageHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <TextBlock Text="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                        <ComboBox x:Name="UiLanguageBox" Grid.Column="1" Width="180" SelectedIndex="0" SelectionChanged="UiLanguageBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14">
+                                        <ComboBox x:Name="UiLanguageBox" Grid.Column="1" Width="220" SelectedIndex="0" SelectionChanged="UiLanguageBox_SelectionChanged" AutomationProperties.Name="{DynamicResource Ui.Auto.3D13868593AE4EEB}" FontSize="14">
                                             <ComboBoxItem Content="简体中文" Tag="zh-CN" />
                                             <ComboBoxItem Content="繁體中文" Tag="zh-Hant" />
                                             <ComboBoxItem Content="English" Tag="en-US" />
@@ -2795,7 +2795,7 @@
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock ToolTip.Tip="{DynamicResource Ui.Appearance.MainThemeHint}" Text="{DynamicResource Ui.Appearance.MainTheme}" FontSize="14" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <local:LocalizedComboBox x:Name="MainThemeBox" Grid.Column="1" Width="180" SelectedIndex="0"
+                                        <local:LocalizedComboBox x:Name="MainThemeBox" Grid.Column="1" Width="220" SelectedIndex="0"
                                                   VerticalAlignment="Center" FontSize="14"
                                                   SelectionChanged="MainThemeBox_SelectionChanged"
                                                   AutomationProperties.Name="{DynamicResource Ui.Appearance.MainTheme}">
@@ -2825,7 +2825,7 @@
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock ToolTip.Tip="{DynamicResource Ui.Appearance.MainUiFontHint}" Text="{DynamicResource Ui.Appearance.MainUiFont}" FontSize="14" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <local:LocalizedComboBox x:Name="MainUiFontBox" Grid.Column="1" Width="180" SelectedIndex="0"
+                                        <local:LocalizedComboBox x:Name="MainUiFontBox" Grid.Column="1" Width="220" SelectedIndex="0"
                                                   VerticalAlignment="Center" FontSize="14"
                                                   SelectionChanged="MainUiFontBox_SelectionChanged"
                                                   AutomationProperties.Name="{DynamicResource Ui.Appearance.MainUiFont}">
@@ -2834,7 +2834,7 @@
                                         </local:LocalizedComboBox>
                                     </Grid>
                                 </Border>
-                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Network}" Classes="settingsSectionTitle" Margin="0,28,0,8" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Network}" Classes="settingsSectionTitle" Margin="8,28,8,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="NetworkEnabledCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.D7842A57D154C697}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.098925F827B88E7A}" AutomationProperties.Name="{DynamicResource Ui.Auto.098925F827B88E7A}" />
                                 <Border Classes="settingsRow">
                                     <Grid x:Name="TranslationGoogleProxyPane" ColumnDefinitions="*,220" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{DynamicResource Ui.Auto.8B7B5D7E5F3A1C20}">
@@ -2855,7 +2855,7 @@
                                 <ToggleSwitch x:Name="ShowSyncStatusIconCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.ShowSyncStatusIconHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Library.ShowSyncStatusIcon}" AutomationProperties.Name="{DynamicResource Ui.Library.ShowSyncStatusIcon}" />
                                 <ToggleSwitch x:Name="ShowLibraryPresenceIconCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.ShowPresenceIconHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Library.ShowPresenceIcon}" AutomationProperties.Name="{DynamicResource Ui.Library.ShowPresenceIcon}" />
                                 <ToggleSwitch x:Name="CollectionsMutuallyExclusiveCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.CollectionsMutuallyExclusiveHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.F6A273284E344858}" AutomationProperties.Name="{DynamicResource Ui.Auto.F6A273284E344858}" />
-                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Import}" Classes="settingsSectionTitle" Margin="0,28,0,8" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Settings.Group.Import}" Classes="settingsSectionTitle" Margin="8,28,8,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="AutoGenerateReaderFormatsCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.8B0CC19DB0791E72}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.55A2226420BCBF78}" AutomationProperties.Name="{DynamicResource Ui.Auto.55A2226420BCBF78}" />
                                 <Expander x:Name="SettingsCalibreExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.39F073ED740B19B8}" Tag="{DynamicResource Ui.Auto.76B87E0C608BEE4A}" AutomationProperties.Name="{DynamicResource Ui.Auto.39F073ED740B19B8}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border x:Name="SettingsCalibreSection" Padding="0">
@@ -2873,7 +2873,7 @@
                                                     </TextBox>
                                                     <!-- Keep the folder icon on the same right-hand
                                                          column as the expander chevron above. -->
-                                                    <Button x:Name="BrowseCalibreButton" Grid.Column="1" Content="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" ContentTemplate="{StaticResource BrowseFolderActionContent}" ToolTip.Tip="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" AutomationProperties.Name="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" Classes="quiet libraryToolbar" Width="20" MinWidth="20" Margin="0,0,-16,0" Click="BrowseCalibreButton_Click" />
+                                                    <Button x:Name="BrowseCalibreButton" Grid.Column="1" Content="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" ContentTemplate="{StaticResource BrowseFolderActionContent}" ToolTip.Tip="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" AutomationProperties.Name="{DynamicResource Ui.Auto.A8C81F93F2E0E3B6}" Classes="quiet libraryToolbar" Width="20" MinWidth="20" Margin="0" Click="BrowseCalibreButton_Click" />
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                                                     <Button x:Name="InstallCalibreButton" Content="{DynamicResource Ui.Auto.53E06E722B8528B0}" Classes="quiet" Click="InstallCalibreButton_Click" />
@@ -2894,7 +2894,7 @@
                                 <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Settings.OpenFormatHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                         <TextBlock Text="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                        <local:LocalizedComboBox x:Name="PreferredOpenFormatBox" Grid.Column="1" Width="180" SelectedIndex="0" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14">
+                                        <local:LocalizedComboBox x:Name="PreferredOpenFormatBox" Grid.Column="1" Width="220" SelectedIndex="0" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Ui.Auto.6FA2075CA9C20775}" FontSize="14">
                                             <ComboBoxItem Content="EPUB" Tag="epub" />
                                             <ComboBoxItem Content="PDF" Tag="pdf" />
                                             <ComboBoxItem Content="AZW3" Tag="azw3" />
@@ -2903,7 +2903,6 @@
                                     </Grid>
                                 </Border>
                                 <ToggleSwitch x:Name="ReadingMaterialsCollapsedByDefaultCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.737AC585CF7AD245}" AutomationProperties.Name="{DynamicResource Ui.Auto.737AC585CF7AD245}" IsVisible="False" />
-                                <ToggleSwitch x:Name="ReadingMaterialsMergeSourcesCheck" VerticalAlignment="Center" Classes="settingsToggle" Content="{DynamicResource Main.ReadingMaterials.MergeSources}" AutomationProperties.Name="{DynamicResource Main.ReadingMaterials.MergeSources}" ToolTip.Tip="{DynamicResource Ui.Settings.MergeReadingMaterialsHint}" />
                                 <Expander x:Name="SettingsLocalResourcesExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.CB3794787648BF83}" Tag="{DynamicResource Ui.Auto.ECFAB6DAC176937A}" AutomationProperties.Name="{DynamicResource Ui.Auto.CB3794787648BF83}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <StackPanel Spacing="16">
                                         <Border x:Name="LocalResourcesSettingsSection" Padding="0">
@@ -2970,7 +2969,7 @@
                                         </Border>
                                     </StackPanel>
                                 </Expander>
-                                <TextBlock Text="{DynamicResource Ui.Auto.1B0049FCFD4163FE}" Classes="settingsSectionTitle" Margin="0,28,0,8" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Auto.1B0049FCFD4163FE}" Classes="settingsSectionTitle" Margin="8,28,8,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="AiEnabledCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.0998EF96E5ED903E}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.538FD705CD18A10F}" AutomationProperties.Name="{DynamicResource Ui.Auto.538FD705CD18A10F}" />
                                 <Expander x:Name="SettingsAiExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.4E8CAA39D9545027}" Tag="{DynamicResource Ui.Auto.C2DB62BA340B2D27}" AutomationProperties.Name="{DynamicResource Ui.Auto.4E8CAA39D9545027}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border x:Name="ReaderAiSettingsPane" Padding="0" SizeChanged="ReaderAiSettingsPane_SizeChanged">
@@ -3310,7 +3309,7 @@
                                         </StackPanel>
                                     </Border>
                                 </Expander>
-                                <Border x:Name="SettingsReadingDataSection" Padding="0,12">
+                                <Border x:Name="SettingsReadingDataSection" Padding="8,12">
                                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="4" VerticalAlignment="Center">
                                             <TextBlock Text="{DynamicResource Ui.Auto.440C143379A34160}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -3322,8 +3321,8 @@
                                 </Border>
                             </StackPanel>
                             <StackPanel Spacing="16" x:Name="SettingsPluginsSection" IsVisible="False">
-                                <TextBlock Text="{DynamicResource Ui.Plugins.Hint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                <WrapPanel Orientation="Horizontal">
+                                <TextBlock Text="{DynamicResource Ui.Plugins.Hint}" Margin="8,0,8,0" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                                <WrapPanel Orientation="Horizontal" Margin="8,0,8,0">
                                     <Button x:Name="ImportPluginButton" Content="{DynamicResource Ui.Plugins.Import}" Margin="0,0,8,0" Click="ImportPluginButton_Click" />
                                     <Button x:Name="OpenPluginsFolderButton" Content="{DynamicResource Ui.Plugins.OpenFolder}" Classes="quiet" Click="OpenPluginsFolderButton_Click" />
                                     <Button x:Name="InstallPluginFromFolderButton" Content="{DynamicResource Ui.Plugins.InstallFolder}" Margin="8,0,0,0" Classes="quiet" IsVisible="False" Click="InstallPluginFromFolderButton_Click" />
@@ -3334,15 +3333,15 @@
                                               IsChecked="True"
                                               ToolTip.Tip="{DynamicResource Ui.Plugins.BackgroundTasksHint}"
                                               AutomationProperties.Name="{DynamicResource Ui.Plugins.BackgroundTasks}" />
-                                <TextBlock Text="{DynamicResource Ui.Plugins.BackgroundTasksHint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{DynamicResource Ui.Plugins.BackgroundTasksHint}" Margin="8,0,8,0" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="PluginDeveloperModeCheck"
                                               Content="{DynamicResource Ui.Plugins.DeveloperMode}"
                                               Classes="settingsToggle"
                                               ToolTip.Tip="{DynamicResource Ui.Plugins.DeveloperModeHint}"
                                               AutomationProperties.Name="{DynamicResource Ui.Plugins.DeveloperMode}" />
-                                <TextBlock Text="{DynamicResource Ui.Plugins.DeveloperModeHint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                <TextBlock x:Name="PluginsEmptyText" Text="{DynamicResource Ui.Plugins.Empty}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" IsVisible="False" />
-                                <StackPanel x:Name="PluginsPanel" Spacing="8" />
+                                <TextBlock Text="{DynamicResource Ui.Plugins.DeveloperModeHint}" Margin="8,0,8,0" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="PluginsEmptyText" Margin="8,0,8,0" Text="{DynamicResource Ui.Plugins.Empty}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" IsVisible="False" />
+                                <StackPanel x:Name="PluginsPanel" Margin="8,0,8,0" Spacing="8" />
                             </StackPanel>
                             <StackPanel Spacing="16" x:Name="SettingsAdvancedSection" IsVisible="False">
                                 <Expander x:Name="SettingsMcpExpander" IsExpanded="False" Classes="settingsExpander" Header="{DynamicResource Ui.Mcp.Title}" Tag="{DynamicResource Ui.Mcp.Description}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Title}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
@@ -3476,7 +3475,7 @@
                                         </StackPanel>
                                     </Border>
                                 </Expander>
-                                <Border BorderThickness="0" Padding="0,12">
+                                <Border BorderThickness="0" Padding="8,12">
                                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <ToolTip.Tip>
@@ -3525,12 +3524,12 @@
                                         Click="CheckForUpdatesButton_Click" />
                                 <TextBlock x:Name="AboutUpdateStatusText"
                                            IsVisible="False"
-                                           Margin="0,8,0,0"
+                                           Margin="8,8,8,0"
                                            Text="{DynamicResource Ui.Auto.8642A3F7563F3F16}"
                                            FontSize="12"
                                            Foreground="{DynamicResource MutedInkBrush}"
                                            TextWrapping="Wrap" />
-                                <Border BorderThickness="0" Padding="0,28,0,16">
+                                <Border BorderThickness="0" Padding="8,28,8,16">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24" VerticalAlignment="Top">
                                         <StackPanel Spacing="18">
                                             <TextBlock Text="{DynamicResource Ui.Auto.52D25A9E30BA94F1}" Classes="settingsSectionTitle" Margin="0,0,0,2" TextWrapping="Wrap" />
@@ -3553,7 +3552,7 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
-                    <Border x:Name="SettingsS3ActionBar" Grid.Row="3" IsVisible="False" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PaperBrush}" Padding="0,12,0,0">
+                    <Border x:Name="SettingsS3ActionBar" Grid.Row="3" IsVisible="False" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PaperBrush}" Margin="8,0,20,0" Padding="0,12,0,0">
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="S3DraftStatusText" FontSize="12" TextWrapping="Wrap" />
                             <WrapPanel Orientation="Horizontal">
