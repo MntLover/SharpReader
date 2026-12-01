@@ -2182,10 +2182,6 @@
                                     Classes="quiet libraryToolbar"
                                     IsEnabled="False"
                                     Click="DeleteDeviceResourceButton_Click" />
-                            <Button x:Name="RefreshDeviceResourcesButton" Content="{DynamicResource Ui.Auto.AEE88743413144A2}"
-                                    ContentTemplate="{StaticResource LibraryRefreshActionContent}"
-                                    Classes="quiet libraryToolbar"
-                                    Click="RefreshDeviceResourcesButton_Click" />
                         </StackPanel>
                     </Grid>
 
@@ -2507,7 +2503,6 @@
                                Grid.Row="1" Grid.ColumnSpan="2" Margin="6,4,6,0" VerticalAlignment="Center"
                                IsVisible="False" />
                     <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,6,0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="RefreshReadingDashboardButton" Content="{DynamicResource Ui.Auto.BC87A4121A0873B3}" ContentTemplate="{StaticResource LibraryRefreshActionContent}" Classes="quiet libraryToolbar" Click="RefreshReadingDashboardButton_Click" />
                         <Button x:Name="ExportReadingDashboardButton" Content="{DynamicResource Ui.Auto.E40A628FFEC72072}" ContentTemplate="{StaticResource LibraryExportActionContent}" Classes="quiet libraryToolbar" Click="ExportReadingDashboardButton_Click" />
                     </StackPanel>
                 </Grid>

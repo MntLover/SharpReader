@@ -3333,7 +3333,7 @@ Questa esecuzione si è interrotta in anticipo perché il servizio online ha ric
     <x:String x:Key="Ui.Auto.8293A44C5A58AD26">Libro attuale completato; invio interrotto.</x:String>
     <x:String x:Key="Ui.Auto.52119B516D9828A7">Libro attuale completato; invio interrotto: {0} libri riusciti, {1} non riusciti.</x:String>
     <x:String x:Key="Ui.Auto.F62F58BE54A10962">Importato</x:String>
-    <x:String x:Key="Ui.Auto.92CC6FAF50D6420A">Importati {0} file, ma non è stato possibile aggiornare la cache delle risorse del dispositivo. Fai clic su Aggiorna.</x:String>
+    <x:String x:Key="Ui.Auto.ACA5E95D611E3434">Importati {0} file, ma non è stato ancora possibile aggiornare l’elenco delle risorse del dispositivo.</x:String>
     <x:String x:Key="Ui.Auto.1EE2EF701C047E1F">Spostati {0} libri nel cestino.</x:String>
     <x:String x:Key="Ui.Auto.91FAFC0F417BA173">Spostato «{0}» nel cestino.</x:String>
     <x:String x:Key="Ui.Auto.3F7C9555153768D6">Ripristinati i numeri di pagina originali del PDF.</x:String>

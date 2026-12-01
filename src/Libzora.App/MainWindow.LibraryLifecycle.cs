@@ -338,6 +338,7 @@ public partial class MainWindow
         UiText.LanguageChanged -= TrayLanguageChanged;
         UiText.LanguageChanged -= MacMenuLanguageChanged;
         _stage3Timer.Stop();
+        _readingDashboardRefreshTimer.Stop();
         _deviceChangeDebounceTimer.Stop();
         DisposeDeviceChangeNotifier();
         _s3SyncTimer.Stop();
@@ -474,6 +475,8 @@ public partial class MainWindow
         {
             await RefreshLibraryAsync();
             await RefreshCollectionsAsync();
+            if (ReadingDashboardPage.IsVisible && !ReaderRoot.IsVisible)
+                ScheduleReadingDashboardRefresh();
             if (needsSync) HandleLocalDataChanged(LocalDataChangeKind.Library);
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)

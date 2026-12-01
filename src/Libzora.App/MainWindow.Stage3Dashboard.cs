@@ -70,6 +70,32 @@ public partial class MainWindow
         }
     }
 
+    private void ScheduleReadingDashboardRefresh()
+    {
+        if (!ReadingDashboardPage.IsVisible || ReaderRoot.IsVisible || _lifetimeCancellation.IsCancellationRequested)
+            return;
+        _readingDashboardRefreshTimer.Stop();
+        _readingDashboardRefreshTimer.Start();
+    }
+
+    private void OnStage3WindowActivated()
+    {
+        if (!IsLoaded || !LibraryRoot.IsVisible || ReaderRoot.IsVisible || _lifetimeCancellation.IsCancellationRequested)
+            return;
+        if (ReadingDashboardPage.IsVisible)
+        {
+            ScheduleReadingDashboardRefresh();
+        }
+        else if (DeviceResourcePage.IsVisible
+            && CurrentDevice is not null
+            && !_deviceResourceBusy
+            && !_isTransferring
+            && !_deviceEjectInProgress)
+        {
+            _ = RefreshDeviceResourcesAsync(forceRefresh: true, preserveExisting: true);
+        }
+    }
+
     private void RefreshReadingDashboardLocalizedText()
     {
         if (ReadingDashboardPage.IsVisible && _readingMedalsDashboard is { } dashboard)
@@ -262,9 +288,6 @@ public partial class MainWindow
             });
         }
     }
-
-    private async void RefreshReadingDashboardButton_Click(object? sender, RoutedEventArgs e) =>
-        await RefreshReadingDashboardAsync();
 
     private async void ExportReadingDashboardButton_Click(object? sender, RoutedEventArgs e)
     {

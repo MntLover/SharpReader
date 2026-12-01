@@ -74,6 +74,7 @@ public partial class MainWindow
     private TaskCompletionSource<bool>? _devicePromptCompletion;
     private bool _stage3Ready;
     private bool _deviceResourceBusy;
+    private bool _deviceResourceRefreshInProgress;
     private KindleResourceKind _deviceResourceKind = KindleResourceKind.Font;
     private static readonly HashSet<string> LocalDictionaryExtensions =
         new([".mdx", ".azw", ".mobi", ".prc", ".txt", ".tsv", ".csv"], StringComparer.OrdinalIgnoreCase);
@@ -99,6 +100,10 @@ public partial class MainWindow
     private ReadingPeriod _readingDashboardPeriod = ReadingPeriod.Week;
     private IReadOnlyList<ReadingDashboardDay> _readingDashboardDailyReading = [];
     private int _readingDashboardGeneration;
+    private readonly DispatcherTimer _readingDashboardRefreshTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(250)
+    };
     private bool _readingMaterialsExportMode;
     private bool _readingMaterialsExportInProgress;
     private Popup? _readingMaterialPreviewPopup;
@@ -267,7 +272,9 @@ public partial class MainWindow
             // quiet 6s/15s fallback rather than opening COM/MTP every 500ms.
             // Without a notifier (Linux, or failed native registration), use
             // the 500ms timer on every page so a ready mount need not wait 15s.
-            if (_deviceChangeNotifier is not null && !DevicePage.IsVisible)
+            var watchingMassStorageResources = DeviceResourcePage.IsVisible
+                && CurrentDevice?.Transport == KindleTransport.MassStorage;
+            if (_deviceChangeNotifier is not null && !DevicePage.IsVisible && !watchingMassStorageResources)
             {
                 var idleTickDivisor = OperatingSystem.IsMacOS() ? 2 : 5;
                 if (++_stage3IdleTicks % idleTickDivisor != 0) return;
@@ -279,6 +286,13 @@ public partial class MainWindow
             await RefreshDevicesAsync(scanBooks: DevicePage.IsVisible);
         };
         _stage3Timer.Start();
+        _readingDashboardRefreshTimer.Tick += async (_, _) =>
+        {
+            _readingDashboardRefreshTimer.Stop();
+            if (ReadingDashboardPage.IsVisible && !ReaderRoot.IsVisible && !_lifetimeCancellation.IsCancellationRequested)
+                await RefreshReadingDashboardAsync();
+        };
+        Activated += (_, _) => OnStage3WindowActivated();
         _taskSpinnerTimer.Tick += (_, _) => TickTaskSpinner();
         _deviceStatusToastTimer.Tick += (_, _) =>
         {

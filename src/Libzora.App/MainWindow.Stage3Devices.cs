@@ -206,7 +206,15 @@ public partial class MainWindow
             if (scanBooks && (deviceChanged || !_deviceBooksLoaded || _deviceBooksDirty))
                 await RefreshDeviceBooksAsync(cancellationToken);
             if (!IsCurrentDevice(connected)) return;
-            if (deviceChanged && DeviceResourcePage.IsVisible) await RefreshDeviceResourcesAsync();
+            if (DeviceResourcePage.IsVisible
+                && (deviceChanged
+                    || (connected.Transport == KindleTransport.MassStorage
+                        && !_deviceResourceBusy
+                        && !_isTransferring
+                        && !_deviceEjectInProgress)))
+            {
+                await RefreshDeviceResourcesAsync(forceRefresh: true, preserveExisting: !deviceChanged);
+            }
             if (!IsCurrentDevice(connected)) return;
             if (deviceChanged && ReadingMaterialsPage.IsVisible) await RefreshReadingMaterialsAsync();
         }

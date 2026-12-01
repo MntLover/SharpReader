@@ -609,6 +609,50 @@ public sealed partial class SettingsTests
     });
 
     [Fact]
+    public Task DeviceResourcesAutoRefreshWithoutManualRefreshButton() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        Assert.Null(scope.Window.FindControl<Button>("RefreshDeviceResourcesButton"));
+
+        var device = Reader(scope, "RES-AUTO", ReaderDeviceProfiles.Kindle);
+        var fontA = new KindleDeviceResource
+        {
+            Kind = KindleResourceKind.Font,
+            RelativePath = "fonts/A.ttf",
+            Size = 100
+        };
+        var fontB = new KindleDeviceResource
+        {
+            Kind = KindleResourceKind.Font,
+            RelativePath = "fonts/B.ttf",
+            Size = 200
+        };
+        IReadOnlyList<KindleDeviceResource> fonts = [fontA];
+        var service = new ReaderService
+        {
+            Devices = [device],
+            ResourcesReader = kind => kind == KindleResourceKind.Font ? fonts : []
+        };
+        await UseReaderServiceAsync(scope, service);
+        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+
+        await scope.Call<Task>("OpenDeviceResourcePageAsync", KindleResourceKind.Font);
+        Assert.Single(scope.Window.DeviceResources);
+        scope.Get<ListBox>("DeviceResourceList").SelectedItem = scope.Window.DeviceResources[0];
+
+        fonts = [fontA, fontB];
+        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+        Assert.Equal(2, scope.Window.DeviceResources.Count);
+        Assert.Equal("fonts/A.ttf", (scope.Get<ListBox>("DeviceResourceList").SelectedItem as KindleDeviceResource)?.RelativePath);
+
+        service.Devices = [];
+        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+        Assert.Empty(scope.Window.DeviceResources);
+        Assert.Contains("未检测到设备", scope.Get<TextBlock>("DeviceResourceDeviceText").Text);
+        Assert.Contains("请先连接设备", scope.Get<TextBlock>("DeviceResourceStatusText").Text);
+    });
+
+    [Fact]
     public Task DeviceCompatibilityPreservesNoteSourceAndReadOnlyCapabilities() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
@@ -942,8 +986,9 @@ public sealed partial class SettingsTests
                 ?? Task.FromResult<IReadOnlyList<KindleBook>>([]);
         }
         public Task<IReadOnlyList<KindleBook>> GetCachedBooksAsync(KindleDevice device, CancellationToken cancellationToken = default) => Task.FromResult(CachedBooks);
+        public Func<KindleResourceKind, IReadOnlyList<KindleDeviceResource>>? ResourcesReader { get; init; }
         public Task<IReadOnlyList<KindleDeviceResource>> ScanResourcesAsync(KindleDevice device, KindleResourceKind kind, CancellationToken cancellationToken = default)
-        { ContentRequests++; ResourceRequests++; return Task.FromResult<IReadOnlyList<KindleDeviceResource>>([]); }
+        { ContentRequests++; ResourceRequests++; return Task.FromResult<IReadOnlyList<KindleDeviceResource>>(ResourcesReader?.Invoke(kind) ?? []); }
         public Task<IReadOnlyList<KindleClipping>> ReadClippingsAsync(KindleDevice device, CancellationToken cancellationToken = default, int maxItems = int.MaxValue)
         { ContentRequests++; NotesRequests++; return NotesReader?.Invoke(cancellationToken) ?? Task.FromResult(Notes); }
         public Task SendBookAsync(KindleDevice device, BookFile bookFile, string sourcePath, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default, string? coverOverridePath = null) => SendHandler?.Invoke(bookFile) ?? throw new NotSupportedException();

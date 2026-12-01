@@ -292,6 +292,11 @@ public partial class MainWindow
         {
             await RefreshReadingMaterialsIfDirtyAsync()
                 .WaitAsync(ReaderCloseCheckpointTimeout);
+            if (ReadingDashboardPage.IsVisible)
+            {
+                await RefreshReadingDashboardAsync()
+                    .WaitAsync(ReaderCloseCheckpointTimeout);
+            }
         }
         catch
         {

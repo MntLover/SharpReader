@@ -42,6 +42,12 @@ public partial class MainWindow
         if (kind == LocalDataChangeKind.Library)
         {            _ = RefreshBookSyncStatusesAsync(_lifetimeCancellation.Token);
         }
+        if (kind is not (LocalDataChangeKind.Settings or LocalDataChangeKind.ReadingLayout)
+            && ReadingDashboardPage.IsVisible
+            && !ReaderRoot.IsVisible)
+        {
+            ScheduleReadingDashboardRefresh();
+        }
         if (!_s3SyncBusy && _s3SyncStoredSettings.Settings is { Enabled: true, IsConfigured: true, HasChosenCustomProvider: true })
             UpdateS3SyncIndicator(S3SyncIndicatorState.Pending);
         if (!IsAutomaticS3SyncReady())

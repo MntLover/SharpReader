@@ -2590,7 +2590,6 @@
   "已完成当前书籍，发送已停止。": "Das aktuelle Buch ist fertig; das Senden wurde angehalten.",
   "已完成当前书籍，发送已停止：成功 {0} 本，失败 {1} 本。": "Das aktuelle Buch ist fertig; das Senden wurde angehalten: {0} erfolgreich, {1} fehlgeschlagen.",
   "已导入": "Importiert",
-  "已导入 {0} 个文件，但设备资源缓存刷新失败，请点击刷新。": "{0} Dateien importiert, aber der Geräteelementcache konnte nicht aktualisiert werden. Klicken Sie auf Aktualisieren.",
   "已将 {0} 本书移入回收站。": "{0} Bücher in den Papierkorb verschoben.",
   "已将《{0}》移入回收站。": "„{0}“ in den Papierkorb verschoben.",
   "已恢复 PDF 自带页码。": "Die in der PDF enthaltenen Seitenzahlen wurden wiederhergestellt.",
@@ -2831,5 +2830,6 @@
   "买断订阅": "Dauerzugang",
   "插件功能": "Erweiterungsfunktionen",
   "右开": "Von rechts nach links",
-  "左开": "Von links nach rechts"
+  "左开": "Von links nach rechts",
+  "已导入 {0} 个文件，但设备资源列表暂未刷新。": "{0} Dateien importiert, aber die Geräteliste konnte noch nicht aktualisiert werden."
 }

@@ -254,6 +254,7 @@ public partial class MainWindow
         _allowWindowCloseForDataRootSwitch = true;
         _applicationShuttingDown = true;
         _stage3Timer.Stop();
+        _readingDashboardRefreshTimer.Stop();
         _deviceChangeDebounceTimer.Stop();
         _s3SyncTimer.Stop();
         _s3LocalChangeSyncTimer.Stop();

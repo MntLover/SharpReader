@@ -215,6 +215,13 @@ public partial class MainWindow
             DeviceResourceList.SelectedItem = null;
             ExportDeviceResourceButton.IsEnabled = false;
             DeleteDeviceResourceButton.IsEnabled = false;
+            if (device is null)
+            {
+                DeviceResourceDeviceText.Text = T("未检测到设备");
+                DeviceResourceCountText.Text = T("0 个文件");
+                DeviceResourceStatusText.Text = T("请先连接设备。");
+                DeviceResourceEmptyText.IsVisible = true;
+            }
         }
     }
 

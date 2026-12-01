@@ -35,16 +35,20 @@ public partial class MainWindow
         ShowStage3Page(DeviceResourcePage);
         DeviceResourcePageTitle.Text = kind == KindleResourceKind.Font ? T("字体管理") : T("字典管理");
         UpdateDeviceResourceCapabilities();
-        await RefreshDeviceResourcesAsync();
+        await RefreshDeviceResourcesAsync(forceRefresh: true);
     }
 
-    private async Task RefreshDeviceResourcesAsync(bool forceRefresh = false)
+    private async Task RefreshDeviceResourcesAsync(bool forceRefresh = false, bool preserveExisting = false)
     {
+        if (preserveExisting && _deviceResourceRefreshInProgress) return;
         var resourceKind = _deviceResourceKind;
-        DeviceResources.Clear();
-        DeviceResourceList.SelectedItem = null;
-        ExportDeviceResourceButton.IsEnabled = false;
-        DeleteDeviceResourceButton.IsEnabled = false;
+        if (!preserveExisting)
+        {
+            DeviceResources.Clear();
+            DeviceResourceList.SelectedItem = null;
+            ExportDeviceResourceButton.IsEnabled = false;
+            DeleteDeviceResourceButton.IsEnabled = false;
+        }
         UpdateDeviceResourceCapabilities();
         if (_kindle is null || CurrentDevice is not { } device)
         {
@@ -62,16 +66,19 @@ public partial class MainWindow
             DeviceResourceEmptyText.IsVisible = false;
             return;
         }
+        _deviceResourceRefreshInProgress = true;
         try
         {
             if (_deviceWarmTask is not null)
                 await _deviceWarmTask;
             if (!IsCurrentDevice(device) || resourceKind != _deviceResourceKind) return;
             var cacheKey = BuildDeviceCacheKey(device);
-            if (!forceRefresh && _deviceResourceCache.TryGetValue((cacheKey, resourceKind), out var cached))
+            if (_deviceResourceCache.TryGetValue((cacheKey, resourceKind), out var cached))
             {
-                ApplyDeviceResources(cached, device);
-                return;
+                if (!preserveExisting)
+                    ApplyDeviceResources(cached, device);
+                if (!forceRefresh)
+                    return;
             }
 
             var resources = await _kindle.ScanResourcesAsync(device, resourceKind, _lifetimeCancellation.Token);
@@ -87,7 +94,12 @@ public partial class MainWindow
             DeviceResourceDeviceText.Text = device.Name;
             DeviceResourceCountText.Text = T("读取失败");
             DeviceResourceStatusText.Text = T("读取失败：{0}", UiText.Localize(exception.Message));
-            DeviceResourceEmptyText.IsVisible = true;
+            if (!preserveExisting || DeviceResources.Count == 0)
+                DeviceResourceEmptyText.IsVisible = true;
+        }
+        finally
+        {
+            _deviceResourceRefreshInProgress = false;
         }
     }
 
@@ -185,16 +197,48 @@ public partial class MainWindow
     {
         if (!IsCurrentDevice(device)) return;
         UpdateDeviceResourceCapabilities();
-        DeviceResources.Clear();
-        DeviceResourceList.SelectedItem = null;
-        ExportDeviceResourceButton.IsEnabled = false;
-        DeleteDeviceResourceButton.IsEnabled = false;
-        foreach (var resource in resources) DeviceResources.Add(resource);
+        var selectedPath = (DeviceResourceList.SelectedItem as KindleDeviceResource)?.RelativePath;
+        if (!AreSameDeviceResources(DeviceResources, resources))
+        {
+            DeviceResources.Clear();
+            foreach (var resource in resources) DeviceResources.Add(resource);
+            var restored = selectedPath is null
+                ? null
+                : DeviceResources.FirstOrDefault(resource => string.Equals(
+                    resource.RelativePath,
+                    selectedPath,
+                    StringComparison.OrdinalIgnoreCase));
+            DeviceResourceList.SelectedItem = restored;
+            var hasSelection = restored is not null && device.Profile.SupportsResource(_deviceResourceKind);
+            ExportDeviceResourceButton.IsEnabled = hasSelection;
+            DeleteDeviceResourceButton.IsEnabled = hasSelection;
+        }
         DeviceResourceDeviceText.Text = _deviceDisplayName ?? device.Name;
         DeviceResourceCountText.Text = T("{0} 个文件", resources.Count);
         DeviceResourceStatusText.Text = device.Profile.SupportsResource(_deviceResourceKind)
             ? T("已读取 {0} 个文件", resources.Count) : T("当前设备暂不支持此资源管理功能。");
         DeviceResourceEmptyText.IsVisible = resources.Count == 0;
+    }
+
+    private static bool AreSameDeviceResources(
+        IReadOnlyList<KindleDeviceResource> current,
+        IReadOnlyList<KindleDeviceResource> incoming)
+    {
+        if (current.Count != incoming.Count) return false;
+        for (var i = 0; i < current.Count; i++)
+        {
+            var left = current[i];
+            var right = incoming[i];
+            if (left.Kind != right.Kind
+                || left.Size != right.Size
+                || left.ModifiedAt != right.ModifiedAt
+                || !string.Equals(left.RelativePath, right.RelativePath, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(left.Sha256, right.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static string BuildDeviceCacheKey(KindleDevice device) =>
@@ -263,15 +307,6 @@ public partial class MainWindow
 
     private async void FontManagementButton_Click(object? sender, RoutedEventArgs e) => await OpenDeviceResourcePageAsync(KindleResourceKind.Font);
     private async void DictionaryManagementButton_Click(object? sender, RoutedEventArgs e) => await OpenDeviceResourcePageAsync(KindleResourceKind.Dictionary);
-
-    private async void RefreshDeviceResourcesButton_Click(object? sender, RoutedEventArgs e)
-    {
-        await RefreshDevicesAsync(scanBooks: false);
-        if (CurrentDevice is { } device)
-            await RefreshDeviceResourceCachesAsync(device);
-        else
-            await RefreshDeviceResourcesAsync(forceRefresh: true);
-    }
 
     private async void ImportDeviceResourceButton_Click(object? sender, RoutedEventArgs e)
     {
@@ -567,7 +602,7 @@ public partial class MainWindow
             InvalidateCurrentDeviceResourceCaches();
             if (CurrentDevice is { } currentDevice && !await RefreshDeviceResourceCachesAsync(currentDevice))
             {
-                DeviceResourceStatusText.Text = T("已导入 {0} 个文件，但设备资源缓存刷新失败，请点击刷新。", paths.Length);
+                DeviceResourceStatusText.Text = T("已导入 {0} 个文件，但设备资源列表暂未刷新。", paths.Length);
                 HideTransferToast();
                 return;
             }

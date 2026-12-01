@@ -106,4 +106,44 @@ public sealed partial class SettingsTests
         var todayColumn = Assert.Single(scope.Window.DashboardDays, day => !string.IsNullOrEmpty(day.TimeLabel));
         Assert.Contains(expectedToken, todayColumn.DetailLabel, StringComparison.OrdinalIgnoreCase);
     });
+
+    [Fact]
+    public Task ReadingDashboard_AutoRefreshesWithoutManualRefreshButton() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        Assert.Null(scope.Window.FindControl<Button>("RefreshReadingDashboardButton"));
+
+        var bookId = Guid.NewGuid();
+        var fileId = Guid.NewGuid();
+        await using (var connection = new SqliteConnection($"Data Source={scope.Paths.Database}"))
+        {
+            await connection.OpenAsync();
+            using var insert = connection.CreateCommand();
+            insert.CommandText = """
+                INSERT INTO Books (Id, Title, Authors, CreatedAt, UpdatedAt)
+                VALUES ($bookId, 'Auto Refresh Book', 'Author', $time, $time);
+                INSERT INTO BookFiles (Id, BookId, Format, RelativePath, Size, Sha256)
+                VALUES ($fileId, $bookId, 'epub', 'library/auto/book.epub', 1, $hash);
+                """;
+            insert.Parameters.AddWithValue("$bookId", bookId.ToString());
+            insert.Parameters.AddWithValue("$fileId", fileId.ToString());
+            insert.Parameters.AddWithValue("$time", DateTimeOffset.UtcNow.ToString("O"));
+            insert.Parameters.AddWithValue("$hash", new string('d', 64));
+            await insert.ExecuteNonQueryAsync();
+        }
+
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingDashboardPage"), null);
+        await scope.Call<Task>("RefreshReadingDashboardAsync");
+        Assert.Empty(scope.Window.DashboardRecentItems);
+
+        var reader = scope.Field<ReaderDataService>("_readerData");
+        await reader.AddReadingTimeAsync(bookId, fileId, activeSeconds: 180, progressPercent: 15, completedChapters: 1, totalChapters: 5);
+
+        await Task.Delay(400);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { });
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        await Task.Delay(50);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Single(scope.Window.DashboardRecentItems);
+    });
 }
