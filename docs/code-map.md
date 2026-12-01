@@ -93,6 +93,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.KreaderValidation*.cs` | Debug-only Kreader validation and layout diagnostics. |
 | `MainWindow.ReaderLinuxTextFallback*.cs`, `ReaderLinuxTextFallbackVerticalPage*.cs` | Linux plain-text fallback surface (render, paging, content, vertical page, input). |
 | `MainWindow.ReaderNavigation.cs` | Return-to-library navigation and native menus. |
+| `MainWindow.ReaderSeries.cs` | In-reader series volume switcher menu and end-of-book next-volume prompt. |
 
 ### Stage 3 (devices, dashboard, settings)
 
@@ -129,10 +130,10 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.LibraryImport.cs` | File/folder import, format selection, conflicts. |
 | `MainWindow.LibraryActions.cs` | Drag and drop, open, delete, rename. |
 | `MainWindow.BookContextMenu.cs`, `MainWindow.BookContextMenu.Series.cs` | Context menu construction for single books and stacked series. |
-| `MainWindow.BookMutations.cs`, `MainWindow.BookMutations.Series.cs` | Favourite, reading status, collections, conversion and series batch mutations. |
+| `MainWindow.BookMutations.cs`, `MainWindow.BookMutations.Series.cs`, `MainWindow.BookMutations.Batch.cs` | Favourite, reading status, collections, conversion, series management and batch metadata edits. |
 | `MainWindow.LibraryDialogs.cs` | Confirmation, message and collection overlays. |
 | `MainWindow.LibraryFiltering.cs` | Search, filters, view mode, pagination. |
-| `MainWindow.LibrarySeries.cs`, `MainWindow.LibrarySeries.Scroll.cs` | Series stack expansion, horizontal drag/overscroll bounce, and front-volume promotion on the computer and device shelves. |
+| `MainWindow.LibrarySeries.cs`, `MainWindow.LibrarySeries.Selection.cs`, `MainWindow.LibrarySeries.Scroll.cs` | Series stack expansion, partial multi-select, keyboard navigation, horizontal drag/overscroll bounce, and front-volume promotion on the computer and device shelves. |
 | `MainWindow.BookInteractions*.cs` | Card/grid pointer handling, rubber band, collection drag, detail actions. |
 | `MainWindow.WindowChrome.cs` | Title bar, window-state animation, accessibility tooltips. |
 | `MainWindow.Settings*.cs`, `MainWindow.Plugins.cs` | Settings page shell (expanders, search, persistence, Kindle email) and plugin UI. |

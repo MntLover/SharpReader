@@ -83,9 +83,10 @@ public sealed partial class SqliteBookLibraryService
         var authors = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
         var tags = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
         var categories = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var series = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
 
         var bookCommand = connection.CreateCommand();
-        bookCommand.CommandText = "SELECT Authors, Tags, Category FROM Books;";
+        bookCommand.CommandText = "SELECT Authors, Tags, Category, Series FROM Books;";
         await using (var reader = await bookCommand.ExecuteReaderAsync(cancellationToken))
         {
             while (await reader.ReadAsync(cancellationToken))
@@ -93,6 +94,7 @@ public sealed partial class SqliteBookLibraryService
                 AddFilterValues(authors, reader.IsDBNull(0) ? null : reader.GetString(0));
                 AddFilterValues(tags, reader.IsDBNull(1) ? null : reader.GetString(1));
                 AddFilterValues(categories, reader.IsDBNull(2) ? null : reader.GetString(2), split: false);
+                AddFilterValues(series, reader.IsDBNull(3) ? null : reader.GetString(3), split: false);
             }
         }
 
@@ -112,10 +114,11 @@ public sealed partial class SqliteBookLibraryService
             authors.Order(StringComparer.CurrentCultureIgnoreCase).ToArray(),
             tags.Order(StringComparer.CurrentCultureIgnoreCase).ToArray(),
             formats.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
-            categories.Order(StringComparer.CurrentCultureIgnoreCase).ToArray());
+            categories.Order(StringComparer.CurrentCultureIgnoreCase).ToArray(),
+            series.Order(StringComparer.CurrentCultureIgnoreCase).ToArray());
     }
 
-    public async Task<LibraryPageResult> SearchPageAsync(
+    public Task<LibraryPageResult> SearchPageAsync(
         string? query = null,
         string? author = null,
         string? tag = null,
@@ -127,7 +130,65 @@ public sealed partial class SqliteBookLibraryService
         LibrarySortMode sortMode = LibrarySortMode.UpdatedDescending,
         int pageIndex = 0,
         int pageSize = 200,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SearchPageCoreAsync(
+            query,
+            author,
+            tag,
+            format,
+            category,
+            series: null,
+            collectionId,
+            readingStatus,
+            favorite,
+            sortMode,
+            pageIndex,
+            pageSize,
+            cancellationToken);
+
+    public Task<LibraryPageResult> SearchPageBySeriesAsync(
+        string? query = null,
+        string? author = null,
+        string? tag = null,
+        string? format = null,
+        string? category = null,
+        string? series = null,
+        Guid? collectionId = null,
+        LibraryReadingStatus? readingStatus = null,
+        bool? favorite = null,
+        LibrarySortMode sortMode = LibrarySortMode.UpdatedDescending,
+        int pageIndex = 0,
+        int pageSize = 200,
+        CancellationToken cancellationToken = default) =>
+        SearchPageCoreAsync(
+            query,
+            author,
+            tag,
+            format,
+            category,
+            series,
+            collectionId,
+            readingStatus,
+            favorite,
+            sortMode,
+            pageIndex,
+            pageSize,
+            cancellationToken);
+
+    private async Task<LibraryPageResult> SearchPageCoreAsync(
+        string? query,
+        string? author,
+        string? tag,
+        string? format,
+        string? category,
+        string? series,
+        Guid? collectionId,
+        LibraryReadingStatus? readingStatus,
+        bool? favorite,
+        LibrarySortMode sortMode,
+        int pageIndex,
+        int pageSize,
+        CancellationToken cancellationToken)
     {
         pageIndex = Math.Max(0, pageIndex);
         pageSize = Math.Clamp(pageSize, 1, 500);
@@ -145,6 +206,7 @@ public sealed partial class SqliteBookLibraryService
                 tag,
                 format,
                 category,
+                series,
                 collectionId,
                 readingStatus,
                 favorite,
@@ -162,11 +224,12 @@ public sealed partial class SqliteBookLibraryService
             category,
             collectionId,
             readingStatus,
-            favorite);
+            favorite,
+            series);
 
         var countCommand = connection.CreateCommand();
         countCommand.CommandText = $"SELECT COUNT(*) FROM Books b {where};";
-        AddLibrarySearchParameters(countCommand, query, author, tag, format, category, collectionId, readingStatus);
+        AddLibrarySearchParameters(countCommand, query, author, tag, format, category, collectionId, readingStatus, series);
         var totalCount = Convert.ToInt32(await countCommand.ExecuteScalarAsync(cancellationToken));
 
         var command = connection.CreateCommand();
@@ -178,7 +241,7 @@ public sealed partial class SqliteBookLibraryService
             ORDER BY {GetLibrarySortSql(sortMode)}
             LIMIT $limit OFFSET $offset;
             """;
-        AddLibrarySearchParameters(command, query, author, tag, format, category, collectionId, readingStatus);
+        AddLibrarySearchParameters(command, query, author, tag, format, category, collectionId, readingStatus, series);
         command.Parameters.AddWithValue("$limit", pageSize);
         command.Parameters.AddWithValue("$offset", (long)pageIndex * pageSize);
 
@@ -198,6 +261,68 @@ public sealed partial class SqliteBookLibraryService
         }
 
         return new LibraryPageResult(books, totalCount);
+    }
+
+    public async Task<IReadOnlyList<Book>> SearchFilteredAsync(
+        string? query = null,
+        string? author = null,
+        string? tag = null,
+        string? format = null,
+        string? category = null,
+        string? series = null,
+        Guid? collectionId = null,
+        LibraryReadingStatus? readingStatus = null,
+        bool? favorite = null,
+        LibrarySortMode sortMode = LibrarySortMode.UpdatedDescending,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        var text = query?.Trim() ?? string.Empty;
+        var pinyinQuery = PinyinSearchIndex.NormalizeQuery(text);
+        var usePinyinSearch = text.Length > 0 && pinyinQuery.Length > 0;
+        var sqlQuery = usePinyinSearch ? null : query;
+
+        var where = BuildLibrarySearchWhere(
+            sqlQuery,
+            author,
+            tag,
+            format,
+            category,
+            collectionId,
+            readingStatus,
+            favorite,
+            series);
+        var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT b.Id, b.Title, b.Authors, b.Series, b.SeriesIndex, b.Description, b.Tags, b.Category, b.IsFavorite, b.ReadingStatus, b.CoverPath, b.CreatedAt, b.UpdatedAt,
+                   b.Publisher, b.PublishDate, b.Isbn, b.PageCount, b.Binding, b.OnlineRating, b.OnlineRatingCount
+            FROM Books b
+            {where}
+            ORDER BY {GetLibrarySortSql(sortMode)};
+            """;
+        AddLibrarySearchParameters(command, sqlQuery, author, tag, format, category, collectionId, readingStatus, series);
+
+        var books = new List<Book>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var book = ReadBook(reader);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!usePinyinSearch || MatchesLibrarySearch(book, text, pinyinQuery))
+                    books.Add(book);
+            }
+        }
+
+        var filesByBook = await ReadFilesByBookAsync(connection, books.Select(book => book.Id), cancellationToken);
+        var collectionsByBook = await ReadCollectionIdsByBookAsync(connection, books.Select(book => book.Id), cancellationToken);
+        foreach (var book in books)
+        {
+            book.Files = filesByBook.GetValueOrDefault(book.Id) ?? [];
+            book.CollectionIds = collectionsByBook.GetValueOrDefault(book.Id) ?? [];
+        }
+
+        return books;
     }
 
     public async Task<IReadOnlyList<LibraryCollectionSummary>> GetCollectionSummariesAsync(
@@ -375,7 +500,8 @@ public sealed partial class SqliteBookLibraryService
         string? category,
         Guid? collectionId,
         LibraryReadingStatus? readingStatus,
-        bool? favorite)
+        bool? favorite,
+        string? series = null)
     {
         var clauses = new List<string> { "WHERE 1 = 1" };
         clauses.Add("AND ($query = '' OR b.Title LIKE $like OR b.Authors LIKE $like OR b.Tags LIKE $like OR b.Series LIKE $like)");
@@ -387,6 +513,8 @@ public sealed partial class SqliteBookLibraryService
             clauses.Add("AND EXISTS (SELECT 1 FROM BookFiles f WHERE f.BookId = b.Id AND lower(f.Format) = lower($format))");
         if (!string.IsNullOrWhiteSpace(category))
             clauses.Add("AND unicode_lower(trim(coalesce(b.Category, ''))) = unicode_lower(trim($category))");
+        if (!string.IsNullOrWhiteSpace(series))
+            clauses.Add("AND unicode_lower(trim(coalesce(b.Series, ''))) = unicode_lower(trim($series))");
         if (collectionId is not null)
             clauses.Add("AND EXISTS (SELECT 1 FROM BookCollectionItems ci WHERE ci.BookId = b.Id AND ci.CollectionId = $collectionId)");
         if (readingStatus is not null)
@@ -404,7 +532,8 @@ public sealed partial class SqliteBookLibraryService
         string? format,
         string? category,
         Guid? collectionId,
-        LibraryReadingStatus? readingStatus)
+        LibraryReadingStatus? readingStatus,
+        string? series = null)
     {
         var text = query?.Trim() ?? string.Empty;
         command.Parameters.AddWithValue("$query", text);
@@ -413,6 +542,7 @@ public sealed partial class SqliteBookLibraryService
         if (!string.IsNullOrWhiteSpace(tag)) command.Parameters.AddWithValue("$tagToken", NormalizeFilterToken(tag));
         if (!string.IsNullOrWhiteSpace(format)) command.Parameters.AddWithValue("$format", format.Trim());
         if (!string.IsNullOrWhiteSpace(category)) command.Parameters.AddWithValue("$category", category.Trim());
+        if (!string.IsNullOrWhiteSpace(series)) command.Parameters.AddWithValue("$series", series.Trim());
         if (collectionId is not null) command.Parameters.AddWithValue("$collectionId", collectionId.Value.ToString());
         if (readingStatus is not null) command.Parameters.AddWithValue("$readingStatus", (int)readingStatus.Value);
     }
@@ -430,6 +560,8 @@ public sealed partial class SqliteBookLibraryService
         LibrarySortMode.AuthorAscending => "b.Authors COLLATE NOCASE, b.Title COLLATE NOCASE, b.Id",
         LibrarySortMode.CreatedDescending => "b.CreatedAt DESC, b.Title COLLATE NOCASE, b.Id",
         LibrarySortMode.ProgressDescending => "b.ReadingStatus DESC, b.UpdatedAt DESC, b.Title COLLATE NOCASE, b.Id",
+        LibrarySortMode.SeriesAscending =>
+            "CASE WHEN trim(coalesce(b.Series, '')) = '' THEN 1 ELSE 0 END, b.Series COLLATE NOCASE, COALESCE(b.SeriesIndex, 1e18), b.Title COLLATE NOCASE, b.Id",
         _ => "b.UpdatedAt DESC, b.Title COLLATE NOCASE, b.Id"
     };
 }

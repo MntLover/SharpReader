@@ -41,14 +41,16 @@ public partial class MainWindow
             TagFilterBox.ItemsSource = IncludeActiveFilter(ViewModel.AvailableTags, ViewModel.TagFilter);
             FormatFilterBox.ItemsSource = IncludeActiveFilter(ViewModel.AvailableFormats, ViewModel.FormatFilter);
             CategoryFilterBox.ItemsSource = IncludeActiveFilter(ViewModel.AvailableCategories, ViewModel.CategoryFilter);
+            SeriesFilterBox.ItemsSource = IncludeActiveFilter(ViewModel.AvailableSeries, ViewModel.SeriesFilter);
             ReadingStatusFilterBox.ItemsSource = new[] { T("待读"), T("阅读中"), T("已读") };
             FavoritesFilterBox.ItemsSource = new[] { T("收藏"), T("未收藏") };
-            LibrarySortBox.ItemsSource = new[] { T("最近更新"), T("标题升序"), T("作者升序"), T("创建时间"), T("进度优先") };
+            LibrarySortBox.ItemsSource = new[] { T("最近更新"), T("标题升序"), T("作者升序"), T("创建时间"), T("进度优先"), T("系列升序") };
 
             AuthorFilterBox.SelectedItem = ViewModel.AuthorFilter;
             TagFilterBox.SelectedItem = ViewModel.TagFilter;
             FormatFilterBox.SelectedItem = ViewModel.FormatFilter;
             CategoryFilterBox.SelectedItem = ViewModel.CategoryFilter;
+            SeriesFilterBox.SelectedItem = ViewModel.SeriesFilter;
             ReadingStatusFilterBox.SelectedIndex = ViewModel.ReadingStatusFilter is { } readingStatus ? (int)readingStatus : -1;
             LibrarySortBox.SelectedIndex = (int)ViewModel.SortMode;
             FavoritesFilterBox.SelectedIndex = ViewModel.FavoriteFilter switch

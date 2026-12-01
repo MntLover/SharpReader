@@ -1007,6 +1007,14 @@
                                   PlaceholderText="{DynamicResource Library.Filter.All3}"
                                   AutomationProperties.Name="{DynamicResource Ui.Auto.A1054434857F0A98}"
                                   SelectionChanged="FilterComboBox_SelectionChanged" />
+                        <ComboBox x:Name="SeriesFilterBox"
+                                  Classes="filterCombo libraryFilter"
+                                  TemplateApplied="LibraryFilter_TemplateApplied"
+                                  Width="126"
+                                  Margin="0,0,8,6"
+                                  PlaceholderText="{DynamicResource Ui.Auto.DA403EAE2FE0CFC3}"
+                                  AutomationProperties.Name="{DynamicResource Ui.Auto.8F41D25B1982C37A}"
+                                  SelectionChanged="FilterComboBox_SelectionChanged" />
                         <ComboBox x:Name="ReadingStatusFilterBox"
                                   Classes="filterCombo libraryFilter"
                                   TemplateApplied="LibraryFilter_TemplateApplied"
@@ -1134,7 +1142,10 @@
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                                                 <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding DisplayTitle}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
                                                 <TextBlock Text="{Binding Authors}" Foreground="{DynamicResource MutedInkBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Authors}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                                <TextBlock Text="{Binding DisplayFileSummaryLabel}" FontSize="10" Foreground="{DynamicResource SubtleInkBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayFileSummaryLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayFileSummaryLabel}" FontSize="10" Foreground="{DynamicResource SubtleInkBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayFileSummaryLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                                    <Button Classes="seriesBadge" Content="{Binding SeriesCountLabel}" IsVisible="{Binding SeriesBadgeVisibility}" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="{Binding SeriesBadgeTip}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" AutomationProperties.Name="{Binding SeriesBadgeTip}" Click="BookSeriesBadge_Click" />
+                                                </StackPanel>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
                                                 <TextBlock Text="{Binding OrganizationLabel}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding OrganizationLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
@@ -1476,12 +1487,14 @@
                                 BoxShadow="0 6 16 0 #22000000"
                                 IsVisible="False"
                                 ZIndex="20">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBlock x:Name="MultiSelectionText" VerticalAlignment="Center" FontWeight="SemiBold" />
-                                <Button Content="{DynamicResource Ui.Auto.4528DB10180F641B}" Padding="12,6" Click="SendSelectedBooksToKindleBatchButton_Click" />
-                                <Button Classes="quiet" Content="{DynamicResource Ui.Auto.1579F7B476E86BFF}" Padding="12,6" Click="SendSelectedBooksByEmailBatchButton_Click" />
-                                <Button x:Name="DeleteSelectedBooksButton" Classes="multiSelectDelete" Content="{DynamicResource Ui.Auto.435BF8A234FDE6F2}" Padding="12,6" Click="DeleteSelectedBooksButton_Click" />
-                                <Button Classes="multiSelectCancel" Content="{DynamicResource Ui.Auto.74966E20DF2EA9FD}" Padding="12,6" Click="ClearMultiSelectionButton_Click" />
+                                <Button Classes="quiet" Content="{DynamicResource Ui.Auto.7EBC408F82D97070}" Padding="10,6" Click="MergeSelectedBooksIntoSeriesButton_Click" />
+                                <Button Classes="quiet" Content="{DynamicResource Ui.Auto.10C9416459ADABD2}" Padding="10,6" Click="BatchActionsMenuButton_Click" />
+                                <Button Content="{DynamicResource Ui.Auto.4528DB10180F641B}" Padding="10,6" Click="SendSelectedBooksToKindleBatchButton_Click" />
+                                <Button Classes="quiet" Content="{DynamicResource Ui.Auto.1579F7B476E86BFF}" Padding="10,6" Click="SendSelectedBooksByEmailBatchButton_Click" />
+                                <Button x:Name="DeleteSelectedBooksButton" Classes="multiSelectDelete" Content="{DynamicResource Ui.Auto.435BF8A234FDE6F2}" Padding="10,6" Click="DeleteSelectedBooksButton_Click" />
+                                <Button Classes="multiSelectCancel" Content="{DynamicResource Ui.Auto.74966E20DF2EA9FD}" Padding="10,6" Click="ClearMultiSelectionButton_Click" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -1751,10 +1764,53 @@
                                        FontSize="13"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource MutedInkBrush}" />
-                            <StackPanel Spacing="5">
-                                <TextBlock Text="{DynamicResource Ui.Auto.232527192F3462A3}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
-                                <TextBox x:Name="DetailSeriesBox" />
-                            </StackPanel>
+                            <Grid ColumnDefinitions="*,84" ColumnSpacing="8">
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="{DynamicResource Ui.Auto.232527192F3462A3}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                                    <AutoCompleteBox x:Name="DetailSeriesBox"
+                                                     FilterMode="Contains"
+                                                     MinimumPrefixLength="0"
+                                                     IsTextCompletionEnabled="False" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="5">
+                                    <TextBlock Text="{DynamicResource Ui.Auto.B10EB433842FCB3D}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                                    <TextBox x:Name="DetailSeriesIndexBox" PlaceholderText="1" />
+                                </StackPanel>
+                            </Grid>
+                            <Border x:Name="DetailSeriesNavBar"
+                                    Padding="8,6"
+                                    BorderBrush="{DynamicResource HairlineBrush}"
+                                    BorderThickness="1"
+                                    IsVisible="False">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                                    <TextBlock x:Name="DetailSeriesNavText"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource MutedInkBrush}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Button x:Name="DetailSeriesPrevButton"
+                                            Grid.Column="1"
+                                            Classes="quiet"
+                                            Padding="7,3"
+                                            FontSize="11"
+                                            Content="{DynamicResource Ui.Auto.6AFD13A116CD69B3}"
+                                            Click="DetailSeriesPrevButton_Click" />
+                                    <Button x:Name="DetailSeriesNextButton"
+                                            Grid.Column="2"
+                                            Classes="quiet"
+                                            Padding="7,3"
+                                            FontSize="11"
+                                            Content="{DynamicResource Ui.Auto.83DAE75C1AF62C77}"
+                                            Click="DetailSeriesNextButton_Click" />
+                                    <Button x:Name="DetailSeriesExpandButton"
+                                            Grid.Column="3"
+                                            Classes="quiet"
+                                            Padding="7,3"
+                                            FontSize="11"
+                                            Content="{DynamicResource Ui.Auto.5D2E9AF958A03573}"
+                                            Click="DetailSeriesExpandButton_Click" />
+                                </Grid>
+                            </Border>
                             <StackPanel Spacing="5">
                                 <TextBlock Text="{DynamicResource Ui.Auto.1107B9A98AD38DB6}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
                                 <TextBox x:Name="DetailPublisherBox" />
@@ -2769,7 +2825,9 @@
                         <Button x:Name="SettingsPluginsButton" Content="{DynamicResource Ui.Plugins.Title}" Classes="settingsCategory" Tag="Plugins" Click="SettingsCategoryButton_Click" />
                         <Button x:Name="SettingsAboutButton" Content="{DynamicResource Ui.Settings.Category.About}" Classes="settingsCategory" Tag="About" Click="SettingsCategoryButton_Click" />
                     </WrapPanel>
-                    <ScrollViewer x:Name="SettingsScrollViewer" Classes="settingsScroll" Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,20">
+                    <ScrollViewer x:Name="SettingsScrollViewer" Classes="settingsScroll" Grid.Row="2"
+                                  HorizontalAlignment="Left" Width="{Binding Bounds.Width, ElementName=SettingsPage}" MaxWidth="740"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,20">
                         <StackPanel Spacing="16">
                             <StackPanel Spacing="0" x:Name="SettingsGeneralSection" IsVisible="False">
                                 <TextBlock Text="{DynamicResource Ui.Auto.835B700E028C9B20}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
@@ -3722,8 +3780,8 @@
                             <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
                         </Transitions>
                     </Border.Transitions>
-                    <Grid RowDefinitions="Auto,Auto">
-                        <Grid ColumnDefinitions="*,Auto" Margin="20,14,14,12">
+                    <Grid RowDefinitions="Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6" Margin="20,14,14,12">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <TextBlock x:Name="SeriesShelfTitleText"
                                            FontSize="17"
@@ -3735,8 +3793,26 @@
                                            Foreground="{DynamicResource MutedInkBrush}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
-                            <Button x:Name="SeriesShelfCloseButton"
+                            <Button x:Name="SeriesShelfSelectButton"
                                     Grid.Column="1"
+                                    Classes="quiet"
+                                    Padding="10,5"
+                                    FontSize="12"
+                                    Content="{DynamicResource Ui.Auto.C11330B85234F9C0}"
+                                    IsVisible="False"
+                                    Click="SeriesShelfSelectButton_Click" />
+                            <Button x:Name="SeriesShelfActionsButton"
+                                    Grid.Column="2"
+                                    Classes="quiet"
+                                    Padding="10,5"
+                                    FontSize="12"
+                                    Content="···"
+                                    ToolTip.Tip="{DynamicResource Ui.Auto.1F90974CC733C142}"
+                                    AutomationProperties.Name="{DynamicResource Ui.Auto.1F90974CC733C142}"
+                                    IsVisible="False"
+                                    Click="SeriesShelfActionsButton_Click" />
+                            <Button x:Name="SeriesShelfCloseButton"
+                                    Grid.Column="3"
                                     Classes="icon"
                                     ToolTip.Tip="{DynamicResource Ui.Auto.D7B60ECE792129FF}"
                                     AutomationProperties.Name="{DynamicResource Ui.Auto.D7B60ECE792129FF}"
@@ -3758,6 +3834,28 @@
                                         Orientation="Horizontal"
                                         Spacing="14" />
                         </ScrollViewer>
+                        <Border x:Name="SeriesShelfSelectionBar"
+                                Grid.Row="2"
+                                Margin="20,0,20,16"
+                                Padding="12,8"
+                                BorderBrush="{DynamicResource HairlineBrush}"
+                                BorderThickness="1"
+                                IsVisible="False">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <TextBlock x:Name="SeriesShelfSelectionCountText"
+                                           VerticalAlignment="Center"
+                                           FontSize="12"
+                                           FontWeight="SemiBold" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.3A5040B68ABF75F9}" Click="SeriesShelfSelectAllButton_Click" />
+                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.4528DB10180F641B}" Click="SeriesShelfSendSelectedButton_Click" />
+                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.3656E140C0BB2AE7}" Click="SeriesShelfEmailSelectedButton_Click" />
+                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.71EF3F727B039321}" Click="SeriesShelfMarkFinishedSelectedButton_Click" />
+                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.62152687B613EBEC}" Click="SeriesShelfRemoveSelectedFromSeriesButton_Click" />
+                                    <Button Classes="multiSelectDelete" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.2F9DAA828907B93F}" Click="SeriesShelfDeleteSelectedButton_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Border>
             </Grid>
@@ -4322,6 +4420,61 @@
                 </Border>
             </Grid>
 
+            <Grid x:Name="BatchMetadataOverlay"
+                  Grid.ColumnSpan="3"
+                  Background="#66000000"
+                  IsVisible="False"
+                  ZIndex="104"
+                  Focusable="True"
+                  KeyDown="BatchMetadataOverlay_KeyDown">
+                <Grid.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                    </Transitions>
+                </Grid.Transitions>
+                <Border Width="520"
+                        Padding="24"
+                        Background="{DynamicResource PaperBrush}"
+                        BorderBrush="{DynamicResource InkBrush}"
+                        BorderThickness="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <StackPanel Spacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Rectangle Width="10" Height="22" Fill="{DynamicResource InkBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Ui.Auto.445CB7850A072109}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="BatchMetadataSummaryText" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{DynamicResource Ui.Auto.232527192F3462A3}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                            <TextBox x:Name="BatchMetaSeriesBox" PlaceholderText="{DynamicResource Ui.Auto.C3A87D99D79EFA34}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{DynamicResource Ui.Auto.7D4146CA082798F0}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                            <TextBox x:Name="BatchMetaAuthorsBox" PlaceholderText="{DynamicResource Ui.Auto.C3A87D99D79EFA34}" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{DynamicResource Ui.Auto.515559957FD3ACBD}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                                <TextBox x:Name="BatchMetaCategoryBox" PlaceholderText="{DynamicResource Ui.Auto.C3A87D99D79EFA34}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock Text="{DynamicResource Ui.Auto.1107B9A98AD38DB6}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                                <TextBox x:Name="BatchMetaPublisherBox" PlaceholderText="{DynamicResource Ui.Auto.C3A87D99D79EFA34}" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{DynamicResource Ui.Auto.1D0FD5F9336D9103}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
+                            <TextBox x:Name="BatchMetaTagsBox" PlaceholderText="{DynamicResource Ui.Auto.C3A87D99D79EFA34}" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,10,*" Margin="0,6,0,0">
+                            <Button Content="{DynamicResource Ui.Auto.63C73C4730F4473E}" HorizontalAlignment="Stretch" Click="BatchMetadataApplyButton_Click" />
+                            <Button Grid.Column="2" Classes="quiet" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" HorizontalAlignment="Stretch" Click="BatchMetadataCancelButton_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
             <Grid x:Name="ImportFormatSelectionOverlay"
                   Grid.ColumnSpan="3"
                   Background="#66000000"
@@ -4351,6 +4504,26 @@
                             <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel x:Name="ImportFormatSelectionList" Spacing="10" />
                             </ScrollViewer>
+                            <Border x:Name="ImportSeriesGroupPanel"
+                                    Padding="10,8"
+                                    BorderBrush="{DynamicResource HairlineBrush}"
+                                    BorderThickness="1"
+                                    IsVisible="False">
+                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+                                    <ToggleSwitch x:Name="ImportGroupAsSeriesToggle"
+                                                  IsChecked="False"
+                                                  AutomationProperties.Name="{DynamicResource Ui.Auto.0217A304BD060FB5}"
+                                                  IsCheckedChanged="ImportGroupAsSeriesToggle_IsCheckedChanged" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{DynamicResource Ui.Auto.0217A304BD060FB5}"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="ImportSeriesNameBox"
+                                             Grid.Column="2"
+                                             IsEnabled="False"
+                                             PlaceholderText="{DynamicResource Ui.Auto.8CB228B678E05C94}"
+                                             VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
                         </StackPanel>
                         <Grid Grid.Row="1" Margin="28,18,28,22" ColumnDefinitions="*,12,*">
                             <Button Content="{DynamicResource Ui.Auto.576D81BB0631B165}" HorizontalAlignment="Stretch" Click="ImportFormatSelectionPrimaryButton_Click" />
@@ -4864,6 +5037,24 @@
                                       StrokeLineCap="Round"
                                       StrokeJoin="Round"
                                       Data="M4.5 6h1.5 M9.5 6h10 M4.5 12h1.5 M9.5 12h10 M4.5 18h1.5 M9.5 18h10" />
+                            </Button>
+                            <Button x:Name="ReaderSeriesButton"
+                                    Classes="readerHeader"
+                                    Width="38"
+                                    MinWidth="38"
+                                    IsVisible="False"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    AutomationProperties.Name="{DynamicResource Ui.Auto.A86A229BC7C7480E}"
+                                    ToolTip.Tip="{DynamicResource Ui.Auto.A86A229BC7C7480E}"
+                                    Click="ReaderSeriesButton_Click">
+                                <Path StrokeThickness="1.5" Height="22" Width="22"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Stroke="{Binding $parent[Button].Foreground}"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round"
+                                      Data="M5 6.5h11v13H5Z M8 4h11v13 M16 17h3" />
                             </Button>
                             <Button x:Name="ReaderSearchToolbarButton"
                                     Classes="readerHeader"
@@ -5399,6 +5590,37 @@
                             <Button Grid.Column="3" Classes="icon" Width="32" MinWidth="32" Height="32" Content="↓" Click="ReaderInPageSearchNextButton_Click" />
                             <Button Grid.Column="4" Classes="icon" Width="32" MinWidth="32" Height="32" Content="×" Click="ReaderInPageSearchCloseButton_Click" />
                         </Grid>
+                    </Border>
+
+                    <Border x:Name="ReaderNextVolumeBanner"
+                            Padding="14,9"
+                            Margin="24,0,24,28"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Background="{DynamicResource ReaderPageBrush}"
+                            BorderBrush="{DynamicResource ReaderBorderBrush}"
+                            BorderThickness="1"
+                            IsVisible="False"
+                            ZIndex="46">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock x:Name="ReaderNextVolumeText"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="360" />
+                            <Button x:Name="ReaderNextVolumeOpenButton"
+                                    Classes="readerToolbar"
+                                    Content="{DynamicResource Ui.Auto.4B08B76F8692F48E}"
+                                    Click="ReaderNextVolumeOpenButton_Click" />
+                            <Button x:Name="ReaderNextVolumeDismissButton"
+                                    Classes="icon"
+                                    Width="28"
+                                    MinWidth="28"
+                                    Height="28"
+                                    Content="×"
+                                    AutomationProperties.Name="{DynamicResource Ui.Auto.3FD47EDCE45B3603}"
+                                    Click="ReaderNextVolumeDismissButton_Click" />
+                        </StackPanel>
                     </Border>
 
                     <!-- Slim floating bar shown only in zen mode. -->

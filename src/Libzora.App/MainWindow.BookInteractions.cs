@@ -13,6 +13,14 @@ public partial class MainWindow
 {
     private void BookList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        // Native right-click selection fires before ContextRequested. Let the
+        // context handler reconcile the clicked card with our selection; adding
+        // it here can silently turn a previous detail selection into a batch.
+        if (_suppressNextSelectionPane)
+        {
+            _suppressNextSelectionPane = false;
+            return;
+        }
         foreach (var card in e.RemovedItems.OfType<BookCardViewModel>())
             _selectedBookIds.Remove(card.Book.Id);
         foreach (var card in e.AddedItems.OfType<BookCardViewModel>())
@@ -20,9 +28,7 @@ public partial class MainWindow
         var selectedCard = e.AddedItems.OfType<BookCardViewModel>().FirstOrDefault();
         if (selectedCard is not null)
         {
-            if (_suppressSelectionPane || _suppressNextSelectionPane)
-                _suppressNextSelectionPane = false;
-            else
+            if (!_suppressSelectionPane)
                 SelectBook(selectedCard);
         }
         UpdateMultiSelectionUi();
@@ -58,10 +64,19 @@ public partial class MainWindow
 
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
         {
-            if (_selectedBookIds.Remove(card.Book.Id))
+            var members = GetShelfCardMembers(card);
+            var allSelected = members.All(member => _selectedBookIds.Contains(member.Book.Id));
+            if (allSelected)
+            {
+                foreach (var member in members)
+                    _selectedBookIds.Remove(member.Book.Id);
                 card.IsMultiSelected = false;
+            }
             else
-                _selectedBookIds.Add(card.Book.Id);
+            {
+                foreach (var member in members)
+                    _selectedBookIds.Add(member.Book.Id);
+            }
             _selectedCard = card;
             _multiSelectAnchor = card;
         }
@@ -272,9 +287,15 @@ public partial class MainWindow
                     container.Bounds.Width,
                     container.Bounds.Height);
                 if (bounds.Intersects(selection))
-                    _selectedBookIds.Add(card.Book.Id);
+                {
+                    foreach (var member in GetShelfCardMembers(card))
+                        _selectedBookIds.Add(member.Book.Id);
+                }
                 else
-                    _selectedBookIds.Remove(card.Book.Id);
+                {
+                    foreach (var member in GetShelfCardMembers(card))
+                        _selectedBookIds.Remove(member.Book.Id);
+                }
             }
         }
         _multiSelectAnchor = ViewModel.Books.FirstOrDefault(card => _selectedBookIds.Contains(card.Book.Id));
@@ -371,9 +392,15 @@ public partial class MainWindow
         var start = anchorIndex < 0 ? clickedIndex : Math.Min(anchorIndex, clickedIndex);
         var end = anchorIndex < 0 ? clickedIndex : Math.Max(anchorIndex, clickedIndex);
         for (var index = start; index <= end; index++)
-            _selectedBookIds.Add(cards[index].Book.Id);
+        {
+            foreach (var member in GetShelfCardMembers(cards[index]))
+                _selectedBookIds.Add(member.Book.Id);
+        }
 
         _selectedCard = clicked;
         _multiSelectAnchor = clicked;
     }
+
+    private static IReadOnlyList<BookCardViewModel> GetShelfCardMembers(BookCardViewModel card) =>
+        card.IsSeriesStack ? card.SeriesMembers : [card];
 }

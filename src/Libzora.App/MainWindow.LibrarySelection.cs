@@ -54,7 +54,12 @@ public partial class MainWindow
         DetailCategoryBox.Text = card.Book.Category;
         UpdateDetailCollectionsSelector(card);
         DetailDescriptionBox.Text = card.Book.Description ?? string.Empty;
+        DetailSeriesBox.ItemsSource = ViewModel.AvailableSeries;
         DetailSeriesBox.Text = card.Book.Series ?? string.Empty;
+        DetailSeriesIndexBox.Text = card.Book.SeriesIndex is { } seriesIndex && double.IsFinite(seriesIndex)
+            ? seriesIndex.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+            : string.Empty;
+        UpdateDetailSeriesNavBar(card);
         DetailPublisherBox.Text = card.Book.Publisher ?? string.Empty;
         DetailPublishDateBox.Text = card.Book.PublishDate ?? string.Empty;
         DetailIsbnBox.Text = card.Book.Isbn ?? string.Empty;
@@ -129,6 +134,97 @@ public partial class MainWindow
             if (Math.Abs(nextY - currentY) > 0.5)
                 scrollViewer.Offset = new Vector(scrollViewer.Offset.X, nextY);
         }, DispatcherPriority.Loaded);
+    }
+
+    private IReadOnlyList<BookCardViewModel> _detailSeriesMembers = [];
+    private int _detailSeriesIndex = -1;
+
+    private void UpdateDetailSeriesNavBar(BookCardViewModel card)
+    {
+        var members = ResolveDetailSeriesMembers(card);
+        _detailSeriesMembers = members;
+        _detailSeriesIndex = -1;
+        for (var i = 0; i < members.Count; i++)
+        {
+            if (members[i].Book.Id == card.Book.Id)
+            {
+                _detailSeriesIndex = i;
+                break;
+            }
+        }
+
+        if (members.Count < 2 || _detailSeriesIndex < 0)
+        {
+            DetailSeriesNavBar.IsVisible = false;
+            return;
+        }
+
+        DetailSeriesNavText.Text = T("第 {0}/{1} 册", _detailSeriesIndex + 1, members.Count);
+        DetailSeriesPrevButton.IsEnabled = _detailSeriesIndex > 0;
+        DetailSeriesNextButton.IsEnabled = _detailSeriesIndex + 1 < members.Count;
+        DetailSeriesNavBar.IsVisible = true;
+    }
+
+    private IReadOnlyList<BookCardViewModel> ResolveDetailSeriesMembers(BookCardViewModel card)
+    {
+        if (card.IsSeriesStack)
+            return OrderLocalSeriesMembers(card);
+
+        var parentStack = ViewModel.ShelfBooks.FirstOrDefault(shelfCard =>
+            shelfCard.IsSeriesStack
+            && shelfCard.SeriesMembers.Any(member => member.Book.Id == card.Book.Id));
+        if (parentStack is not null)
+            return OrderLocalSeriesMembers(parentStack);
+
+        if (!string.IsNullOrWhiteSpace(card.Book.Series))
+        {
+            var sameSeries = ViewModel.Books
+                .Where(candidate => string.Equals(
+                    candidate.Book.Series?.Trim(),
+                    card.Book.Series.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                .OrderBy(candidate => candidate.Book.SeriesIndex ?? double.PositiveInfinity)
+                .ThenBy(candidate => candidate.Title, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(candidate => candidate.Book.Id)
+                .ToArray();
+            if (sameSeries.Length >= 2)
+                return sameSeries;
+        }
+
+        return [];
+    }
+
+    private void DetailSeriesPrevButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_detailSeriesIndex <= 0 || _detailSeriesIndex - 1 >= _detailSeriesMembers.Count) return;
+        NavigateDetailSeriesVolume(_detailSeriesMembers[_detailSeriesIndex - 1]);
+    }
+
+    private void DetailSeriesNextButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_detailSeriesIndex < 0 || _detailSeriesIndex + 1 >= _detailSeriesMembers.Count) return;
+        NavigateDetailSeriesVolume(_detailSeriesMembers[_detailSeriesIndex + 1]);
+    }
+
+    private void NavigateDetailSeriesVolume(BookCardViewModel target)
+    {
+        _selectedBookIds.Clear();
+        _selectedBookIds.Add(target.Book.Id);
+        _multiSelectAnchor = target;
+        UpdateMultiSelectionUi();
+        SelectBook(target);
+    }
+
+    private void DetailSeriesExpandButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_selectedCard is null) return;
+        var stack = _selectedCard.IsSeriesStack
+            ? _selectedCard
+            : ViewModel.ShelfBooks.FirstOrDefault(shelfCard =>
+                shelfCard.IsSeriesStack
+                && shelfCard.SeriesMembers.Any(member => member.Book.Id == _selectedCard.Book.Id));
+        if (stack is not null)
+            ShowLocalSeriesOverlay(stack);
     }
 
     private string DescribeBookCollections(BookCardViewModel card)
@@ -366,6 +462,10 @@ public partial class MainWindow
         UpdateDetailCollectionsSelector(null);
         DetailDescriptionBox.Text = string.Empty;
         DetailSeriesBox.Text = string.Empty;
+        DetailSeriesIndexBox.Text = string.Empty;
+        DetailSeriesNavBar.IsVisible = false;
+        _detailSeriesMembers = [];
+        _detailSeriesIndex = -1;
         DetailPublisherBox.Text = string.Empty;
         DetailPublishDateBox.Text = string.Empty;
         DetailIsbnBox.Text = string.Empty;

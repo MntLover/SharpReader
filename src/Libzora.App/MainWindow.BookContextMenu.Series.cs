@@ -241,4 +241,83 @@ public partial class MainWindow
             T("全部（{0} 本）", volumes.Count),
             () => DeleteSeriesFromContextAsync(stack)));
     }
+
+    private MenuItem BuildSeriesManageMenu(
+        BookCardViewModel stack,
+        IReadOnlyList<BookCardViewModel> volumes)
+    {
+        var manageMenu = new MenuItem { Header = T("系列管理") };
+        ApplyLegacyMenuItemSize(manageMenu);
+        manageMenu.Resources["FlyoutThemeMinWidth"] = 0d;
+
+        manageMenu.Items.Add(CreateMenuItem(T("全部标记为待读"), () => SetBooksReadingStatusBatchAsync(volumes, LibraryReadingStatus.Unread)));
+        manageMenu.Items.Add(CreateMenuItem(T("全部标记为阅读中"), () => SetBooksReadingStatusBatchAsync(volumes, LibraryReadingStatus.Reading)));
+        manageMenu.Items.Add(CreateMenuItem(T("全部标记为已读"), () => SetBooksReadingStatusBatchAsync(volumes, LibraryReadingStatus.Finished)));
+        manageMenu.Items.Add(new Separator());
+        manageMenu.Items.Add(CreateMenuItem(T("全部加入收藏"), () => SetBooksFavoriteBatchAsync(volumes, true)));
+        manageMenu.Items.Add(CreateMenuItem(T("全部取消收藏"), () => SetBooksFavoriteBatchAsync(volumes, false)));
+        manageMenu.Items.Add(new Separator());
+        manageMenu.Items.Add(CreateMenuItem(T("批量编辑元数据…"), () => ShowBatchMetadataOverlayAsync(volumes)));
+        manageMenu.Items.Add(new Separator());
+        manageMenu.Items.Add(CreateMenuItem(T("解散系列"), () => DissolveSeriesFromContextAsync(stack)));
+        return manageMenu;
+    }
+
+    private MenuItem BuildAddToSeriesMenu(BookCardViewModel card)
+    {
+        var addMenu = new MenuItem { Header = T("加入系列") };
+        ApplyLegacyMenuItemSize(addMenu);
+        addMenu.Resources["FlyoutThemeMinWidth"] = 0d;
+
+        var existingSeries = ViewModel.AvailableSeries
+            .Where(name => !string.Equals(name, card.Book.Series, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        foreach (var seriesName in existingSeries)
+        {
+            var targetSeries = seriesName;
+            addMenu.Items.Add(CreateMenuItem(targetSeries, () => AddBookToSeriesAsync(card, targetSeries)));
+        }
+        if (existingSeries.Length > 0)
+            addMenu.Items.Add(new Separator());
+        addMenu.Items.Add(CreateMenuItem(T("新建系列…"), () => AddBookToSeriesAsync(card, null)));
+        return addMenu;
+    }
+
+    private ContextMenu BuildExpandedSeriesVolumeContextMenu(
+        BookCardViewModel stack,
+        BookCardViewModel volume)
+    {
+        var menu = BuildSingleBookContextMenu(volume);
+        var ordered = OrderLocalSeriesMembers(stack);
+        var volumeIndex = -1;
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].Book.Id == volume.Book.Id)
+            {
+                volumeIndex = i;
+                break;
+            }
+        }
+
+        var insertAt = Math.Min(1, menu.Items.Count);
+        menu.Items.Insert(insertAt++, new Separator());
+        menu.Items.Insert(insertAt++, CreateMenuItem(T("查看详情"), () =>
+        {
+            CloseSeriesShelfOverlay(immediate: true);
+            SelectBook(volume);
+            return Task.CompletedTask;
+        }));
+        menu.Items.Insert(insertAt++, CreateMenuItem(T("修改分册序号…"), () => EditBookSeriesIndexAsync(volume, stack)));
+
+        var moveUpItem = CreateMenuItem(T("前移一册"), () => MoveSeriesVolumeAsync(stack, volume, -1));
+        moveUpItem.IsEnabled = volumeIndex > 0;
+        menu.Items.Insert(insertAt++, moveUpItem);
+
+        var moveDownItem = CreateMenuItem(T("后移一册"), () => MoveSeriesVolumeAsync(stack, volume, 1));
+        moveDownItem.IsEnabled = volumeIndex >= 0 && volumeIndex + 1 < ordered.Count;
+        menu.Items.Insert(insertAt, moveDownItem);
+
+        AttachInstantMenuHover(menu);
+        return menu;
+    }
 }

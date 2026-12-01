@@ -16,6 +16,9 @@ public sealed partial class SqliteBookLibraryService
             CREATE TABLE IF NOT EXISTS LibrarySummaryVersions(Name TEXT PRIMARY KEY, Token TEXT NOT NULL);
             INSERT OR IGNORE INTO LibrarySummaryVersions VALUES('filters', hex(randomblob(16)));
             INSERT OR IGNORE INTO LibrarySummaryVersions VALUES('matches', hex(randomblob(16)));
+            CREATE TRIGGER IF NOT EXISTS LibrarySummary_Books_filters_Series_UPDATE AFTER UPDATE OF Series ON Books
+            WHEN OLD.Series IS NOT NEW.Series
+            BEGIN UPDATE LibrarySummaryVersions SET Token=hex(randomblob(16)) WHERE Name='filters'; END;
             """;
         await command.ExecuteNonQueryAsync(token);
         foreach (var table in new[] { "Books", "BookFiles" })

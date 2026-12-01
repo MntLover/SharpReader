@@ -56,6 +56,8 @@ public partial class MainWindow
                 SetTaskStatus(T("已取消导入。"));
                 return;
             }
+            var requestedSeriesName = _pendingImportSeriesGroupName;
+            _pendingImportSeriesGroupName = null;
             // TXT files are imported with automatic encoding, heading and
             // volume detection. The rules preview used to gate every import
             // on an extra confirmation step; the defaults handle the common
@@ -99,6 +101,8 @@ public partial class MainWindow
                 ?? Path.GetFileNameWithoutExtension(item.SourcePath)).ToArray());
             context.ReportLocalizedProgress(() => T("正在补齐阅读格式"));
             var generated = await AutoGenerateReaderFormatsForImportsAsync(imported, token, requestedFormats, context);
+            if (!string.IsNullOrWhiteSpace(requestedSeriesName))
+                await ApplyImportedSeriesGroupAsync(imported, requestedSeriesName, token);
             await RefreshLibraryMatchRecordsAsync(token);
             await RefreshCollectionsAsync();
             UpdateLibraryUi();
@@ -114,6 +118,7 @@ public partial class MainWindow
             var result = importOutcome.Result;
             var automaticFormats = importOutcome.AutomaticFormats;
             HideTaskProgressPopup();
+            SetupFilterControls();
             await RefreshCollectionsAsync();
             UpdateLibraryUi();
             // ViewModel.ImportAsync rebuilds the cards before returning, so the
@@ -194,6 +199,12 @@ public partial class MainWindow
             _importFormatSelectionRows.Add((file, toggle));
         }
         ImportFormatSelectionSummaryText.Text = T("共 {0} 个文件。可逐项决定是否在导入后补齐 EPUB 与 AZW3；原始文件始终保留。", files.Count);
+        _pendingImportSeriesGroupName = null;
+        var commonFolderName = ResolveCommonImportFolderName(files);
+        ImportSeriesGroupPanel.IsVisible = files.Count >= 2 && !string.IsNullOrWhiteSpace(commonFolderName);
+        ImportGroupAsSeriesToggle.IsChecked = false;
+        ImportSeriesNameBox.IsEnabled = false;
+        ImportSeriesNameBox.Text = commonFolderName ?? string.Empty;
         ShowOverlay(ImportFormatSelectionOverlay);
         ImportFormatSelectionOverlay.Focus();
         _importFormatSelectionCompletion = new TaskCompletionSource<IReadOnlyDictionary<string, IReadOnlyCollection<string>>?>(
@@ -201,11 +212,85 @@ public partial class MainWindow
         return await _importFormatSelectionCompletion.Task;
     }
 
+    private string? _pendingImportSeriesGroupName;
+
+    private static string? ResolveCommonImportFolderName(IReadOnlyList<string> files)
+    {
+        if (files.Count < 2) return null;
+        string? commonDir = null;
+        foreach (var file in files)
+        {
+            var dir = Path.GetDirectoryName(file);
+            if (string.IsNullOrWhiteSpace(dir)) return null;
+            if (commonDir is null)
+                commonDir = dir;
+            else if (!string.Equals(commonDir, dir, StringComparison.OrdinalIgnoreCase))
+                return null;
+        }
+        var name = Path.GetFileName(commonDir?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+    }
+
+    private void ImportGroupAsSeriesToggle_IsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (ImportSeriesNameBox is not null)
+            ImportSeriesNameBox.IsEnabled = ImportGroupAsSeriesToggle.IsChecked == true;
+    }
+
+    private async Task ApplyImportedSeriesGroupAsync(
+        ImportBatchResult imported,
+        string seriesName,
+        CancellationToken cancellationToken)
+    {
+        var addedIds = imported.Items
+            .Where(item => item.Succeeded && item.Added && item.BookId is not null)
+            .Select(item => item.BookId!.Value)
+            .Distinct()
+            .ToArray();
+        if (addedIds.Length == 0) return;
+
+        var enteredGate = false;
+        var updated = 0;
+        try
+        {
+            await _bookMetadataSaveGate.WaitAsync(cancellationToken);
+            enteredGate = true;
+            var fallbackIndex = 1d;
+            foreach (var bookId in addedIds)
+            {
+                var book = await _library.GetBookAsync(bookId, cancellationToken);
+                if (book is null) continue;
+                if (!string.IsNullOrWhiteSpace(book.Series)) continue;
+
+                book.Series = seriesName;
+                if (book.SeriesIndex is null)
+                {
+                    if (BookSeriesGrouping.TryInferVolume(book.Title, out _, out var inferred))
+                        book.SeriesIndex = inferred;
+                    else
+                        book.SeriesIndex = fallbackIndex++;
+                }
+                await _library.UpdateMetadataAsync(book, cancellationToken);
+                updated++;
+            }
+            if (updated > 0)
+                await ViewModel.RefreshAsync(cancellationToken);
+        }
+        finally
+        {
+            if (enteredGate) _bookMetadataSaveGate.Release();
+        }
+    }
+
     private void CompleteImportFormatSelection(bool import)
     {
         var completion = _importFormatSelectionCompletion;
         if (completion is null) return;
         _importFormatSelectionCompletion = null;
+        _pendingImportSeriesGroupName = import && ImportGroupAsSeriesToggle.IsChecked == true
+            ? ImportSeriesNameBox.Text?.Trim()
+            : null;
+        ImportSeriesGroupPanel.IsVisible = false;
         ImportFormatSelectionOverlay.IsVisible = false;
         var result = import
             ? _importFormatSelectionRows.ToDictionary(

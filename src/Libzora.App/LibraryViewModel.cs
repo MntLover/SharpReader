@@ -15,6 +15,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
     private string? _tagFilter;
     private string? _formatFilter;
     private string? _categoryFilter;
+    private string? _seriesFilter;
     private Guid? _collectionFilterId;
     private string? _collectionFilterName;
     private LibraryReadingStatus? _readingStatusFilter;
@@ -52,6 +53,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
     public IReadOnlyList<string> AvailableTags { get; private set; } = [];
     public IReadOnlyList<string> AvailableFormats { get; private set; } = [];
     public IReadOnlyList<string> AvailableCategories { get; private set; } = [];
+    public IReadOnlyList<string> AvailableSeries { get; private set; } = [];
 
     public int PageIndex => _pageIndex;
     public int PageCount => _pageCount;
@@ -99,6 +101,12 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         set => SetFilter(ref _categoryFilter, value);
     }
 
+    public string? SeriesFilter
+    {
+        get => _seriesFilter;
+        set => SetFilter(ref _seriesFilter, value);
+    }
+
     public Guid? CollectionFilterId
     {
         get => _collectionFilterId;
@@ -133,6 +141,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         || !string.IsNullOrWhiteSpace(TagFilter)
         || !string.IsNullOrWhiteSpace(FormatFilter)
         || !string.IsNullOrWhiteSpace(CategoryFilter)
+        || !string.IsNullOrWhiteSpace(SeriesFilter)
         || ReadingStatusFilter is not null
         || FavoriteFilter is not null
         || CollectionFilterId is not null;
@@ -144,6 +153,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
     }
 
     public event EventHandler? ViewChanged;
+    public event EventHandler? SeriesFrontsChanged;
 
     public async Task RefreshAsync(
         CancellationToken cancellationToken = default,
@@ -169,11 +179,13 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
             AvailableTags = options.Tags;
             AvailableFormats = options.Formats;
             AvailableCategories = options.Categories;
+            AvailableSeries = options.Series ?? [];
 
             OnPropertyChanged(nameof(AvailableAuthors));
             OnPropertyChanged(nameof(AvailableTags));
             OnPropertyChanged(nameof(AvailableFormats));
             OnPropertyChanged(nameof(AvailableCategories));
+            OnPropertyChanged(nameof(AvailableSeries));
             await RefreshViewAsync(resetPage: true, cancellationToken, progress);
         }
         finally
@@ -218,12 +230,13 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         var loaded = 0;
         for (var pageIndex = 0; loaded < FilteredBookCount; pageIndex++)
         {
-            var page = await _library.SearchPageAsync(
+            var page = await _library.SearchPageBySeriesAsync(
                 SearchText,
                 AuthorFilter,
                 TagFilter,
                 FormatFilter,
                 CategoryFilter,
+                SeriesFilter,
                 CollectionFilterId,
                 ReadingStatusFilter,
                 FavoriteFilter,
@@ -252,16 +265,32 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Turns shelf stacking on or off. Book search deliberately disables
-    /// stacking so a matched volume can never hide behind a stack front.
+    /// Turns shelf stacking on or off. Book search and series filtering
+    /// deliberately disable stacking so matched volumes never hide behind a front.
     /// </summary>
     public void SetStackBookSeries(bool enabled)
     {
         if (_stackBookSeries == enabled) return;
         _stackBookSeries = enabled;
-        if (!enabled) _seriesFronts.Clear();
-        RebuildShelfBooks();
+        if (FilteredBookCount > PageSize)
+            RefreshView();
+        else
+            RebuildShelfBooks();
     }
+
+    public void LoadPromotedSeriesFronts(IReadOnlyDictionary<string, string>? fronts)
+    {
+        _seriesFronts.Clear();
+        if (fronts is not { Count: > 0 }) return;
+        foreach (var (key, value) in fronts)
+        {
+            if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
+                _seriesFronts[key] = value;
+        }
+    }
+
+    public Dictionary<string, string> GetPromotedSeriesFronts() =>
+        new(_seriesFronts, StringComparer.Ordinal);
 
     /// <summary>
     /// Brings a volume of an open stack to the front and keeps it selected by
@@ -275,6 +304,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
             return;
         _seriesFronts[stack.SeriesKey!] = member.Book.Id.ToString("N");
         RebuildShelfBooks();
+        SeriesFrontsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void PreserveSeriesFront(string? previousSeriesKey, string nextSeriesKey, Guid frontBookId)
@@ -284,6 +314,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         if (!string.IsNullOrWhiteSpace(previousSeriesKey))
             _seriesFronts.Remove(previousSeriesKey);
         _seriesFronts[nextSeriesKey] = frontBookId.ToString("N");
+        SeriesFrontsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task<ImportBatchResult> ImportAsync(
@@ -344,36 +375,80 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
         try
         {
             progress?.Invoke("正在查询书架内容…");
-            var page = await Task.Run(
-                () => _library.SearchPageAsync(
-                    SearchText,
-                    AuthorFilter,
-                    TagFilter,
-                    FormatFilter,
-                    CategoryFilter,
-                    CollectionFilterId,
-                    ReadingStatusFilter,
-                    FavoriteFilter,
-                    SortMode,
-                    _pageIndex,
-                    PageSize,
-                    requestToken),
-                requestToken);
-            requestToken.ThrowIfCancellationRequested();
-            if (requestId != _viewRequestId) return;
+            var useCrossPageStacking = _stackBookSeries
+                && string.IsNullOrWhiteSpace(SearchText)
+                && string.IsNullOrWhiteSpace(SeriesFilter);
 
-            progress?.Invoke("正在整理书籍卡片…");
-            var lastPageIndex = Math.Max(0, (int)Math.Ceiling(page.TotalCount / (double)PageSize) - 1);
-            if (_pageIndex > lastPageIndex)
+            IReadOnlyList<Book> pageBooks;
+            int totalMatchingBookCount;
+            int pageCount;
+            IReadOnlyList<Book>? preProjectedFronts = null;
+            Dictionary<Guid, (string? Key, string? Title, IReadOnlyList<Book>? Members)>? slotMap = null;
+
+            if (useCrossPageStacking)
             {
-                _pageIndex = lastPageIndex;
-                page = await Task.Run(
-                    () => _library.SearchPageAsync(
+                var allBooks = await Task.Run(
+                    () => _library.SearchFilteredAsync(
                         SearchText,
                         AuthorFilter,
                         TagFilter,
                         FormatFilter,
                         CategoryFilter,
+                        SeriesFilter,
+                        CollectionFilterId,
+                        ReadingStatusFilter,
+                        FavoriteFilter,
+                        SortMode,
+                        requestToken),
+                    requestToken);
+                requestToken.ThrowIfCancellationRequested();
+                if (requestId != _viewRequestId) return;
+
+                progress?.Invoke("正在整理书籍卡片…");
+                totalMatchingBookCount = allBooks.Count;
+                var map = new Dictionary<Guid, (string? Key, string? Title, IReadOnlyList<Book>? Members)>();
+                var projectedFronts = SeriesShelfProjection.Project(
+                    allBooks,
+                    enabled: true,
+                    book => new BookSeriesCandidate(
+                        book.Id.ToString("N"),
+                        book.Title,
+                        book.Authors,
+                        book.Series,
+                        book.SeriesIndex,
+                        book.Files
+                            .Select(file => Path.GetFileNameWithoutExtension(file.RelativePath))
+                            .ToArray()),
+                    book => book.Id.ToString("N"),
+                    (book, key, title, members) => map[book.Id] = (key, title, members),
+                    _seriesFronts,
+                    book => book.ReadingStatus == LibraryReadingStatus.Reading ? book.UpdatedAt : null);
+
+                pageCount = Math.Max(1, (int)Math.Ceiling(projectedFronts.Count / (double)PageSize));
+                if (_pageIndex >= pageCount) _pageIndex = pageCount - 1;
+                var pageSlots = projectedFronts.Skip(_pageIndex * PageSize).Take(PageSize).ToArray();
+                var materialized = new List<Book>(pageSlots.Length);
+                foreach (var front in pageSlots)
+                {
+                    if (map.TryGetValue(front.Id, out var slot) && slot.Members is { Count: > 1 } members)
+                        materialized.AddRange(members);
+                    else
+                        materialized.Add(front);
+                }
+                pageBooks = materialized;
+                preProjectedFronts = pageSlots;
+                slotMap = map;
+            }
+            else
+            {
+                var page = await Task.Run(
+                    () => _library.SearchPageBySeriesAsync(
+                        SearchText,
+                        AuthorFilter,
+                        TagFilter,
+                        FormatFilter,
+                        CategoryFilter,
+                        SeriesFilter,
                         CollectionFilterId,
                         ReadingStatusFilter,
                         FavoriteFilter,
@@ -384,12 +459,40 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
                     requestToken);
                 requestToken.ThrowIfCancellationRequested();
                 if (requestId != _viewRequestId) return;
+
+                progress?.Invoke("正在整理书籍卡片…");
+                var lastPageIndex = Math.Max(0, (int)Math.Ceiling(page.TotalCount / (double)PageSize) - 1);
+                if (_pageIndex > lastPageIndex)
+                {
+                    _pageIndex = lastPageIndex;
+                    page = await Task.Run(
+                        () => _library.SearchPageBySeriesAsync(
+                            SearchText,
+                            AuthorFilter,
+                            TagFilter,
+                            FormatFilter,
+                            CategoryFilter,
+                            SeriesFilter,
+                            CollectionFilterId,
+                            ReadingStatusFilter,
+                            FavoriteFilter,
+                            SortMode,
+                            _pageIndex,
+                            PageSize,
+                            requestToken),
+                        requestToken);
+                    requestToken.ThrowIfCancellationRequested();
+                    if (requestId != _viewRequestId) return;
+                }
+
+                pageBooks = page.Books;
+                totalMatchingBookCount = page.TotalCount;
+                pageCount = Math.Max(1, (int)Math.Ceiling(page.TotalCount / (double)PageSize));
+                if (_pageIndex >= pageCount) _pageIndex = pageCount - 1;
             }
 
-            LibraryBooks = page.Books;
-            _filteredBookCount = page.TotalCount;
-            var pageCount = Math.Max(1, (int)Math.Ceiling(page.TotalCount / (double)PageSize));
-            if (_pageIndex >= pageCount) _pageIndex = pageCount - 1;
+            LibraryBooks = pageBooks;
+            _filteredBookCount = totalMatchingBookCount;
             if (_pageCount != pageCount)
             {
                 _pageCount = pageCount;
@@ -402,7 +505,7 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(CanGoToNextPage));
             OnPropertyChanged(nameof(PageStatusText));
 
-            var incomingIds = page.Books.Select(book => book.Id).ToHashSet();
+            var incomingIds = pageBooks.Select(book => book.Id).ToHashSet();
             foreach (var id in _bookCards.Keys.Where(id => !incomingIds.Contains(id)).ToArray())
             {
                 var old = _bookCards[id];
@@ -410,8 +513,8 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
                 _bookCards.Remove(id);
             }
 
-            var orderedCards = new List<BookCardViewModel>(page.Books.Count);
-            foreach (var book in page.Books)
+            var orderedCards = new List<BookCardViewModel>(pageBooks.Count);
+            foreach (var book in pageBooks)
             {
                 if (!_bookCards.TryGetValue(book.Id, out var card))
                 {
@@ -425,18 +528,39 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
                 orderedCards.Add(card);
             }
             Books.ReplaceAll(orderedCards);
-            RebuildShelfBooks();
+
+            if (preProjectedFronts is not null && slotMap is not null)
+            {
+                foreach (var card in orderedCards)
+                    card.SetSeriesMembers(null, null, null);
+                var shelfCards = new List<BookCardViewModel>(preProjectedFronts.Count);
+                foreach (var front in preProjectedFronts)
+                {
+                    var frontCard = _bookCards[front.Id];
+                    if (slotMap.TryGetValue(front.Id, out var slot) && slot.Members is { Count: > 1 } members)
+                    {
+                        var memberCards = members.Select(member => _bookCards[member.Id]).ToArray();
+                        frontCard.SetSeriesMembers(slot.Key, slot.Title, memberCards);
+                    }
+                    shelfCards.Add(frontCard);
+                }
+                ShelfBooks.ReplaceAll(shelfCards);
+            }
+            else
+            {
+                RebuildShelfBooks();
+            }
             progress?.Invoke("正在刷新书架界面…");
 
-            var baseStatus = page.TotalCount == 0
+            var baseStatus = totalMatchingBookCount == 0
                 ? _bookCount == 0 ? UiText.Get("书库还是空的")
                     : CollectionFilterId is not null ? UiText.Get("“{0}”收藏夹还是空的", UiText.Localize(CollectionFilterName ?? string.Empty))
                     : UiText.Get("没有符合条件的书籍")
                 : HasActiveFilters || !string.IsNullOrWhiteSpace(SearchText)
                     ? CollectionFilterId is not null
-                        ? UiText.Get("{0} · {1} 本书", UiText.Localize(CollectionFilterName ?? string.Empty), page.TotalCount)
-                        : UiText.Get("找到 {0} 本书", page.TotalCount)
-                    : UiText.Get("共 {0} 本书", page.TotalCount);
+                        ? UiText.Get("{0} · {1} 本书", UiText.Localize(CollectionFilterName ?? string.Empty), totalMatchingBookCount)
+                        : UiText.Get("找到 {0} 本书", totalMatchingBookCount)
+                    : UiText.Get("共 {0} 本书", totalMatchingBookCount);
             StatusText = _pageCount <= 1
                 ? baseStatus
                 : $"{baseStatus} · {PageStatusText}";
@@ -476,7 +600,9 @@ public sealed class LibraryViewModel : ObservableObject, IDisposable
     private void RebuildShelfBooks()
     {
         var cards = Books.ToArray();
-        var stacking = _stackBookSeries && string.IsNullOrWhiteSpace(SearchText);
+        var stacking = _stackBookSeries
+            && string.IsNullOrWhiteSpace(SearchText)
+            && string.IsNullOrWhiteSpace(SeriesFilter);
         var shelf = SeriesShelfProjection.Project(
             cards,
             stacking,

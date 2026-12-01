@@ -209,6 +209,7 @@ public partial class MainWindow
             PrimeReaderContinuousEdgeTracking();
 
             await UpdateReaderBookmarkIndicatorAsync();
+            await RefreshReaderSeriesContextAsync(card, sessionToken);
             // Do not replace a breakpoint with the chapter origin when its
             // first restore attempt reported that the DOM was not ready.
             if (_readerRestoredProgress is null)

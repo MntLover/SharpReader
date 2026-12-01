@@ -62,15 +62,13 @@ public partial class MainWindow
             _seriesShelfHeldCards.Add(member);
 
         var orderedMembers = OrderLocalSeriesMembers(stack);
-        var currentFront = stack;
-        BookCardViewModel? selectedVolume = null;
-        var selectionUpdaters = new List<(BookCardViewModel Volume, Action<bool, bool> UpdateState)>();
-
-        void SyncTileStates()
-        {
-            foreach (var (candidate, updateState) in selectionUpdaters)
-                updateState(ReferenceEquals(candidate, selectedVolume), ReferenceEquals(candidate, currentFront));
-        }
+        _seriesShelfOrderedVolumes = orderedMembers;
+        _seriesShelfCurrentFront = stack;
+        _seriesShelfFocusedVolume = null;
+        if (SeriesShelfSelectButton is not null)
+            SeriesShelfSelectButton.IsVisible = true;
+        if (SeriesShelfActionsButton is not null)
+            SeriesShelfActionsButton.IsVisible = true;
 
         var tiles = orderedMembers.Select(member =>
         {
@@ -82,6 +80,15 @@ public partial class MainWindow
                 _ = RestoreVisiblePdfCoverAsync(volume);
             }
 
+            var currentLabel = volume.Book.ReadingStatus == LibraryReadingStatus.Reading
+                ? T("阅读中")
+                : T("当前封面");
+            var finishedBadgeLabel = volume.Book.ReadingStatus == LibraryReadingStatus.Finished
+                ? T("✓ 已读")
+                : volume.Book.ReadingStatus == LibraryReadingStatus.Reading
+                    ? T("阅读中")
+                    : null;
+
             return BuildSeriesVolumeTile(
                 title: SeriesVolumeLabel(volume.Book.SeriesIndex, volume.Title),
                 authors: volume.Authors,
@@ -90,23 +97,32 @@ public partial class MainWindow
                 coverNotifier: volume,
                 coverPropertyName: nameof(BookCardViewModel.CoverImage),
                 readActionLabel: T("阅读"),
-                currentLabel: T("阅读中"),
-                isSelected: () => ReferenceEquals(selectedVolume, volume),
-                isCurrent: () => ReferenceEquals(currentFront, volume),
-                registerStateUpdater: updater => selectionUpdaters.Add((volume, updater)),
+                currentLabel: currentLabel,
+                readingBadgeLabel: finishedBadgeLabel,
+                isSelected: () => !_seriesShelfMultiSelectMode && ReferenceEquals(_seriesShelfFocusedVolume, volume),
+                isCurrent: () => ReferenceEquals(_seriesShelfCurrentFront, volume),
+                isMultiSelected: () => IsSeriesShelfVolumeMultiSelected(volume),
+                registerStateUpdater: updater => _seriesShelfStateUpdaters.Add((volume, updater)),
                 statusBadges: BuildLocalVolumeStatusBadges(volume),
                 onActivate: async () =>
                 {
-                    if (ReferenceEquals(selectedVolume, volume))
+                    if (_seriesShelfMultiSelectMode || _seriesShelfLastPointerHadCtrl)
+                    {
+                        _seriesShelfLastPointerHadCtrl = false;
+                        ToggleSeriesShelfVolumeSelection(volume);
+                        return;
+                    }
+
+                    if (ReferenceEquals(_seriesShelfFocusedVolume, volume))
                     {
                         CloseSeriesShelfOverlay(immediate: true);
                         await OpenBookAsync(volume);
                         return;
                     }
 
-                    selectedVolume = volume;
-                    currentFront = volume;
-                    SyncTileStates();
+                    _seriesShelfFocusedVolume = volume;
+                    _seriesShelfCurrentFront = volume;
+                    SyncAllSeriesShelfTileStates();
                     var activeStack = _seriesShelfActiveStack ?? stack;
                     PromoteLocalSeriesVolume(activeStack, volume);
                     if (ViewModel.ShelfBooks.Contains(volume))
@@ -114,12 +130,18 @@ public partial class MainWindow
                 },
                 onOpenReader: async () =>
                 {
+                    if (_seriesShelfMultiSelectMode)
+                    {
+                        ToggleSeriesShelfVolumeSelection(volume);
+                        return;
+                    }
                     CloseSeriesShelfOverlay(immediate: true);
                     await OpenBookAsync(volume);
                 },
                 onContextRequested: (target, _) =>
                 {
-                    var menu = BuildSingleBookContextMenu(volume);
+                    var activeStack = _seriesShelfActiveStack ?? stack;
+                    var menu = BuildExpandedSeriesVolumeContextMenu(activeStack, volume);
                     menu.Open(target);
                 });
         });
@@ -127,16 +149,21 @@ public partial class MainWindow
         var centerIndex = 0;
         for (var i = 0; i < orderedMembers.Count; i++)
         {
-            if (ReferenceEquals(orderedMembers[i], currentFront))
+            if (ReferenceEquals(orderedMembers[i], _seriesShelfCurrentFront))
             {
                 centerIndex = i;
                 break;
             }
         }
 
+        var finishedCount = orderedMembers.Count(member => member.Book.ReadingStatus == LibraryReadingStatus.Finished);
+        var countLabel = finishedCount > 0
+            ? T("{0} 册 · 已读 {1}/{0}", orderedMembers.Count, finishedCount)
+            : stack.SeriesCountLabel;
+
         ShowSeriesShelfOverlay(
             stack.SeriesTitle ?? stack.DisplayTitle,
-            stack.SeriesCountLabel,
+            countLabel,
             tiles,
             centerIndex,
             orderedMembers.Count);
@@ -175,6 +202,10 @@ public partial class MainWindow
     private void ShowDeviceSeriesOverlay(KindleBookCardViewModel stack)
     {
         ResetSeriesShelfSession();
+        if (SeriesShelfSelectButton is not null)
+            SeriesShelfSelectButton.IsVisible = false;
+        if (SeriesShelfActionsButton is not null)
+            SeriesShelfActionsButton.IsVisible = false;
         var orderedMembers = OrderDeviceSeriesMembers(stack);
         var centerIndex = 0;
         for (var i = 0; i < orderedMembers.Count; i++)
@@ -198,9 +229,11 @@ public partial class MainWindow
                 coverNotifier: volume,
                 coverPropertyName: nameof(KindleBookCardViewModel.CoverImage),
                 readActionLabel: null,
-                currentLabel: T("阅读中"),
+                currentLabel: T("当前封面"),
+                readingBadgeLabel: null,
                 isSelected: () => false,
                 isCurrent: () => isCurrent,
+                isMultiSelected: () => false,
                 registerStateUpdater: null,
                 statusBadges: BuildDeviceVolumeStatusBadges(volume),
                 onActivate: async () =>
@@ -294,6 +327,7 @@ public partial class MainWindow
         _seriesShelfActiveStack = null;
         _seriesShelfPendingCenterIndex = null;
         _seriesShelfTileCount = 0;
+        ResetSeriesShelfSelectionState();
         ResetSeriesShelfDragState();
         SeriesShelfItemsHost.Children.Clear();
         SeriesShelfItemsHost.Margin = new Thickness(0);
@@ -366,104 +400,6 @@ public partial class MainWindow
         _seriesShelfPendingCenterIndex = null;
     }
 
-    private Control BuildLocalVolumeStatusBadges(BookCardViewModel volume)
-    {
-        var syncTemplate = Resources.TryGetValue("BookSyncStatusGlyph", out var syncRes)
-            ? syncRes as Avalonia.Controls.Templates.IDataTemplate
-            : null;
-        var presenceTemplate = Resources.TryGetValue("LibraryPresenceGlyph", out var presRes)
-            ? presRes as Avalonia.Controls.Templates.IDataTemplate
-            : null;
-
-        var panel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 2,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
-        };
-
-        if (syncTemplate is not null)
-        {
-            var syncControl = new ContentControl
-            {
-                DataContext = volume,
-                Content = volume,
-                Width = 22,
-                Height = 22,
-                Padding = new Thickness(0),
-                ContentTemplate = syncTemplate,
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                IsVisible = volume.SyncStatusVisibility
-            };
-            ToolTip.SetTip(syncControl, volume.SyncStatusLabel);
-            AutomationProperties.SetName(syncControl, volume.SyncStatusLabel);
-            syncControl.Tapped += BookSyncStatusIcon_Tapped;
-            panel.Children.Add(syncControl);
-        }
-
-        if (presenceTemplate is not null)
-        {
-            var presenceControl = new ContentControl
-            {
-                DataContext = volume,
-                Content = volume,
-                Width = 22,
-                Height = 22,
-                Padding = new Thickness(0),
-                ContentTemplate = presenceTemplate,
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                IsVisible = volume.PresenceVisibility
-            };
-            ToolTip.SetTip(presenceControl, volume.PresenceLabel);
-            AutomationProperties.SetName(presenceControl, volume.PresenceLabel);
-            panel.Children.Add(presenceControl);
-        }
-
-        return panel;
-    }
-
-    private Control BuildDeviceVolumeStatusBadges(KindleBookCardViewModel volume)
-    {
-        var presenceTemplate = Resources.TryGetValue("LibraryPresenceGlyph", out var presRes)
-            ? presRes as Avalonia.Controls.Templates.IDataTemplate
-            : null;
-        var panel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 2,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
-        };
-        if (presenceTemplate is not null)
-        {
-            var presenceControl = new ContentControl
-            {
-                DataContext = volume,
-                Content = volume,
-                Width = 22,
-                Height = 22,
-                Padding = new Thickness(0),
-                ContentTemplate = presenceTemplate,
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                IsVisible = volume.PresenceVisibility
-            };
-            ToolTip.SetTip(presenceControl, volume.PresenceLabel);
-            AutomationProperties.SetName(presenceControl, volume.PresenceLabel);
-            panel.Children.Add(presenceControl);
-        }
-        return panel;
-    }
-
     private Control BuildSeriesVolumeTile(
         string title,
         string authors,
@@ -473,9 +409,11 @@ public partial class MainWindow
         string? coverPropertyName,
         string? readActionLabel,
         string? currentLabel,
+        string? readingBadgeLabel,
         Func<bool> isSelected,
         Func<bool> isCurrent,
-        Action<Action<bool, bool>>? registerStateUpdater,
+        Func<bool> isMultiSelected,
+        Action<Action<bool, bool, bool>>? registerStateUpdater,
         Control? statusBadges,
         Func<Task> onActivate,
         Func<Task>? onOpenReader,
@@ -530,6 +468,55 @@ public partial class MainWindow
             };
             coverLayer.Children.Add(currentBadge);
         }
+
+        Border? statusPillBadge = null;
+        if (!string.IsNullOrWhiteSpace(readingBadgeLabel))
+        {
+            statusPillBadge = new Border
+            {
+                Background = AppAppearanceResources.GetBrush("PaperBrush"),
+                BorderBrush = AppAppearanceResources.GetBrush("HairlineBrush"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(6, 2),
+                Margin = new Thickness(0, 6, 6, 0),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+                IsHitTestVisible = false,
+                IsVisible = !isCurrent() || readingBadgeLabel != currentLabel,
+                Child = new TextBlock
+                {
+                    Text = readingBadgeLabel,
+                    FontSize = 9.5,
+                    FontWeight = FontWeight.SemiBold,
+                    Foreground = AppAppearanceResources.GetBrush("InkBrush")
+                }
+            };
+            coverLayer.Children.Add(statusPillBadge);
+        }
+
+        var multiSelectCheckBadge = new Border
+        {
+            Width = 20,
+            Height = 20,
+            Margin = new Thickness(6),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
+            CornerRadius = new CornerRadius(10),
+            Background = AppAppearanceResources.GetBrush("InkBrush"),
+            IsHitTestVisible = false,
+            IsVisible = isMultiSelected(),
+            Child = new TextBlock
+            {
+                Text = "✓",
+                FontSize = 11,
+                FontWeight = FontWeight.Bold,
+                Foreground = AppAppearanceResources.GetBrush("PaperBrush"),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+            }
+        };
+        coverLayer.Children.Add(multiSelectCheckBadge);
 
         Button? readButton = null;
         if (onOpenReader is not null && !string.IsNullOrWhiteSpace(readActionLabel))
@@ -638,14 +625,17 @@ public partial class MainWindow
         ToolTip.SetTip(root, title);
 
         var isHovered = false;
-        void ApplyTileState(bool selected, bool current)
+        void ApplyTileState(bool selected, bool current, bool multiSelected)
         {
             if (readButton is not null)
-                readButton.IsVisible = selected;
+                readButton.IsVisible = selected && !multiSelected;
             if (currentBadge is not null)
                 currentBadge.IsVisible = current;
-            outlineBorder.BorderThickness = new Thickness(current ? 2 : 1);
-            outlineBorder.BorderBrush = AppAppearanceResources.GetBrush(selected || current || isHovered ? "InkBrush" : "HairlineBrush");
+            if (statusPillBadge is not null)
+                statusPillBadge.IsVisible = !current || readingBadgeLabel != currentLabel;
+            multiSelectCheckBadge.IsVisible = multiSelected;
+            outlineBorder.BorderThickness = new Thickness(current || multiSelected ? 2 : 1);
+            outlineBorder.BorderBrush = AppAppearanceResources.GetBrush(selected || current || multiSelected || isHovered ? "InkBrush" : "HairlineBrush");
         }
         registerStateUpdater?.Invoke(ApplyTileState);
 
@@ -681,7 +671,7 @@ public partial class MainWindow
         {
             isHovered = false;
             coverBorder.Classes.Set("hover", false);
-            outlineBorder.BorderBrush = AppAppearanceResources.GetBrush(isSelected() || isCurrent() ? "InkBrush" : "HairlineBrush");
+            outlineBorder.BorderBrush = AppAppearanceResources.GetBrush(isSelected() || isCurrent() || isMultiSelected() ? "InkBrush" : "HairlineBrush");
         };
         var leftPressed = false;
         var pressedClickCount = 0;
@@ -690,6 +680,7 @@ public partial class MainWindow
             if (!e.GetCurrentPoint(root).Properties.IsLeftButtonPressed) return;
             leftPressed = true;
             pressedClickCount = e.ClickCount;
+            _seriesShelfLastPointerHadCtrl = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
             e.Handled = true;
         };
         root.PointerReleased += async (_, e) =>
@@ -730,76 +721,6 @@ public partial class MainWindow
         e.Handled = true;
     }
 
-    private void SeriesShelfOverlay_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Escape) return;
-        CloseSeriesShelfOverlay();
-        e.Handled = true;
-    }
-
-    private static IReadOnlyList<BookCardViewModel> OrderLocalSeriesMembers(BookCardViewModel stack)
-    {
-        var members = stack.SeriesMembers;
-        if (members.Count < 2) return members;
-
-        var stacks = BookSeriesGrouping.Stacks(members.Select(card => new BookSeriesCandidate(
-            card.Book.Id.ToString("N"),
-            card.Book.Title,
-            card.Book.Authors,
-            card.Book.Series,
-            card.Book.SeriesIndex,
-            card.Book.Files
-                .Select(file => Path.GetFileNameWithoutExtension(file.RelativePath))
-                .ToArray())));
-        if (stacks.Count == 1)
-        {
-            var byId = members.ToDictionary(card => card.Book.Id.ToString("N"), StringComparer.Ordinal);
-            return stacks[0].Members.Select(member => byId[member.Id]).ToArray();
-        }
-
-        return members
-            .OrderBy(card => card.Book.SeriesIndex ?? double.PositiveInfinity)
-            .ThenBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(card => card.Book.Id)
-            .ToArray();
-    }
-
-    private static IReadOnlyList<KindleBookCardViewModel> OrderDeviceSeriesMembers(KindleBookCardViewModel stack)
-    {
-        var members = stack.SeriesMembers;
-        if (members.Count < 2) return members;
-
-        var candidates = BuildDeviceSeriesCandidates(members,
-            new Dictionary<string, (string? Series, double? SeriesIndex)>(StringComparer.OrdinalIgnoreCase));
-        var stacks = BookSeriesGrouping.Stacks(members.Select(card => candidates[card]));
-        if (stacks.Count == 1)
-        {
-            var byPath = members.ToDictionary(card => card.Book.RelativePath, StringComparer.Ordinal);
-            return stacks[0].Members.Select(member => byPath[member.Id]).ToArray();
-        }
-
-        return members
-            .OrderBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(card => card.Book.RelativePath, StringComparer.Ordinal)
-            .ToArray();
-    }
-
-    private Task PromoteDeviceSeriesVolume(
-        KindleBookCardViewModel stack,
-        KindleBookCardViewModel member)
-    {
-        if (string.IsNullOrWhiteSpace(stack.SeriesKey)) return Task.CompletedTask;
-        _deviceSeriesFronts[stack.SeriesKey!] = member.Book.RelativePath;
-        RebuildDeviceShelfBooks();
-        foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
-        SetDeviceShelfCardSelected(member, true);
-        _deviceMultiSelectAnchor = member;
-        UpdateDeviceBookSelectionUi();
-        return Task.CompletedTask;
-    }
-
-    private static string SeriesVolumeLabel(double? index, string title) =>
-        index is { } position && double.IsFinite(position) && position > 0
-            ? $"{position:0.#} · {title}"
-            : title;
+    private async void SeriesShelfOverlay_KeyDown(object? sender, KeyEventArgs e) =>
+        await HandleSeriesShelfKeyDownAsync(e);
 }

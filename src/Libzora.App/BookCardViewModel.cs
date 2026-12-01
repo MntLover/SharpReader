@@ -225,7 +225,7 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
         }
     }
 
-    private BookSyncStatus EffectiveSyncStatus
+    public BookSyncStatus EffectiveSyncStatus
     {
         get
         {
@@ -325,12 +325,18 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
     public string? SeriesTitle => _seriesTitle;
     public bool IsSeriesStack => _seriesMembers.Count > 1;
     public int SeriesCount => _seriesMembers.Count;
+    public int SeriesFinishedCount => _seriesMembers.Count(member => member.Book.ReadingStatus == LibraryReadingStatus.Finished);
+    public int SeriesReadingCount => _seriesMembers.Count(member => member.Book.ReadingStatus == LibraryReadingStatus.Reading);
     public string SeriesCountLabel => UiText.Get("{0} 册", _seriesMembers.Count);
     public string SeriesBadgeTip => UiText.Get("展开系列：{0}", _seriesTitle ?? Title);
     public bool SeriesBadgeVisibility => IsSeriesStack;
 
     public string DisplayTitle => IsSeriesStack ? _seriesTitle ?? Title : Title;
-    public string DisplayMetaLabel => IsSeriesStack ? SeriesCountLabel : FormatLabel;
+    public string DisplayMetaLabel => IsSeriesStack
+        ? (SeriesFinishedCount > 0
+            ? UiText.Get("{0} 册 · 已读 {1}/{0}", _seriesMembers.Count, SeriesFinishedCount)
+            : SeriesCountLabel)
+        : FormatLabel;
     public string DisplayFileSummaryLabel => IsSeriesStack ? SeriesCountLabel : FileSummaryLabel;
 
     public void SetSeriesMembers(
@@ -345,17 +351,20 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
         if (unchanged) return;
 
         foreach (var member in _seriesMembers)
-            member.PropertyChanged -= SeriesMember_PropertyChanged;
+            if (!ReferenceEquals(member, this))
+                member.PropertyChanged -= SeriesMember_PropertyChanged;
         _seriesKey = next.Count > 0 ? key : null;
         _seriesTitle = next.Count > 0 ? title : null;
         _seriesMembers = next.Count > 0 ? next.ToArray() : [];
         foreach (var member in _seriesMembers)
-            member.PropertyChanged += SeriesMember_PropertyChanged;
+            if (!ReferenceEquals(member, this))
+                member.PropertyChanged += SeriesMember_PropertyChanged;
         NotifySeriesChanged();
     }
 
     private void SeriesMember_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (ReferenceEquals(sender, this)) return;
         if (e.PropertyName == nameof(LibraryPresence))
         {
             NotifyPresenceChanged();
@@ -363,6 +372,12 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
         else if (e.PropertyName == nameof(SyncStatus))
         {
             NotifySyncStatusChanged();
+        }
+        else if (e.PropertyName == nameof(ReadingStatusLabel))
+        {
+            OnPropertyChanged(nameof(SeriesFinishedCount));
+            OnPropertyChanged(nameof(SeriesReadingCount));
+            OnPropertyChanged(nameof(DisplayMetaLabel));
         }
     }
 
@@ -373,6 +388,8 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SeriesTitle));
         OnPropertyChanged(nameof(IsSeriesStack));
         OnPropertyChanged(nameof(SeriesCount));
+        OnPropertyChanged(nameof(SeriesFinishedCount));
+        OnPropertyChanged(nameof(SeriesReadingCount));
         OnPropertyChanged(nameof(SeriesCountLabel));
         OnPropertyChanged(nameof(SeriesBadgeTip));
         OnPropertyChanged(nameof(SeriesBadgeVisibility));
@@ -527,6 +544,8 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(DisplayTitle));
         OnPropertyChanged(nameof(DisplayMetaLabel));
         OnPropertyChanged(nameof(DisplayFileSummaryLabel));
+        OnPropertyChanged(nameof(SeriesFinishedCount));
+        OnPropertyChanged(nameof(SeriesReadingCount));
         OnPropertyChanged(nameof(CoverImage));
     }
 
@@ -624,7 +643,8 @@ public sealed class BookCardViewModel : ObservableObject, IDisposable
     {
         _disposed = true;
         foreach (var member in _seriesMembers)
-            member.PropertyChanged -= SeriesMember_PropertyChanged;
+            if (!ReferenceEquals(member, this))
+                member.PropertyChanged -= SeriesMember_PropertyChanged;
         _seriesMembers = [];
         UiText.LanguageChanged -= OnLanguageChanged;
         UnloadCover();

@@ -58,11 +58,15 @@ public partial class MainWindow
             menu.Items.Add(BuildLocalSeriesMenu(card));
             menu.Items.Add(new Separator());
             menu.Items.Add(BuildSeriesRenameMenu(card, seriesVolumes));
+            menu.Items.Add(BuildSeriesManageMenu(card, seriesVolumes));
             menu.Items.Add(BuildSeriesOpenDirectoryMenu(seriesVolumes));
         }
         else
         {
             menu.Items.Add(CreateMenuItem(T("重命名书籍"), () => RenameBookFromContextAsync(card)));
+            menu.Items.Add(BuildAddToSeriesMenu(card));
+            if (!string.IsNullOrWhiteSpace(card.Book.Series))
+                menu.Items.Add(CreateMenuItem(T("移出系列"), () => RemoveBookFromSeriesAsync(card)));
             menu.Items.Add(CreateMenuItem(T("打开书籍所在目录"), () => OpenBookDirectoryFromContextAsync(card)));
         }
         menu.Items.Add(new Separator());

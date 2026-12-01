@@ -233,7 +233,13 @@ public partial class MainWindow
         if (CurrentReaderHost is not IPdfReadingHost pdf) return;
         direction = Math.Sign(direction);
         if (direction == 0) return;
+        if (direction < 0) HideReaderNextVolumePrompt();
         var page = pdf.GetAdjacentPage(direction);
+        if (page == _readerPdfPage && direction > 0 && _readerPdfPages.Count > 0 && _readerPdfPage >= _readerPdfPages.Count)
+        {
+            TryShowReaderNextVolumePrompt();
+            return;
+        }
         if (page != _readerPdfPage)
         {
             var token = ReaderToken;

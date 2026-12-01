@@ -265,6 +265,7 @@ public partial class MainWindow
         ReaderTransitionCover.Opacity = 0;
         _readerAssistantVisibleBeforeZen = false;
         _readerIsPdf = false;
+        ResetReaderSeriesSession();
         ResetReaderMangaSession();
         _readerPdfPages = [];
         _readerPdfEmbeddedOutline = [];
