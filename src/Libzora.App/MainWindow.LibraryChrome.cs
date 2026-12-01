@@ -40,6 +40,13 @@ public partial class MainWindow
         status.Text = textFactory?.Invoke() ?? string.Empty;
     }
 
+    /// <summary>
+    /// Stops refreshing <paramref name="status"/> on language changes while
+    /// keeping the text that is already displayed.
+    /// </summary>
+    private void ClearLocalizedStatusTextFactory(TextBlock status) =>
+        _localizedStatusTextFactories.Remove(status);
+
     private void RefreshLocalizedStatusTexts()
     {
         foreach (var (status, textFactory) in _localizedStatusTextFactories.ToArray())

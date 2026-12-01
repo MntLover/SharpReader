@@ -408,7 +408,9 @@ public partial class MainWindow
             {
                 StopReaderAiThinkingAnimation();
                 SetReaderAiBusyState(false);
-                SetLocalizedStatusText(ReaderAiStatusText, null);
+                // Keep the final status text (failure, cancellation or completion)
+                // while dropping its language-change factory.
+                ClearLocalizedStatusTextFactory(ReaderAiStatusText);
                 _readerAiBusy = false;
                 _readerAiCancellation = null;
                 // Retry the same evidence, even if the reader has since changed pages.
