@@ -7,6 +7,7 @@ Instructions for human contributors and AI coding agents (Claude Code, Codex, Cu
 - Read [`docs/code-map.md`](docs/code-map.md) first to jump straight to the 2–3 files relevant to your task instead of scanning the whole repository.
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the branch model and PR expectations:
   - **`dev`** is the integration branch. All PRs target `dev`.
+  - **Always start feature or bug-fix work on a new branch created from `dev`** (for example, `git checkout -b feat/<topic> dev` or `fix/<topic>`) — never develop or edit directly on `dev` or `master`.
   - **`master`** is the protected release branch (triggers `.github/workflows/release.yml`). Never push or PR directly to `master`.
 
 ## 2. Architecture & layer rules

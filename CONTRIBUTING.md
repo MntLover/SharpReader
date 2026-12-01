@@ -95,6 +95,7 @@ repository's license.
 
 ## 简体中文约定
 
+- **所有功能修改与缺陷修复都必须从 `dev` 拉取新分支启动**（例如 `git checkout -b feat/<topic> dev`），不要直接在 `dev` 或 `master` 分支上开发修改。
 - **所有 PR 的目标分支是 `dev`**（仓库默认分支，GitHub 会自动选中）。如果误开到了
   `master`，提交审查前把 base 改为 `dev`。
 - `master` 是发布分支，只由维护者在发版时从 `dev` 合并；直接向 `master` 推送会
