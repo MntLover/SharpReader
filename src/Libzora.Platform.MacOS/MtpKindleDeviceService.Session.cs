@@ -161,8 +161,27 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
             var thumbnailName = KindleThumbnailService
                 .ReadThumbnailFileNameAsync(bookPath, cancellationToken)
                 .GetAwaiter().GetResult();
+            return TryDownloadThumbnailByName(session, book, thumbnailName, stagingDirectory, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private string? TryDownloadThumbnailByName(
+        MtpDeviceSession session,
+        KindleBook book,
+        string? thumbnailName,
+        string stagingDirectory,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
             if (string.IsNullOrWhiteSpace(thumbnailName)) return null;
-            var remote = session.Find($"{ThumbnailDirectory}/{thumbnailName}");
+            var safeName = Path.GetFileName(thumbnailName.Trim());
+            if (string.IsNullOrWhiteSpace(safeName)) return null;
+            var remote = session.Find($"{ThumbnailDirectory}/{safeName}");
             if (remote is null) return null;
             var local = Path.Combine(stagingDirectory, $"{Guid.NewGuid():N}.jpg");
             try
@@ -184,6 +203,17 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
         {
             return null;
         }
+    }
+
+    private string? FindCachedCoverByHash(string? sha256)
+    {
+        if (string.IsNullOrWhiteSpace(sha256)) return null;
+        foreach (var ext in new[] { ".jpg", ".png" })
+        {
+            var candidate = Path.Combine(_coverCacheDirectory, $"{sha256}{ext}");
+            if (File.Exists(candidate)) return candidate;
+        }
+        return null;
     }
 
     private static void SetFallbackMetadata(KindleBook book)

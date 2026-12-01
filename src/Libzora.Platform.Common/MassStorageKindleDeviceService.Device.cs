@@ -78,9 +78,10 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         };
     }
 
-    private async Task EnrichBookAsync(KindleDevice device, KindleBook book, string source, CancellationToken cancellationToken)
+    private async Task<string?> EnrichBookAsync(KindleDevice device, KindleBook book, string source, CancellationToken cancellationToken)
     {
-        if (book.Size <= 0) return;
+        if (book.Size <= 0) return null;
+        string? thumbnailName = null;
         try
         {
             var metadata = await _metadata.ReadMetadataAsync(source, cancellationToken);
@@ -88,12 +89,12 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             if (!string.IsNullOrWhiteSpace(metadata.Authors)) book.Authors = metadata.Authors.Trim();
             var coverBytes = metadata.CoverBytes;
             var coverExtension = metadata.CoverExtension;
-            if (device.Profile.UsesKindleThumbnails && coverBytes is not { Length: > 0 })
+            if (device.Profile.UsesKindleThumbnails && IsKindleThumbnailFormat(book.Format))
             {
                 // Some Kindle books keep the cover only in the device
                 // thumbnail cache (for example encrypted KFX files).
-                var thumbnailName = await KindleThumbnailService.ReadThumbnailFileNameAsync(source, cancellationToken);
-                if (!string.IsNullOrWhiteSpace(thumbnailName))
+                thumbnailName = await KindleThumbnailService.ReadThumbnailFileNameAsync(source, cancellationToken);
+                if (coverBytes is not { Length: > 0 } && !string.IsNullOrWhiteSpace(thumbnailName))
                 {
                     var thumbnailPath = ResolveWithinRoot(
                         device.RootPath,
@@ -110,9 +111,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             if (coverBytes is { Length: > 0 })
             {
                 var extension = coverExtension.Equals(".png", StringComparison.OrdinalIgnoreCase) ? ".png" : ".jpg";
-                var identity = $"{device.Identity}\n{book.RelativePath}\n{book.Size}\n{book.ModifiedAt?.UtcTicks ?? 0}";
-                var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity))).ToLowerInvariant();
-                var coverPath = Path.Combine(_coverCacheDirectory, key + extension);
+                var coverPath = Path.Combine(_coverCacheDirectory, GetCoverCacheKey(device, book) + extension);
                 await File.WriteAllBytesAsync(coverPath, coverBytes, cancellationToken);
                 book.CoverPath = coverPath;
             }
@@ -120,7 +119,11 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
         }
+        return thumbnailName;
     }
+
+    private static bool IsKindleThumbnailFormat(string? format) =>
+        (format ?? string.Empty).Trim().ToLowerInvariant() is "azw3" or "mobi" or "azw" or "prc" or "kfx";
 
     private static async Task WriteThumbnailAsync(KindleDevice device, KindleThumbnail thumbnail, CancellationToken cancellationToken)
     {

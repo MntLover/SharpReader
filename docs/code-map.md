@@ -173,6 +173,7 @@ Large services are split by responsibility so one change opens one file:
 | `PinyinBookService.*.cs` | generate, annotate, AI review, documents, cache, types |
 | `TtsService.*.cs` | startup, control, run, pipeline, lifecycle |
 | `KindleAnnotationSyncService*.cs`, `KindleAnnotationBookTextCache.cs`, `KindleAnnotationClippingTextResolver.cs`, `KindleBookTextService*.cs` | annotation reconciliation, exact-ID/point bookmark merging and repair (`.Bookmarks.cs`, `.BookmarkPositions.cs`), read-only exact-position matching for reading-material cards (`.ReadingMaterials.cs`), paragraph-bounded/image-safe bookmark anchors, shared bounded/single-flight text cache and exact-edition display reuse; write plans always read fresh text |
+| `KindleDeviceIndex.cs`, `KindleScanCacheStore.cs`, `KindleAnnotationReadCache.cs` | cross-machine device-root metadata index (`libzora-index.json`), local device scan cache, and bounded read-only clipping/annotation database parse cache |
 | `ReaderContentPosition*.cs` (Core), `ReaderContentPositionJson.cs` | page-independent text/image positions and backward-compatible original-text evidence, persisted without new database columns |
 | `MtpKindleDeviceService.*.cs` | books, resources, annotations, scan, session |
 | `LibzoraMcpTools.*.cs` + `McpResults.cs` | library, collections, content, devices, validation, projection, result records |
@@ -183,8 +184,8 @@ Large services are split by responsibility so one change opens one file:
 | `MobileReaderCacheWarmup.cs`, `MobileReaderWarmupCatalog.cs`, `IOSNativeFrontend.ReaderCacheWarmup.cs` | Versioned idle/import preparation across the local library and one-time system-font discovery, refilling a bounded deduplicated worker; recent-reading chapter windows only, paused/drained before foreground reading, cache clearing and restoration. |
 | `XhtmlChapterLoader.*.cs` | flow, inline, blocks, footnotes, plain footnotes, external plain footnotes, plain figures, targets, links |
 | `S3SyncService.*.cs` | settings, sync entry, versions, state, snapshots, cleanup, download, encryption |
-| `WpdKindleAccess.*.cs` | devices, resources, annotations, books, shell items |
-| `KindleDeviceService.*.cs` | detection, books, transfer, resources, annotations, files, native |
+| `WpdKindleAccess.*.cs`, `WpdNativeEnumeration.cs` | devices, resources, annotations, books, shell items, and reusable native WPD batch enumeration/transfer session |
+| `KindleDeviceService.*.cs` | detection, books, cache, transfer, resources, annotations, files, native |
 | `HorizontalComposer.*.cs` | line breaking, Knuth-Plass, line placement, line justification and runs, images, tables |
 | `GlyphShaper.cs` + `GlyphShaper.Variants.cs` | HarfBuzz shaping, system font loading, paired Latin/monospace and true Bold/Italic variants |
 | `ReaderPage.*.cs` (Mobile) | navigation (request generations and exact chapter matching), position, input, one-to-one held-finger tracking with release-only enhanced time-based inertia and serialized page/chapter turns (`.Input.cs`, `.Paging.cs`, `MobileReaderScrollPhysics.cs`), iOS display-synchronized inertia and coalesced scroll chrome with exact pause/exit progress (`.Scroll.cs`), selection, footnote/figure detours and durable body progress, reading-time day accumulation/recovery (`.ReadingTime.cs`), chrome, lifecycle, native (actions, search), native presentation (revision-safe first drawn page) |

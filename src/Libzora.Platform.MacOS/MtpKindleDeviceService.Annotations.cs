@@ -76,6 +76,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                     cancellationToken: cancellationToken);
                 return true;
             }, cancellationToken).ConfigureAwait(false);
+            _annotationReadCache.InvalidateDevice(device.Identity);
         }
         finally
         {
@@ -217,6 +218,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                 snapshot.Sha256,
                 deviceBackup,
                 reason: "sync");
+            _annotationReadCache.InvalidateDevice(device.Identity);
 
             return new KindleAnnotationWriteResult(
                 mutations.Count,
@@ -309,6 +311,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                 previousHash,
                 preRestoreDeviceBackup,
                 reason: "pre-restore");
+            _annotationReadCache.InvalidateDevice(device.Identity);
 
             progress?.Report(new(KindleAnnotationSyncStage.Completed, 1, 1));
             return new KindleAnnotationRestoreResult(
@@ -431,24 +434,42 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
         var stagingDirectory = CreateStagingDirectory("annotation-database-read");
         try
         {
-            var databases = await WithSessionAsync(
-                device, FindAnnotationDatabases, cancellationToken).ConfigureAwait(false);
-            if (databases.Count == 0) return [];
-            var sdrFolders = await WithSessionAsync(
-                device, session => FindSdrFolders(session, device), cancellationToken).ConfigureAwait(false);
+            var (cachedHit, fingerprint, sdrFolders, downloadedPaths) = await WithSessionAsync(device, session =>
+            {
+                var databases = FindAnnotationDatabases(session);
+                if (databases.Count == 0)
+                    return (Array.Empty<KindleClipping>() as IReadOnlyList<KindleClipping>, (string?)null, Array.Empty<string>() as IReadOnlyList<string>, Array.Empty<string>());
+
+                var sdrs = FindSdrFolders(session, device);
+                var fp = KindleAnnotationReadCache.BuildFingerprint(
+                    device.Identity,
+                    maxItems,
+                    databases.Select(db => (db.RelativePath, db.Size, db.ModifiedAt?.UtcTicks ?? 0L)),
+                    sdrs);
+                if (_annotationReadCache.TryGet(device.Identity, fp, out var cached))
+                    return (cached, fp, sdrs, Array.Empty<string>());
+
+                var localFiles = new List<string>(databases.Count);
+                for (var index = 0; index < databases.Count; index++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var localPath = Path.Combine(stagingDirectory, $"annotation-{index}.db");
+                    session.Download(databases[index], localPath, cancellationToken: cancellationToken);
+                    localFiles.Add(localPath);
+                }
+                return ((IReadOnlyList<KindleClipping>?)null, fp, sdrs, localFiles.ToArray());
+            }, cancellationToken).ConfigureAwait(false);
+
+            if (cachedHit is not null) return cachedHit;
+            if (downloadedPaths.Length == 0) return [];
+
             var titleResolver = KindleAnnotationBookTitleResolver.Create(sdrFolders);
             var result = new List<KindleClipping>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var index = 0; index < databases.Count && result.Count < maxItems; index++)
+            foreach (var localPath in downloadedPaths)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var database = databases[index];
-                var localPath = Path.Combine(stagingDirectory, $"annotation-{index}.db");
-                await WithSessionAsync(device, session =>
-                {
-                    session.Download(database, localPath, cancellationToken: cancellationToken);
-                    return true;
-                }, cancellationToken).ConfigureAwait(false);
+                if (result.Count >= maxItems) break;
                 var notes = await KindleAnnotationDatabaseReader.ReadClippingsAsync(
                     localPath,
                     titleResolver.Resolve,
@@ -457,6 +478,8 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                 foreach (var note in notes)
                     if (ids.Add(note.Id)) result.Add(note);
             }
+            if (fingerprint is not null)
+                _annotationReadCache.Set(device.Identity, fingerprint, result);
             return result;
         }
         finally

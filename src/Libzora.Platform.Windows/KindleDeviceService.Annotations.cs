@@ -58,57 +58,104 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         return KindleClippingsParser.Parse(text, maxItems);
     }
 
-    private static async Task<IReadOnlyList<KindleClipping>> ReadAnnotationDatabasesAsync(
+    private async Task<IReadOnlyList<KindleClipping>> ReadAnnotationDatabasesAsync(
         KindleDevice device,
         CancellationToken cancellationToken,
         int maxItems)
     {
         if (maxItems <= 0) return [];
-        IReadOnlyList<string> databases;
         IReadOnlyList<string> sdrFolders;
+        IReadOnlyList<WpdAnnotationDbInfo>? wpdDatabases = null;
+        IReadOnlyList<string>? mountedOrFallbackDatabases = null;
+        string? fingerprint = null;
         var stagingDirectory = Path.Combine(
             Path.GetTempPath(),
             "Libzora",
             "annotation-database-read",
             Guid.NewGuid().ToString("N"));
+        WpdNativeSession? nativeSession = null;
         try
         {
             if (device.Transport == KindleTransport.Wpd)
             {
-                (databases, sdrFolders) = await Task.Run(
-                    () => WpdKindleAccess.FindAnnotationMetadata(device, cancellationToken),
-                    cancellationToken);
+                try
+                {
+                    (wpdDatabases, sdrFolders) = await Task.Run(() =>
+                    {
+                        nativeSession = new WpdNativeSession(device);
+                        return nativeSession.FindAnnotationMetadata(device, cancellationToken);
+                    }, cancellationToken);
+                    if (wpdDatabases.Count == 0) return [];
+                    fingerprint = KindleAnnotationReadCache.BuildFingerprint(
+                        device.Identity,
+                        maxItems,
+                        wpdDatabases.Select(db => (db.RelativePath, db.Size, db.ModifiedAt?.UtcTicks ?? 0L)),
+                        sdrFolders);
+                    if (_annotationReadCache.TryGet(device.Identity, fingerprint, out var cachedNotes))
+                        return cachedNotes;
+                }
+                catch (COMException)
+                {
+                    nativeSession?.Dispose();
+                    nativeSession = null;
+                    wpdDatabases = null;
+                    (mountedOrFallbackDatabases, sdrFolders) = await Task.Run(
+                        () => WpdKindleAccess.FindAnnotationMetadata(device, cancellationToken),
+                        cancellationToken);
+                    if (mountedOrFallbackDatabases.Count == 0) return [];
+                }
             }
             else
             {
-                databases = KindleAnnotationDeviceFiles.FindMountedDatabases(device.RootPath, cancellationToken);
+                mountedOrFallbackDatabases = KindleAnnotationDeviceFiles.FindMountedDatabases(device.RootPath, cancellationToken);
+                if (mountedOrFallbackDatabases.Count == 0) return [];
                 sdrFolders = KindleAnnotationDeviceFiles.FindSdrFolderNames(
                     GetDocumentsRoot(device),
                     cancellationToken);
+                fingerprint = KindleAnnotationReadCache.BuildFingerprint(
+                    device.Identity,
+                    maxItems,
+                    mountedOrFallbackDatabases.Select(path =>
+                    {
+                        var info = new FileInfo(path);
+                        return (Path.GetRelativePath(device.RootPath, path), info.Length, info.LastWriteTimeUtc.Ticks);
+                    }),
+                    sdrFolders);
+                if (_annotationReadCache.TryGet(device.Identity, fingerprint, out var cachedNotes))
+                    return cachedNotes;
             }
-            if (databases.Count == 0) return [];
 
             var titleResolver = KindleAnnotationBookTitleResolver.Create(sdrFolders);
             var result = new List<KindleClipping>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var index = 0; index < databases.Count && result.Count < maxItems; index++)
+            var databaseCount = wpdDatabases?.Count ?? mountedOrFallbackDatabases?.Count ?? 0;
+            for (var index = 0; index < databaseCount && result.Count < maxItems; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 string localPath;
-                if (device.Transport == KindleTransport.Wpd)
+                if (wpdDatabases is not null && nativeSession is not null)
+                {
+                    var db = wpdDatabases[index];
+                    Directory.CreateDirectory(stagingDirectory);
+                    localPath = Path.Combine(stagingDirectory, $"annotation-{index}.db");
+                    await Task.Run(
+                        () => nativeSession.CopyObjectToLocal(db.ObjectId, localPath, db.Size, cancellationToken),
+                        cancellationToken);
+                }
+                else if (device.Transport == KindleTransport.Wpd && mountedOrFallbackDatabases is not null)
                 {
                     Directory.CreateDirectory(stagingDirectory);
                     localPath = await Task.Run(
                         () => WpdKindleAccess.CopyStorageFileToLocal(
                             device,
-                            databases[index],
+                            mountedOrFallbackDatabases[index],
                             stagingDirectory,
                             cancellationToken),
                         cancellationToken);
                 }
                 else
                 {
-                    localPath = databases[index];
+                    localPath = mountedOrFallbackDatabases![index];
                 }
 
                 var notes = await KindleAnnotationDatabaseReader.ReadClippingsAsync(
@@ -119,10 +166,14 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 foreach (var note in notes)
                     if (ids.Add(note.Id)) result.Add(note);
             }
+
+            if (fingerprint is not null)
+                _annotationReadCache.Set(device.Identity, fingerprint, result);
             return result;
         }
         finally
         {
+            nativeSession?.Dispose();
             try
             {
                 if (Directory.Exists(stagingDirectory)) Directory.Delete(stagingDirectory, recursive: true);
@@ -304,6 +355,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                         localBackupPath,
                         cancellationToken, progress),
                     cancellationToken);
+                _annotationReadCache.InvalidateDevice(device.Identity);
                 KindleAnnotationBackupStore.SaveManifest(
                     localBackupPath,
                     device,
@@ -323,6 +375,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 Path.Combine(device.RootPath, snapshot.DatabaseRelativePath));
             var installed = await KindleAnnotationMountedWriter.ApplyAsync(
                 currentPath, snapshot.Sha256, localBackupPath, mutations, cancellationToken, progress);
+            _annotationReadCache.InvalidateDevice(device.Identity);
             KindleAnnotationBackupStore.SaveManifest(
                 localBackupPath,
                 device,
@@ -419,6 +472,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                     cancellationToken,
                     progress),
                 cancellationToken);
+            _annotationReadCache.InvalidateDevice(device.Identity);
             KindleAnnotationBackupStore.SaveManifest(
                 preRestoreLocalBackup,
                 device,
@@ -476,6 +530,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 if (!installedHash.Equals(backupHash, StringComparison.OrdinalIgnoreCase))
                     throw new IOException("回退后读回校验不一致。");
             }
+            _annotationReadCache.InvalidateDevice(device.Identity);
             progress?.Report(new(KindleAnnotationSyncStage.Completed, 1, 1));
             return new KindleAnnotationRestoreResult(
                 backup.LocalBackupPath,
@@ -519,6 +574,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
             EnsureClippingsExist(clippings, ids);
             var updated = KindleClippingsParser.BuildDocument(clippings.Where(item => !ids.Contains(item.Id)));
             await Task.Run(() => WpdKindleAccess.ReplaceClippingsText(device, updated, cancellationToken), cancellationToken);
+            _annotationReadCache.InvalidateDevice(device.Identity);
             return;
         }
 
@@ -538,6 +594,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
             await File.WriteAllTextAsync(temporary, updatedText, new UTF8Encoding(true), cancellationToken);
             File.Move(temporary, path, true);
             File.Delete(backup);
+            _annotationReadCache.InvalidateDevice(device.Identity);
         }
         catch
         {

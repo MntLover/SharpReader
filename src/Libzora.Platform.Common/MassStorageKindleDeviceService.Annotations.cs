@@ -132,6 +132,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                 cancellationToken, progress);
             var installed = await KindleAnnotationMountedWriter.ApplyAsync(
                 source, snapshot.Sha256, localBackup, mutations, cancellationToken, progress);
+            _annotationReadCache.InvalidateDevice(device.Identity);
             KindleAnnotationBackupStore.SaveManifest(
                 localBackup,
                 device,
@@ -240,6 +241,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                 if (!installedHash.Equals(backupHash, StringComparison.OrdinalIgnoreCase))
                     throw new IOException("回退后读回校验不一致。");
             }
+            _annotationReadCache.InvalidateDevice(device.Identity);
 
             progress?.Report(new(KindleAnnotationSyncStage.Completed, 1, 1));
             return new KindleAnnotationRestoreResult(
@@ -292,6 +294,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             await File.WriteAllTextAsync(temporary, updated, new UTF8Encoding(true), cancellationToken);
             File.Move(temporary, path, true);
             File.Delete(backup);
+            _annotationReadCache.InvalidateDevice(device.Identity);
         }
         catch
         {

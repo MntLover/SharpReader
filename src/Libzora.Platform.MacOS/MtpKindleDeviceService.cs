@@ -37,6 +37,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
     private readonly AppPaths _paths;
     private readonly IMetadataService _metadata;
     private readonly KindleScanCacheStore _scanCache;
+    private readonly KindleAnnotationReadCache _annotationReadCache = new();
     private readonly IBookFormatConverter _formatConverter;
     private readonly string _coverCacheDirectory;
     private readonly object _detectionSync = new();

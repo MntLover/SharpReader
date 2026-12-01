@@ -272,6 +272,208 @@ public sealed class MassStorageKindleDeviceServiceTests
         }
     }
 
+    [Fact]
+    public async Task RootDeviceIndexReusesMetadataAndThumbnailsAcrossMachinesWithoutRewritingUnchanged()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            var thumbnails = Path.Combine(kindle, "system", "thumbnails");
+            Directory.CreateDirectory(documents);
+            Directory.CreateDirectory(thumbnails);
+
+            var bookPath = Path.Combine(documents, "indexed.azw3");
+            await File.WriteAllBytesAsync(bookPath, CreateAzw3HeaderWithAsin("B0INDEX001"));
+            var thumbBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };
+            await File.WriteAllBytesAsync(Path.Combine(thumbnails, "thumbnail_B0INDEX001_EBOK_portrait.jpg"), thumbBytes);
+
+            var device = new KindleDevice { RootPath = kindle, Transport = KindleTransport.MassStorage };
+            var pathsA = new AppPaths(Path.Combine(root, "appA"));
+            var metadataA = new CountingMetadataService();
+            var serviceA = new MassStorageKindleDeviceService(pathsA, metadataA, [root]);
+
+            var first = Assert.Single(await serviceA.ScanBooksAsync(device));
+            Assert.Equal(1, metadataA.Reads);
+            Assert.Equal("Coverless", first.Title);
+            Assert.NotNull(first.CoverPath);
+
+            var indexPath = Path.Combine(kindle, "libzora-index.json");
+            Assert.True(File.Exists(indexPath));
+            var initialWriteTime = File.GetLastWriteTimeUtc(indexPath);
+
+            // Second scan from a completely fresh AppPaths (simulating another PC):
+            // must read 0 metadata from book files, reuse title/hash, and copy only the thumbnail.
+            var pathsB = new AppPaths(Path.Combine(root, "appB"));
+            var metadataB = new CountingMetadataService();
+            var serviceB = new MassStorageKindleDeviceService(pathsB, metadataB, [root]);
+
+            var updates = new List<KindleScanProgress>();
+            var second = Assert.Single(await serviceB.ScanBooksProgressivelyAsync(
+                device,
+                new InlineProgress<KindleScanProgress>(updates.Add)));
+
+            Assert.Equal(0, metadataB.Reads);
+            Assert.Equal(first.Title, second.Title);
+            Assert.Equal(first.Sha256, second.Sha256);
+            Assert.NotNull(second.CoverPath);
+            Assert.Equal(thumbBytes, await File.ReadAllBytesAsync(second.CoverPath));
+
+            var enumerated = Assert.Single(updates, u => u.Stage == KindleScanStage.Enumerated);
+            Assert.Equal("Coverless", Assert.Single(enumerated.Books).Title);
+            Assert.Equal(1, enumerated.Processed);
+            Assert.Equal(initialWriteTime, File.GetLastWriteTimeUtc(indexPath));
+        }
+        finally { TryDelete(root); }
+    }
+
+    [Fact]
+    public async Task ScanSkipsSdrSidecarDirectoriesAndSendBookPrepopulatesCache()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            var decoySdr = Path.Combine(documents, "real-book.sdr");
+            Directory.CreateDirectory(decoySdr);
+            await File.WriteAllTextAsync(Path.Combine(decoySdr, "decoy.epub"), "not a book");
+
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            var metadata = new CountingMetadataService();
+            var service = new MassStorageKindleDeviceService(paths, metadata, [root]);
+            var device = new KindleDevice { RootPath = kindle, Transport = KindleTransport.MassStorage };
+
+            var source = Path.Combine(root, "sent-book.azw3");
+            var payload = CreateAzw3HeaderWithAsin("B0SEND0001");
+            await File.WriteAllBytesAsync(source, payload);
+            var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
+            await service.SendBookAsync(device, new BookFile { Sha256 = hash, Format = "azw3" }, source);
+            var readsAfterSend = metadata.Reads;
+
+            var books = await service.ScanBooksAsync(device);
+            var book = Assert.Single(books);
+            Assert.Equal("Coverless", book.Title);
+            Assert.Equal(readsAfterSend, metadata.Reads);
+        }
+        finally { TryDelete(root); }
+    }
+
+    [Fact]
+    public async Task ReadClippingsCachesUnchangedDatabaseAndRefreshesOnModification()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            var annotations = Path.Combine(kindle, "system", "ksdk", ".annotations", "amzn1.account.CACHE");
+            Directory.CreateDirectory(documents);
+            Directory.CreateDirectory(Path.Combine(documents, "规模_02b1ec32-aa42-4477-b395-b0dc41131082.sdr"));
+            Directory.CreateDirectory(annotations);
+            var database = Path.Combine(annotations, "ksdk_annotation_v1.db");
+
+            await WriteAnnotationDbAsync(database, "第一次批注", "id-1");
+            var service = new MassStorageKindleDeviceService(
+                new AppPaths(Path.Combine(root, "app")),
+                new FakeMetadataService(),
+                [root]);
+            var device = new KindleDevice
+            {
+                RootPath = kindle,
+                VolumeSerial = "KINDLE-CACHE-NOTES",
+                Transport = KindleTransport.MassStorage
+            };
+
+            var first = await service.ReadClippingsAsync(device);
+            var firstNote = Assert.Single(first);
+            Assert.Equal("第一次批注", firstNote.Content);
+
+            var second = await service.ReadClippingsAsync(device);
+            var secondNote = Assert.Single(second);
+            Assert.Same(firstNote, secondNote);
+
+            await Task.Delay(50);
+            await WriteAnnotationDbAsync(database, "更新后的批注内容", "id-2");
+            File.SetLastWriteTimeUtc(database, DateTime.UtcNow.AddSeconds(5));
+
+            var third = await service.ReadClippingsAsync(device);
+            var thirdNote = Assert.Single(third);
+            Assert.Equal("更新后的批注内容", thirdNote.Content);
+            Assert.NotSame(secondNote, thirdNote);
+        }
+        finally { TryDelete(root); }
+    }
+
+    private static byte[] CreateAzw3HeaderWithAsin(string asin)
+    {
+        var bytes = new byte[256];
+        "BOOKMOBI"u8.CopyTo(bytes.AsSpan(60));
+        "EXTH"u8.CopyTo(bytes.AsSpan(128));
+        var asinBytes = System.Text.Encoding.UTF8.GetBytes(asin);
+        var recordLen = 8 + asinBytes.Length;
+        var headerLen = 12 + recordLen;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(132), (uint)headerLen);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(136), 1);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(140), 113);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(144), (uint)recordLen);
+        asinBytes.CopyTo(bytes.AsSpan(148));
+        return bytes;
+    }
+
+    private static async Task WriteAnnotationDbAsync(string path, string noteText, string id)
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Pooling = false
+            }.ToString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            DROP TABLE IF EXISTS nonsyncable_annotations;
+            CREATE TABLE nonsyncable_annotations (
+                annotation_id TEXT NOT NULL,
+                book_id TEXT NOT NULL,
+                dataset INTEGER NOT NULL,
+                start_position TEXT,
+                end_position TEXT,
+                created_time INTEGER NOT NULL,
+                modified_time INTEGER NOT NULL,
+                serialized_payload TEXT NOT NULL
+            );
+            INSERT INTO nonsyncable_annotations VALUES (
+                $id,
+                '02b1ec32-aa42-4477-b395-b0dc41131082-EBOK-Gui_Mo:97D7128C-0',
+                3,
+                '{"longPosition":"40689","shortPosition":40689}',
+                '{"longPosition":"41018","shortPosition":41018}',
+                1793450100000,
+                1793450100001,
+                $payload
+            );
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$payload", System.Text.Json.JsonSerializer.Serialize(new
+        {
+            book_data = new { guid = "Gui_Mo:97D7128C" },
+            created_time = 1793450100000L,
+            last_modified = 1793450100001L,
+            start_position = new { longPosition = "40689", shortPosition = 40689 },
+            end_position = new { longPosition = "41018", shortPosition = 41018 },
+            json_metadata = System.Text.Json.JsonSerializer.Serialize(new { note_text = noteText }),
+            type = "NOTE"
+        }));
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private sealed class InlineProgress<T>(Action<T> onReport) : IProgress<T>
+    {
+        public void Report(T value) => onReport(value);
+    }
+
     private sealed class FakeMetadataService : IMetadataService
     {
         public Task<BookMetadata> ReadMetadataAsync(string path, CancellationToken cancellationToken = default) =>
