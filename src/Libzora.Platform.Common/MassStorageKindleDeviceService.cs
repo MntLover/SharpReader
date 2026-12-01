@@ -113,56 +113,113 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
 
         var entries = new List<KindleScanCacheEntry>(books.Count);
         var visible = new List<KindleBook>(books.Count);
+        var coverPending = new List<CoverHydrationWork>();
         var pending = new List<KindleBook>();
 
         foreach (var book in books)
         {
             var cacheKey = book.RelativePath.Replace('/', '\\').TrimStart('\\');
+            var indexKey = KindleDeviceIndex.NormalizeKey(book.RelativePath, device.Profile.BooksDirectory);
             if (cached.TryGetValue(cacheKey, out var entry)
                 && entry.Matches(book.Size, book.ModifiedAt))
             {
-                if ((book.Size <= MaximumMetadataFileSize || entry.IsDictionary || entry.LargeMetadataAttempted)
-                    && (entry.CoverPath is null || File.Exists(entry.CoverPath)))
+                if (book.Size > MaximumMetadataFileSize && !entry.IsDictionary && !entry.LargeMetadataAttempted)
                 {
-                    book.Format = entry.Format;
-                    book.Title = entry.Title;
-                    book.Authors = entry.Authors;
-                    book.Sha256 = entry.Sha256;
-                    book.CoverPath = entry.CoverPath;
-                    entries.Add(entry);
-                    if (!entry.IsDictionary) visible.Add(book);
+                    // Explicit local retry (e.g. legacy large-book cache without LargeMetadataAttempted):
+                    // do not short-circuit via the device-root index.
+                    visible.Add(book);
+                    pending.Add(book);
                     continue;
                 }
 
-                // Explicit local retry (e.g. legacy large-book cache without LargeMetadataAttempted):
-                // do not short-circuit via the device-root index.
+                book.Format = entry.Format;
+                book.Title = entry.Title;
+                book.Authors = entry.Authors;
+                book.Sha256 = entry.Sha256;
+                book.CoverPath = entry.CoverPath is not null && File.Exists(entry.CoverPath)
+                    ? entry.CoverPath
+                    : null;
+
+                if (entry.IsDictionary)
+                {
+                    entries.Add(entry);
+                    continue;
+                }
+
+                if (entry.CoverPath is null || book.CoverPath is not null)
+                {
+                    entries.Add(entry);
+                    visible.Add(book);
+                    continue;
+                }
+
+                var thumbName = entry.ThumbnailFileName;
+                if (string.IsNullOrWhiteSpace(thumbName)
+                    && deviceIndexMap.TryGetValue(indexKey, out var indexedForThumb)
+                    && indexedForThumb.Matches(book.Size, book.ModifiedAt))
+                {
+                    thumbName = indexedForThumb.ThumbnailFileName;
+                }
+
                 visible.Add(book);
-                pending.Add(book);
+                coverPending.Add(new CoverHydrationWork(
+                    book,
+                    thumbName,
+                    HasEmbeddedCover: entry.HasEmbeddedCover || !string.IsNullOrWhiteSpace(entry.CoverPath)));
                 continue;
             }
 
-            var indexKey = KindleDeviceIndex.NormalizeKey(book.RelativePath, device.Profile.BooksDirectory);
             if (deviceIndexMap.TryGetValue(indexKey, out var indexed)
                 && indexed.Matches(book.Size, book.ModifiedAt)
                 && (indexed.IsDictionary || !string.IsNullOrWhiteSpace(indexed.Sha256)))
             {
-                ApplyIndexedBook(device, book, indexed);
-                entries.Add(new KindleScanCacheEntry
+                ApplyIndexedMetadataOnly(device, book, indexed);
+                if (indexed.IsDictionary)
                 {
-                    DeviceIdentity = device.Identity,
-                    RelativePath = book.RelativePath,
-                    Size = book.Size,
-                    ModifiedAt = book.ModifiedAt,
-                    Format = book.Format,
-                    Title = book.Title,
-                    Authors = book.Authors,
-                    Sha256 = book.Sha256,
-                    CoverPath = book.CoverPath,
-                    ThumbnailFileName = indexed.ThumbnailFileName,
-                    IsDictionary = indexed.IsDictionary,
-                    LargeMetadataAttempted = true
-                });
-                if (!indexed.IsDictionary) visible.Add(book);
+                    entries.Add(new KindleScanCacheEntry
+                    {
+                        DeviceIdentity = device.Identity,
+                        RelativePath = book.RelativePath,
+                        Size = book.Size,
+                        ModifiedAt = book.ModifiedAt,
+                        Format = book.Format,
+                        Title = book.Title,
+                        Authors = book.Authors,
+                        Sha256 = book.Sha256,
+                        CoverPath = null,
+                        ThumbnailFileName = indexed.ThumbnailFileName,
+                        HasEmbeddedCover = false,
+                        IsDictionary = true,
+                        LargeMetadataAttempted = true
+                    });
+                    continue;
+                }
+
+                if (book.CoverPath is not null
+                    || (string.IsNullOrWhiteSpace(indexed.ThumbnailFileName) && !indexed.HasEmbeddedCover))
+                {
+                    entries.Add(new KindleScanCacheEntry
+                    {
+                        DeviceIdentity = device.Identity,
+                        RelativePath = book.RelativePath,
+                        Size = book.Size,
+                        ModifiedAt = book.ModifiedAt,
+                        Format = book.Format,
+                        Title = book.Title,
+                        Authors = book.Authors,
+                        Sha256 = book.Sha256,
+                        CoverPath = book.CoverPath,
+                        ThumbnailFileName = indexed.ThumbnailFileName,
+                        HasEmbeddedCover = indexed.HasEmbeddedCover || !string.IsNullOrWhiteSpace(book.CoverPath),
+                        IsDictionary = false,
+                        LargeMetadataAttempted = true
+                    });
+                    visible.Add(book);
+                    continue;
+                }
+
+                visible.Add(book);
+                coverPending.Add(new CoverHydrationWork(book, indexed.ThumbnailFileName, indexed.HasEmbeddedCover));
                 continue;
             }
 
@@ -170,18 +227,50 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             pending.Add(book);
         }
 
+        var processed = books.Count - pending.Count - coverPending.Count;
         progress?.Report(new KindleScanProgress(
             KindleScanStage.Enumerated,
             visible.Select(CloneBook).ToArray(),
             [],
-            books.Count - pending.Count,
+            processed,
             books.Count));
+
+        if (coverPending.Count > 0)
+        {
+            foreach (var work in coverPending)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await TryHydrateCoverAsync(device, work, documents, cancellationToken).ConfigureAwait(false);
+                processed++;
+                entries.Add(new KindleScanCacheEntry
+                {
+                    DeviceIdentity = device.Identity,
+                    RelativePath = work.Book.RelativePath,
+                    Size = work.Book.Size,
+                    ModifiedAt = work.Book.ModifiedAt,
+                    Format = work.Book.Format,
+                    Title = work.Book.Title,
+                    Authors = work.Book.Authors,
+                    Sha256 = work.Book.Sha256,
+                    CoverPath = work.Book.CoverPath,
+                    ThumbnailFileName = work.ThumbnailFileName,
+                    HasEmbeddedCover = work.HasEmbeddedCover || !string.IsNullOrWhiteSpace(work.Book.CoverPath),
+                    IsDictionary = false,
+                    LargeMetadataAttempted = true
+                });
+                progress?.Report(new KindleScanProgress(
+                    KindleScanStage.Enriched,
+                    [CloneBook(work.Book)],
+                    [],
+                    processed,
+                    books.Count));
+            }
+        }
 
         if (pending.Count > 0)
         {
             var gate = new SemaphoreSlim(2);
             var sync = new object();
-            var processed = books.Count - pending.Count;
             var tasks = pending.Select(async book =>
             {
                 await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -224,6 +313,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                                 Sha256 = book.Sha256,
                                 CoverPath = book.CoverPath,
                                 ThumbnailFileName = thumbnailFileName,
+                                HasEmbeddedCover = !isDictionary && !string.IsNullOrWhiteSpace(book.CoverPath),
                                 IsDictionary = isDictionary,
                                 LargeMetadataAttempted = true
                             });
@@ -262,7 +352,8 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
             var (updatedIndex, changed) = KindleDeviceIndex.BuildUpdated(
                 deviceIndex,
                 entries,
-                device.Profile.BooksDirectory);
+                device.Profile.BooksDirectory,
+                books);
             if (changed)
             {
                 await Task.Run(
@@ -274,7 +365,12 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
         return visible;
     }
 
-    private void ApplyIndexedBook(KindleDevice device, KindleBook book, KindleDeviceIndexEntry indexed)
+    private sealed record CoverHydrationWork(
+        KindleBook Book,
+        string? ThumbnailFileName,
+        bool HasEmbeddedCover);
+
+    private void ApplyIndexedMetadataOnly(KindleDevice device, KindleBook book, KindleDeviceIndexEntry indexed)
     {
         if (!string.IsNullOrWhiteSpace(indexed.Format))
             book.Format = indexed.Format.Trim().ToLowerInvariant();
@@ -294,13 +390,29 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                 break;
             }
         }
+    }
 
-        if (!indexed.IsDictionary
-            && book.CoverPath is null
-            && device.Profile.UsesKindleThumbnails
-            && !string.IsNullOrWhiteSpace(indexed.ThumbnailFileName))
+    private async Task TryHydrateCoverAsync(
+        KindleDevice device,
+        CoverHydrationWork work,
+        string documentsRoot,
+        CancellationToken cancellationToken)
+    {
+        var book = work.Book;
+        var coverKey = GetCoverCacheKey(device, book);
+        foreach (var ext in new[] { ".jpg", ".png" })
         {
-            var thumbnailName = Path.GetFileName(indexed.ThumbnailFileName.Trim());
+            var existing = Path.Combine(_coverCacheDirectory, coverKey + ext);
+            if (File.Exists(existing))
+            {
+                book.CoverPath = existing;
+                return;
+            }
+        }
+
+        if (device.Profile.UsesKindleThumbnails && !string.IsNullOrWhiteSpace(work.ThumbnailFileName))
+        {
+            var thumbnailName = Path.GetFileName(work.ThumbnailFileName.Trim());
             if (!string.IsNullOrWhiteSpace(thumbnailName))
             {
                 try
@@ -314,12 +426,31 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                         var coverPath = Path.Combine(_coverCacheDirectory, coverKey + ".jpg");
                         File.Copy(thumbPath, coverPath, overwrite: true);
                         book.CoverPath = coverPath;
+                        return;
                     }
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
                 }
             }
+        }
+
+        if (!work.HasEmbeddedCover) return;
+        try
+        {
+            var source = ResolveWithinRoot(device.RootPath, book.RelativePath, documentsRoot);
+            if (!File.Exists(source)) return;
+            var metadata = await _metadata.ReadMetadataAsync(source, cancellationToken).ConfigureAwait(false);
+            if (metadata.CoverBytes is not { Length: > 0 }) return;
+            var extension = metadata.CoverExtension.Equals(".png", StringComparison.OrdinalIgnoreCase)
+                ? ".png"
+                : ".jpg";
+            var coverPath = Path.Combine(_coverCacheDirectory, coverKey + extension);
+            await File.WriteAllBytesAsync(coverPath, metadata.CoverBytes, cancellationToken).ConfigureAwait(false);
+            book.CoverPath = coverPath;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+        {
         }
     }
 

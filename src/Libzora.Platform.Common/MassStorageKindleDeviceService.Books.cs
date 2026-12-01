@@ -217,6 +217,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                 Sha256 = book.Sha256,
                 CoverPath = book.CoverPath,
                 ThumbnailFileName = thumbnail?.FileName,
+                HasEmbeddedCover = !string.IsNullOrWhiteSpace(book.CoverPath),
                 IsDictionary = false,
                 LargeMetadataAttempted = true
             }, cancellationToken);

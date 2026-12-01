@@ -442,6 +442,7 @@ internal static partial class WpdKindleAccess
             {
                 Release(verifiedItem);
             }
+            modifiedAt ??= ReadDocumentItemModifiedAt(device, finalName);
             progress?.Report(new TransferProgress(sourceInfo.Length, sourceInfo.Length, $"已发送 {finalName}"));
             return (sourceInfo.Length, modifiedAt);
         }

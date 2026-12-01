@@ -31,7 +31,17 @@ public sealed class KindleDeviceIndexTests
         Assert.True(entry.Matches(1024, baseTime));
         Assert.True(entry.Matches(1024, baseTime.AddSeconds(2)));
         Assert.True(entry.Matches(1024, baseTime.AddSeconds(-2.5)));
+        Assert.True(entry.Matches(1024, baseTime.AddHours(1)));
+        Assert.True(entry.Matches(1024, baseTime.AddHours(8)));
+        Assert.True(entry.Matches(1024, baseTime.AddHours(-8)));
+        Assert.True(entry.Matches(1024, baseTime.AddHours(16)));
+        Assert.True(entry.Matches(1024, baseTime.AddMinutes(330)));
+        Assert.True(entry.Matches(1024, baseTime.AddMinutes(345)));
+        Assert.True(entry.Matches(1024, baseTime.AddHours(28)));
         Assert.False(entry.Matches(1024, baseTime.AddSeconds(3)));
+        Assert.False(entry.Matches(1024, baseTime.AddMinutes(5)));
+        Assert.False(entry.Matches(1024, baseTime.AddMinutes(14)));
+        Assert.False(entry.Matches(1024, baseTime.AddHours(29)));
         Assert.False(entry.Matches(1025, baseTime));
         Assert.False(entry.Matches(1024, null));
 
@@ -88,6 +98,7 @@ public sealed class KindleDeviceIndexTests
                 Title = "Alpha Book",
                 Authors = "Author A",
                 ThumbnailFileName = "thumbnail_ASIN1_EBOK_portrait.jpg",
+                HasEmbeddedCover = true,
                 IsDictionary = false
             }
         };
@@ -161,5 +172,71 @@ public sealed class KindleDeviceIndexTests
 
         cache.InvalidateDevice("DEV-1");
         Assert.False(cache.TryGet("DEV-1", fp1, out _));
+    }
+
+    [Fact]
+    public void BuildUpdatedPreservesMissingEnrichedEntriesStillPresentOnDeviceAndDropsDeleted()
+    {
+        var now = new DateTimeOffset(2026, 5, 1, 12, 0, 0, TimeSpan.Zero);
+        var existing = new KindleDeviceIndexDocument
+        {
+            Version = KindleDeviceIndex.CurrentVersion,
+            DeviceId = "DEV-ID",
+            UpdatedAt = now.AddMinutes(-10),
+            Entries =
+            [
+                new KindleDeviceIndexEntry
+                {
+                    RelativePath = "documents/timed-out.azw3",
+                    Size = 1000,
+                    ModifiedAt = now,
+                    Format = "azw3",
+                    Sha256 = "hash-timed-out",
+                    Title = "Timed Out Book",
+                    Authors = "Author",
+                    HasEmbeddedCover = true
+                },
+                new KindleDeviceIndexEntry
+                {
+                    RelativePath = "documents/deleted.azw3",
+                    Size = 2000,
+                    ModifiedAt = now,
+                    Format = "azw3",
+                    Sha256 = "hash-deleted",
+                    Title = "Deleted Book",
+                    Authors = "Author"
+                }
+            ]
+        };
+
+        var enumerated = new[]
+        {
+            new KindleBook { RelativePath = "documents/timed-out.azw3", Size = 1000, ModifiedAt = now },
+            new KindleBook { RelativePath = "documents/new.azw3", Size = 3000, ModifiedAt = now }
+        };
+        var currentEntries = new[]
+        {
+            new KindleScanCacheEntry
+            {
+                RelativePath = "documents/new.azw3",
+                Size = 3000,
+                ModifiedAt = now,
+                Format = "azw3",
+                Sha256 = "hash-new",
+                Title = "New Book",
+                Authors = "Author",
+                HasEmbeddedCover = true
+            }
+        };
+
+        var (updated, changed) = KindleDeviceIndex.BuildUpdated(existing, currentEntries, "documents", enumerated);
+        Assert.True(changed);
+        Assert.Equal("DEV-ID", updated.DeviceId);
+        Assert.Equal(2, updated.Entries.Count);
+        var preserved = Assert.Single(updated.Entries, e => e.RelativePath == "documents/timed-out.azw3");
+        Assert.Equal("hash-timed-out", preserved.Sha256);
+        Assert.True(preserved.HasEmbeddedCover);
+        Assert.DoesNotContain(updated.Entries, e => e.RelativePath == "documents/deleted.azw3");
+        Assert.Contains(updated.Entries, e => e.RelativePath == "documents/new.azw3" && e.HasEmbeddedCover);
     }
 }

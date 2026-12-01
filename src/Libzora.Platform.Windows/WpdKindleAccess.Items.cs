@@ -213,6 +213,28 @@ internal static partial class WpdKindleAccess
     private static bool DocumentItemExists(KindleDevice device, string relativePath) =>
         ReadDocumentItemState(device, relativePath).Exists;
 
+    private static DateTimeOffset? ReadDocumentItemModifiedAt(KindleDevice device, string relativePath)
+    {
+        dynamic? shell = null;
+        try
+        {
+            shell = CreateShell();
+            dynamic? kindle = FindDevice(shell, device.RootPath);
+            dynamic? storage = kindle is null ? null : FindFirstStorage(kindle);
+            dynamic? documents = storage is null ? null : FindItemByRelativePath(storage, device.Profile.BooksDirectory);
+            dynamic? item = documents is null ? null : FindItemByRelativePath(documents, relativePath);
+            return item is null ? null : ReadDateTimeOffsetProperty(item, "System.DateModified");
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+        finally
+        {
+            Release(shell);
+        }
+    }
+
     private static void WaitForStorageItem(
         KindleDevice device,
         string relativePath,
