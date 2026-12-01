@@ -3674,4 +3674,6 @@
     <x:String x:Key="Ui.Auto.720FA12617F5F63C">請輸入系列名稱。</x:String>
     <x:String x:Key="Ui.Auto.6CEE204D2944944D">調整分冊順序失敗：{0}</x:String>
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">選擇</x:String>
+    <x:String x:Key="Ui.Auto.81554EB77AF137E2">{0} 個書籤</x:String>
+    <x:String x:Key="Ui.Auto.876463495296B4CD">部分內容不會同步，請查看詳細差異。</x:String>
 </ResourceDictionary>

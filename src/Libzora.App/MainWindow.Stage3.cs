@@ -113,6 +113,7 @@ public partial class MainWindow
     private bool _deviceGridView = true;
     private KindleBookCardViewModel? _deviceMultiSelectAnchor;
     private bool _deviceRubberBandSelecting;
+    private bool _deviceRubberBandGestureActive;
     private bool _deviceRubberBandPressedOnCard;
     private bool _deviceRubberBandPointerSequenceHandled;
     private Point _deviceRubberBandStart;

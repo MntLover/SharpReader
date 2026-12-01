@@ -174,6 +174,9 @@
         <DataTemplate x:Key="LibrarySelectAllActionContent" x:CompileBindings="False">
             <Path Classes="libraryGlyph" Data="M 5,3 H 21 V 19 H 5 Z M 2,8 V 22 H 16 M 8,10 L 11,13 L 18,6" />
         </DataTemplate>
+        <DataTemplate x:Key="LibraryMinimizeActionContent" x:CompileBindings="False">
+            <Path Classes="libraryGlyph" Stretch="None" Data="M 2,8 H 14" />
+        </DataTemplate>
         <DataTemplate x:Key="LibraryCancelActionContent" x:CompileBindings="False">
             <Path Classes="libraryGlyph" Data="M 5,5 L 19,19 M 19,5 L 5,19" />
         </DataTemplate>
@@ -1992,7 +1995,6 @@
                               Grid.Row="3"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
-                              PointerPressed="DeviceBookGrid_PointerPressed"
                               PointerMoved="DeviceBookGrid_PointerMoved"
                               PointerReleased="DeviceBookGrid_PointerReleased"
                               PointerCaptureLost="DeviceBookGrid_PointerCaptureLost">
@@ -2092,7 +2094,7 @@
                                         PointerEntered="DeviceBook_PointerEntered"
                                         PointerExited="DeviceBook_PointerExited"
                                           ContextRequested="DeviceBook_ContextRequested">
-                                    <Grid ColumnDefinitions="54,2*,*,180" ColumnSpacing="10" MinHeight="48">
+                                    <Grid ColumnDefinitions="54,2*,*,180,36" ColumnSpacing="10" MinHeight="48">
                                         <Grid Width="42" Height="56" VerticalAlignment="Center">
                                             <Border Background="{DynamicResource PressedBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
                                                 <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
@@ -2113,31 +2115,6 @@
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center" />
                                             </Border>
-                                            <Border Width="18"
-                                                    Height="18"
-                                                    Margin="0,0,0,2"
-                                                    HorizontalAlignment="Right"
-                                                    VerticalAlignment="Bottom"
-                                                    Background="{DynamicResource PaperBrush}"
-                                                    BorderBrush="{DynamicResource InkBrush}"
-                                                    BorderThickness="1"
-                                                    IsVisible="{Binding PresenceVisibility}"
-                                                    ToolTip.Tip="{Binding PresenceLabel}"
-                                                    ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}"
-                                                    AutomationProperties.Name="{Binding PresenceLabel}">
-                                                <ContentControl Content="{Binding}"
-                                                                Padding="0"
-                                                                HorizontalAlignment="Center"
-                                                                VerticalAlignment="Center"
-                                                                HorizontalContentAlignment="Center"
-                                                                VerticalContentAlignment="Center"
-                                                                ContentTemplate="{StaticResource LibraryPresenceGlyph}"
-                                                                RenderTransformOrigin="0.5,0.5">
-                                                    <ContentControl.RenderTransform>
-                                                        <ScaleTransform ScaleX="0.72" ScaleY="0.72" />
-                                                    </ContentControl.RenderTransform>
-                                                </ContentControl>
-                                            </Border>
                                         </Grid>
                                         <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center" Spacing="2" IsVisible="{Binding GalleryTextVisibility}">
                                             <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding DisplayTitle}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
@@ -2152,6 +2129,22 @@
                                             <TextBlock Text="{Binding RelativePath}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" ToolTip.Tip="{Binding RelativePath}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
                                             <TextBlock Text="{Binding HashLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" ToolTip.Tip="{Binding HashLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
                                         </StackPanel>
+                                        <ContentControl Grid.Column="4"
+                                                        Classes="deviceLibraryPresenceIcon"
+                                                        Width="28"
+                                                        Height="28"
+                                                        Content="{Binding}"
+                                                        ContentTemplate="{StaticResource LibraryPresenceGlyph}"
+                                                        Padding="0"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        HorizontalContentAlignment="Center"
+                                                        VerticalContentAlignment="Center"
+                                                        IsVisible="{Binding PresenceVisibility}"
+                                                        Opacity="{Binding PresenceOpacity}"
+                                                        ToolTip.Tip="{Binding PresenceLabel}"
+                                                        ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}"
+                                                        AutomationProperties.Name="{Binding PresenceLabel}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -3725,29 +3718,6 @@
                 </StackPanel>
             </Border>
 
-            <Border x:Name="DeviceScanPopup"
-                    Grid.ColumnSpan="3"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Bottom"
-                    Margin="0,0,30,30"
-                    Padding="16"
-                    Width="360"
-                    MaxWidth="360"
-                    Background="{DynamicResource PaperBrush}"
-                    BorderBrush="{DynamicResource InkBrush}"
-                    BorderThickness="1"
-                    IsVisible="False"
-                    IsHitTestVisible="False"
-                    ZIndex="90">
-                <StackPanel Spacing="9">
-                    <TextBlock x:Name="DeviceScanPopupText" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
-                    <Border Height="10" Padding="1" Background="{DynamicResource PaperBrush}" BorderBrush="{DynamicResource InkBrush}" BorderThickness="1">
-                        <ProgressBar x:Name="DeviceScanPopupProgress" Height="6" Background="Transparent" IsIndeterminate="True" />
-                    </Border>
-                    <TextBlock x:Name="DeviceScanPopupBookText" TextTrimming="CharacterEllipsis" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
-                </StackPanel>
-            </Border>
-
             <!-- Horizontal series shelf overlay matching the mobile series strip. -->
             <Grid x:Name="SeriesShelfOverlay"
                   Grid.Column="1"
@@ -4052,13 +4022,41 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">
                     <StackPanel Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <TextBlock x:Name="KindleSyncProgressTitleText" FontSize="17" FontWeight="Bold" />
+                        <Grid x:Name="KindleSyncProgressHeader" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock x:Name="KindleSyncProgressTitleText"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
                             <TextBlock x:Name="KindleSyncProgressPercentText"
                                        Grid.Column="1"
                                        FontSize="13"
                                        Foreground="{DynamicResource MutedInkBrush}"
                                        VerticalAlignment="Center" />
+                            <StackPanel x:Name="KindleSyncProgressActionsRow"
+                                        Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Spacing="2"
+                                        IsVisible="False">
+                                <Button x:Name="KindleSyncProgressMinimizeButton"
+                                        Content="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
+                                        ContentTemplate="{StaticResource LibraryMinimizeActionContent}"
+                                        Classes="quiet libraryToolbar"
+                                        Width="30" MinWidth="30" Height="30"
+                                        ToolTip.Tip="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
+                                        AutomationProperties.Name="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
+                                        Click="KindleSyncProgressMinimizeButton_Click" />
+                                <Button x:Name="KindleSyncProgressCancelButton"
+                                        Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
+                                        ContentTemplate="{StaticResource LibraryCancelActionContent}"
+                                        Classes="quiet libraryToolbar"
+                                        Width="30" MinWidth="30" Height="30"
+                                        ToolTip.Tip="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
+                                        AutomationProperties.Name="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
+                                        Click="KindleSyncProgressCancelButton_Click" />
+                            </StackPanel>
                         </Grid>
                         <Border Height="10"
                                 Padding="1"
@@ -4079,23 +4077,6 @@
                                    TextWrapping="Wrap"
                                    FontSize="12"
                                    Foreground="{DynamicResource MutedInkBrush}" />
-                        <StackPanel x:Name="KindleSyncProgressActionsRow"
-                                    Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    Spacing="8"
-                                    Margin="0,4,0,0"
-                                    IsVisible="False">
-                            <Button x:Name="KindleSyncProgressMinimizeButton"
-                                    Content="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
-                                    Classes="quiet"
-                                    Padding="13,7"
-                                    Click="KindleSyncProgressMinimizeButton_Click" />
-                            <Button x:Name="KindleSyncProgressCancelButton"
-                                    Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                    Classes="quiet"
-                                    Padding="13,7"
-                                    Click="KindleSyncProgressCancelButton_Click" />
-                        </StackPanel>
                     </StackPanel>
                 </Border>
             </Grid>

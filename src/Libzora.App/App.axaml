@@ -3472,7 +3472,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
         </Style>
         <Style Selector="Border.deviceBookRow">
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="0" />
         </Style>
         <Style Selector="Border.deviceBookRow.selected">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />

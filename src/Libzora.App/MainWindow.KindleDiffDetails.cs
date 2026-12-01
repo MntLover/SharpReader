@@ -11,9 +11,30 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private static string DescribeKindleFullSyncSummary(
+        KindleBookSyncPlan bookPlan,
+        KindleAnnotationSyncPreview? annotationPreview,
+        bool annotationSyncSupported)
+    {
+        var counts = new List<string>();
+        var books = bookPlan.BooksToDevice.Count + bookPlan.BooksToComputer.Count;
+        var bookmarks = annotationPreview is { HasChanges: true } ? annotationPreview.BookmarkDifferenceCount : 0;
+        var annotations = annotationPreview is { HasChanges: true } ? annotationPreview.DifferenceCount - bookmarks : 0;
+        if (books > 0) counts.Add(T("{0} 本书", books));
+        if (bookmarks > 0) counts.Add(T("{0} 个书签", bookmarks));
+        if (annotations > 0) counts.Add(T("{0} 条批注", annotations));
+
+        var summary = string.Join(" · ", counts);
+        if (!annotationSyncSupported || bookPlan.SkippedLocalBookCount + bookPlan.SkippedDeviceBookCount > 0
+            || annotationPreview?.UnsupportedCount > 0 || annotationPreview?.SkippedBookCount > 0)
+            summary += Environment.NewLine + T("部分内容不会同步，请查看详细差异。");
+        return summary;
+    }
+
     private void ShowKindleSyncDiffDetailsOverlay(
         KindleAnnotationSyncPreview? annotationPreview,
-        KindleBookSyncPlan? bookPlan = null)
+        KindleBookSyncPlan? bookPlan = null,
+        bool annotationSyncSupported = true)
     {
         if (KindleSyncDiffDetailsOverlay is null || KindleSyncDiffDetailsBooksHost is null) return;
 
@@ -25,6 +46,24 @@ public partial class MainWindow
         if (annotationPreview?.UnsupportedCount is > 0)
             subtitleParts.Add(T("其中 {0} 项暂不处理（位置无法确认、两端时间冲突，或电脑上已清空的笔记），将保持原样。", annotationPreview.UnsupportedCount));
         KindleSyncDiffDetailsSubtitleText.Text = string.Join(" · ", subtitleParts);
+
+        var skippedFormats = (bookPlan?.SkippedLocalBookCount ?? 0) + (bookPlan?.SkippedDeviceBookCount ?? 0);
+        if (skippedFormats > 0)
+            KindleSyncDiffDetailsBooksHost.Children.Add(new TextBlock
+            {
+                Text = T("有 {0} 本书的格式暂不支持同步，两端内容保持原样。", skippedFormats),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                Foreground = AppAppearanceResources.GetBrush("MutedInkBrush")
+            });
+        if (!annotationSyncSupported)
+            KindleSyncDiffDetailsBooksHost.Children.Add(new TextBlock
+            {
+                Text = T("• 书签、划线与批注：未检测到设备批注数据库，本次仅同步书籍。"),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 13,
+                Foreground = AppAppearanceResources.GetBrush("MutedInkBrush")
+            });
 
         if (annotationPreview?.SkippedBookCount is > 0)
         {

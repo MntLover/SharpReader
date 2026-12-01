@@ -17,7 +17,9 @@ public sealed partial class SettingsTests
         await using var scope = await TestWindow.Create();
         var scenario = await LoadAnnotationScenarioAsync(scope);
         scenario.Service.AnnotationSnapshot = null;
-        scope.Get<ComboBox>("UiLanguageBox").SelectedIndex = language == "en-US" ? 1 : 0;
+        var languageBox = scope.Get<ComboBox>("UiLanguageBox");
+        languageBox.SelectedItem = languageBox.Items.OfType<ComboBoxItem>()
+            .Single(item => item.Tag?.ToString() == language);
         await Render();
         var run = scope.Call<Task>("PromptKindleAnnotationSyncIfNeededAsync", scenario.Device, true);
         await Until(() => scope.Get<Control>("MessageOverlay").IsVisible);

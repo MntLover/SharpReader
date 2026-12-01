@@ -232,7 +232,7 @@ public sealed partial class SettingsTests
         Assert.Equal("旧缓存", Assert.Single(scope.Window.DeviceBooks).Title);
         Assert.False(scope.Get<ItemsControl>("DeviceBookGridItems").IsHitTestVisible);
         Assert.Contains("上次记录", scope.Get<TextBlock>("DevicePageStatusText").Text);
-        Assert.True(scope.Get<Border>("DeviceScanPopup").IsVisible);
+        Assert.Null(scope.Window.FindControl<Border>("DeviceScanPopup"));
         var cachedCard = Assert.Single(scope.Window.DeviceBooks);
         await scope.Call<Task>("ExportDeviceBooksToLibraryAsync", (object)new[] { cachedCard });
         cachedCard.IsSelected = true;
@@ -245,18 +245,21 @@ public sealed partial class SettingsTests
         Assert.Equal("当前书籍", Assert.Single(scope.Window.DeviceBooks).Title);
         Assert.False(scope.Get<ItemsControl>("DeviceBookGridItems").IsHitTestVisible);
         Assert.Contains("0 / 1", scope.Get<TextBlock>("DevicePageStatusText").Text);
-        Assert.Contains("0 / 1", scope.Get<TextBlock>("DeviceScanPopupText").Text);
-        Assert.False(scope.Get<ProgressBar>("DeviceScanPopupProgress").IsIndeterminate);
+        var runningScan = Assert.Single(scope.Field<BackgroundTaskCenterService>("_backgroundTasks").GetSnapshot(),
+            task => task.Title == "刷新设备书库" && task.Status == BackgroundTaskStatus.Running);
+        Assert.Equal(0, runningScan.ProgressCurrent);
+        Assert.Equal(1, runningScan.ProgressTotal);
         pending.SetResult([current]);
         await scope.Field<Task>("_deviceWarmTask");
         Assert.False(scope.Field<bool>("_deviceBooksShowingCache"));
-        Assert.False(scope.Get<Border>("DeviceScanPopup").IsVisible);
+        Assert.Equal(BackgroundTaskStatus.Succeeded,
+            Assert.Single(scope.Field<BackgroundTaskCenterService>("_backgroundTasks").GetSnapshot(), task => task.Id == runningScan.Id).Status);
         Assert.True(scope.Get<ItemsControl>("DeviceBookGridItems").IsHitTestVisible);
         Assert.Contains("已读取 1 本书", scope.Get<TextBlock>("DevicePageStatusText").Text);
     });
 
     [Fact]
-    public Task DeviceScanPopupShowsProgressAndClosesOnCompletion() => Run(async () =>
+    public Task DeviceScanReportsProgressAndCompletionInTaskHistory() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
         var device = Reader(scope, "SCAN-POPUP", ReaderDeviceProfiles.Kindle);
@@ -267,20 +270,31 @@ public sealed partial class SettingsTests
         await UseReaderServiceAsync(scope, service);
         await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
         await Until(() => progress is not null);
-        Assert.True(scope.Get<Border>("DeviceScanPopup").IsVisible);
+        Assert.Null(scope.Window.FindControl<Border>("DeviceScanPopup"));
+        var center = scope.Field<BackgroundTaskCenterService>("_backgroundTasks");
+        var task = Assert.Single(center.GetSnapshot(), item => item.Title == "刷新设备书库");
+        Assert.Equal(BackgroundTaskStatus.Running, task.Status);
         progress!.Report(new KindleScanProgress(KindleScanStage.Discovered, [book], [], 0, 0));
         await Until(() => scope.Window.DeviceBooks.Count == 1);
-        Assert.Equal("Example", scope.Get<TextBlock>("DeviceScanPopupBookText").Text);
+        Assert.Contains("Example", Assert.Single(center.GetSnapshot(), item => item.Id == task.Id).BookTitles!);
         progress.Report(new KindleScanProgress(KindleScanStage.Enumerated, [book], [], 0, 1));
-        await Until(() => !scope.Get<ProgressBar>("DeviceScanPopupProgress").IsIndeterminate);
-        Assert.Contains("0 / 1", scope.Get<TextBlock>("DeviceScanPopupText").Text);
+        await Until(() => Assert.Single(center.GetSnapshot(), item => item.Id == task.Id).ProgressTotal == 1);
+        var current = Assert.Single(center.GetSnapshot(), item => item.Id == task.Id);
+        Assert.Equal(0, current.ProgressCurrent);
+        Assert.Equal("正在核对设备书库…", current.Stage);
+        scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
+        await Render();
+        var rows = scope.Field<StackPanel>("_backgroundTaskRows");
+        Assert.Contains(rows.GetVisualDescendants().OfType<TextBlock>(), item => item.Text?.Contains("Example") == true);
+        Assert.Contains(rows.GetVisualDescendants().OfType<TextBlock>(), item => item.Text?.Contains("0/1") == true);
+        Assert.Contains(rows.GetVisualDescendants().OfType<ProgressBar>(), item => item.Maximum == 1 && item.Value == 0);
         pending.SetResult([book]);
         await scope.Field<Task>("_deviceWarmTask");
-        Assert.False(scope.Get<Border>("DeviceScanPopup").IsVisible);
+        Assert.Equal(BackgroundTaskStatus.Succeeded, Assert.Single(center.GetSnapshot(), item => item.Id == task.Id).Status);
     });
 
     [Fact]
-    public Task DeviceScanPopupClosesOnDisconnectAndIgnoresLateProgress() => Run(async () =>
+    public Task DeviceScanIsCanceledOnDisconnectAndIgnoresLateProgress() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
         var device = Reader(scope, "SCAN-DISCONNECT", ReaderDeviceProfiles.Kindle);
@@ -292,16 +306,43 @@ public sealed partial class SettingsTests
         await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
         await Until(() => progress is not null);
         var warmTask = scope.Field<Task>("_deviceWarmTask");
-        Assert.True(scope.Get<Border>("DeviceScanPopup").IsVisible);
+        var center = scope.Field<BackgroundTaskCenterService>("_backgroundTasks");
+        var task = Assert.Single(center.GetSnapshot(), item => item.Title == "刷新设备书库");
         service.Devices = [];
         scope.Call("SetDisconnectedDeviceUi", (object?)null);
-        Assert.False(scope.Get<Border>("DeviceScanPopup").IsVisible);
         progress!.Report(new KindleScanProgress(KindleScanStage.Discovered, [book], [], 0, 0));
         pending.SetResult([book]);
         await warmTask;
         await Render();
-        Assert.False(scope.Get<Border>("DeviceScanPopup").IsVisible);
+        Assert.Equal(BackgroundTaskStatus.Canceled, Assert.Single(center.GetSnapshot(), item => item.Id == task.Id).Status);
         Assert.Empty(scope.Window.DeviceBooks);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task CancelingDeviceScanFromTaskHistoryDiscardsLateResults(bool deviceThrows) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var device = Reader(scope, "SCAN-CANCEL", ReaderDeviceProfiles.Kindle);
+        var book = new KindleBook { RelativePath = "one.epub", Title = "Example", Format = "epub" };
+        var pending = new TaskCompletionSource<IReadOnlyList<KindleBook>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IProgress<KindleScanProgress>? progress = null;
+        var service = new ReaderService { Devices = [device], ProgressiveBooksReader = value => { progress = value; return pending.Task; } };
+        await UseReaderServiceAsync(scope, service);
+        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+        await Until(() => progress is not null);
+        var center = scope.Field<BackgroundTaskCenterService>("_backgroundTasks");
+        var task = Assert.Single(center.GetSnapshot(), item => item.Title == "刷新设备书库");
+        Assert.True(center.Cancel(task.Id));
+        progress!.Report(new KindleScanProgress(KindleScanStage.Discovered, [book], [], 0, 0));
+        if (deviceThrows) pending.SetException(new IOException("device stopped"));
+        else pending.SetResult([book]);
+        await scope.Field<Task>("_deviceWarmTask");
+        await Render();
+        Assert.Equal(BackgroundTaskStatus.Canceled, Assert.Single(center.GetSnapshot(), item => item.Id == task.Id).Status);
+        Assert.Empty(scope.Window.DeviceBooks);
+        Assert.DoesNotContain("正在读取", scope.Get<TextBlock>("DevicePageStatusText").Text);
     });
 
     [Fact]
@@ -446,6 +487,9 @@ public sealed partial class SettingsTests
         Assert.True(scope.Field<bool>("_deviceBooksShowingCache"));
         Assert.False(scope.Get<ItemsControl>("DeviceBookGridItems").IsHitTestVisible);
         Assert.Contains("核对失败", scope.Get<TextBlock>("DevicePageStatusText").Text);
+        var failedScan = Assert.Single(scope.Field<BackgroundTaskCenterService>("_backgroundTasks").GetSnapshot(),
+            task => task.Title == "刷新设备书库" && task.Status == BackgroundTaskStatus.Failed);
+        Assert.Equal("disconnected", failedScan.Error);
         Assert.Single(scope.Window.DeviceBooks);
         await scope.Call<Task>("RefreshDeviceBooksAsync", CancellationToken.None);
         Assert.False(scope.Field<bool>("_deviceBooksShowingCache"));

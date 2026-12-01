@@ -374,6 +374,7 @@ public partial class MainWindow
             _deviceRubberBandSelecting = false;
             _deviceRubberBandPressedOnCard = true;
             _deviceRubberBandPointerSequenceHandled = false;
+            _deviceRubberBandGestureActive = true;
             e.Pointer.Capture(control);
         }
 
@@ -411,19 +412,26 @@ public partial class MainWindow
         if (_deviceBooksShowingCache || !_deviceGridView
             || !e.GetCurrentPoint(DeviceBookGridScroll).Properties.IsLeftButtonPressed)
             return;
+        if (IsScrollBarSource(e.Source))
+        {
+            _deviceRubberBandGestureActive = false;
+            _deviceRubberBandPressedOnCard = false;
+            return;
+        }
         _deviceRubberBandPressedOnCard = IsDeviceBookCardSource(e.Source);
         if (_deviceRubberBandPressedOnCard) return;
 
         SetDeviceRubberBandStart(e.GetPosition(DeviceBookGridScroll));
         _deviceRubberBandSelecting = false;
         _deviceRubberBandPointerSequenceHandled = false;
+        _deviceRubberBandGestureActive = true;
         e.Pointer.Capture(DeviceBookGridScroll);
         DeviceBookGridScroll.Focus();
     }
 
     private void DeviceBookGrid_PointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_deviceGridView
+        if (!_deviceGridView || !_deviceRubberBandGestureActive
             || !e.GetCurrentPoint(DeviceBookGridScroll).Properties.IsLeftButtonPressed)
             return;
         _deviceRubberBandPointerPosition = e.GetPosition(DeviceBookGridScroll);
@@ -449,6 +457,8 @@ public partial class MainWindow
         // Context requests select the target before right-button release.
         // Only finish an actual left-button selection gesture here.
         if (e.InitialPressMouseButton != MouseButton.Left) return;
+        if (!_deviceRubberBandGestureActive) return;
+        _deviceRubberBandGestureActive = false;
         if (_deviceRubberBandPointerSequenceHandled) return;
         _deviceRubberBandPointerSequenceHandled = true;
         if (!_deviceRubberBandSelecting)
@@ -469,9 +479,10 @@ public partial class MainWindow
     private void DeviceBookGrid_PointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
         StopDeviceRubberBandAutoScroll();
-        if (_deviceRubberBandSelecting
-            && !ReferenceEquals(e.Pointer.Captured, DeviceBookGridScroll))
+        if (ReferenceEquals(e.Pointer.Captured, DeviceBookGridScroll)) return;
+        if (_deviceRubberBandSelecting)
             FinishDeviceRubberBandSelection(null);
+        _deviceRubberBandGestureActive = false;
         _deviceRubberBandPressedOnCard = false;
     }
 
@@ -590,6 +601,7 @@ public partial class MainWindow
     {
         StopDeviceRubberBandAutoScroll();
         _deviceRubberBandSelecting = false;
+        _deviceRubberBandGestureActive = false;
         _deviceRubberBandPointerSequenceHandled = true;
         pointer?.Capture(null);
         DeviceRubberBandRectangle.IsVisible = false;

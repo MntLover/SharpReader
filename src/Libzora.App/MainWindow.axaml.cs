@@ -459,6 +459,11 @@ public partial class MainWindow : Window
             RoutingStrategies.Bubble,
             handledEventsToo: true);
         DeviceBookGridScroll.AddHandler(
+            InputElement.PointerPressedEvent,
+            DeviceBookGrid_PointerPressed,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        DeviceBookGridScroll.AddHandler(
             InputElement.PointerMovedEvent,
             DeviceBookGrid_PointerMoved,
             RoutingStrategies.Bubble,

@@ -3668,4 +3668,6 @@
     <x:String x:Key="Ui.Auto.720FA12617F5F63C">请输入系列名称。</x:String>
     <x:String x:Key="Ui.Auto.6CEE204D2944944D">调整分册顺序失败：{0}</x:String>
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">选择</x:String>
+    <x:String x:Key="Ui.Auto.81554EB77AF137E2">{0} 个书签</x:String>
+    <x:String x:Key="Ui.Auto.876463495296B4CD">部分内容不会同步，请查看详细差异。</x:String>
 </ResourceDictionary>
