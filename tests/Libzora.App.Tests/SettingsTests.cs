@@ -110,7 +110,9 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         await using var scope = await TestWindow.Create();
         scope.Get<ToggleSwitch>("GridGalleryDisplayCheck").IsChecked = true;
         scope.Get<ComboBox>("PreferredOpenFormatBox").SelectedIndex = 1;
-        scope.Get<ComboBox>("UiLanguageBox").SelectedIndex = 1;
+        var languageBox = scope.Get<ComboBox>("UiLanguageBox");
+        languageBox.SelectedItem = languageBox.Items.OfType<ComboBoxItem>()
+            .First(item => Equals(item.Tag, "en-US"));
         scope.Get<TextBox>("CalibrePathBox").Text = Path.Combine(scope.Paths.Data, "ebook-convert-test");
         scope.RequestQuit();
         await Until(() => !scope.Window.IsVisible);

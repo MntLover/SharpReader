@@ -68,7 +68,11 @@ public sealed partial class SettingsTests
         var providers = scope.Get<ComboBox>("SyncProviderBox");
         Assert.Equal(0, providers.SelectedIndex);
         Assert.Equal(SyncProvider.ICloud, ((ComboBoxItem)providers.SelectedItem!).Tag);
-        Assert.Equal(saved, scope.Call<S3SyncSettings>("ReadS3SyncSettingsFromControls"));
+        // Both sync switches stay off until a key is stored, and the draft
+        // baseline uses that same displayed state (see PopulateS3SyncControls
+        // and UpdateS3SettingsDraftState).
+        Assert.Equal(saved with { AutomaticSyncEnabled = false },
+            scope.Call<S3SyncSettings>("ReadS3SyncSettingsFromControls"));
         Assert.False(scope.Get<Button>("S3SaveSettingsButton").IsEnabled);
     });
 
