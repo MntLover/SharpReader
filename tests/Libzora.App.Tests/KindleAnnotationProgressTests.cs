@@ -1,4 +1,5 @@
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -10,6 +11,88 @@ namespace Libzora.Ui.Tests;
 
 public sealed partial class SettingsTests
 {
+    [Fact]
+    public Task KindleSyncSummaryShowsCountsAndDetailsKeepDirectionsAndWarnings() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create(new AppSettings
+        {
+            UiLanguage = "zh-CN", OnboardingCompleted = true, NetworkEnabled = false,
+            AutoUpdateCheckEnabled = false, AutoConnectDevice = false
+        });
+        ((Libzora.App)Avalonia.Application.Current!).ApplyLanguage("zh-CN");
+        var summaryBook = new KindleAnnotationSyncBookSummary(
+            Guid.NewGuid(), "共享书", "共享书", "shared.azw3",
+            4, 5, 4, 3, 1, 0, 0, 1, 2,
+            [new(KindleSyncDiffDirection.ToComputer, KindleSyncDiffItemKind.Note, "摘录"),
+             new(KindleSyncDiffDirection.ToDevice, KindleSyncDiffItemKind.Bookmark, "书签位置")]);
+        var preview = new KindleAnnotationSyncPreview(true, "signature", [summaryBook]);
+        var plan = new KindleBookSyncPlan(
+            [new Book { Id = Guid.NewGuid(), Title = "电脑书" }],
+            [new KindleBook { RelativePath = "a.azw3", Title = "设备书甲" },
+             new KindleBook { RelativePath = "b.azw3", Title = "设备书乙" }],
+            1, 1, 2);
+        var summaryMethod = typeof(MainWindow).GetMethod("DescribeKindleFullSyncSummary", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var summary = (string)summaryMethod.Invoke(null, [plan, preview, true])!;
+        Assert.Equal("3 本书 · 3 个书签 · 4 条批注" + Environment.NewLine + "部分内容不会同步，请查看详细差异。", summary);
+        Assert.DoesNotContain("电脑书", summary);
+        Assert.DoesNotContain("→", summary);
+
+        var emptyPlan = new KindleBookSyncPlan([], [], 0, 0, 0);
+        Assert.Equal("3 个书签 · 4 条批注", (string)summaryMethod.Invoke(null, [emptyPlan, preview with
+        {
+            Books = [summaryBook with { UnsupportedCount = 0 }]
+        }, true])!);
+        Assert.Equal("3 本书", (string)summaryMethod.Invoke(null, [plan with
+        {
+            SkippedLocalBookCount = 0, SkippedDeviceBookCount = 0
+        }, null, true])!);
+        var bookmarksOnly = preview with
+        {
+            Books = [summaryBook with { ChangesToComputer = 1, ChangesToDevice = 2, UnsupportedCount = 0 }]
+        };
+        Assert.Equal("3 个书签", (string)summaryMethod.Invoke(null, [emptyPlan, bookmarksOnly, true])!);
+        var annotationsOnly = preview with
+        {
+            Books = [summaryBook with { BookmarksToComputer = 0, BookmarksToDevice = 0, UnsupportedCount = 0 }]
+        };
+        Assert.Equal("7 条批注", (string)summaryMethod.Invoke(null, [emptyPlan, annotationsOnly, true])!);
+        Assert.Equal("3 本书" + Environment.NewLine + "部分内容不会同步，请查看详细差异。",
+            (string)summaryMethod.Invoke(null, [plan, preview with { HasChanges = false }, false])!);
+        ((Libzora.App)Avalonia.Application.Current!).ApplyLanguage("en-US");
+        Assert.Equal("3 books · 3 bookmarks · 4 annotations" + Environment.NewLine
+                     + "Some items will not be synced. See detailed differences.",
+            (string)summaryMethod.Invoke(null, [plan, preview, true])!);
+        ((Libzora.App)Avalonia.Application.Current!).ApplyLanguage("zh-CN");
+
+        var confirmTask = scope.Call<Task<bool>>("ConfirmAsync",
+            "Kindle USB 双向同步", summary, "开始双向同步", CancellationToken.None,
+            false, "取消", (Action)(() => scope.Call("ShowKindleSyncDiffDetailsOverlay", preview, plan, false)), null);
+        await Render();
+        Assert.Equal(summary, scope.Get<TextBlock>("ConfirmationMessageText").Text);
+        Capture(scope.Window, "kindle-sync-summary");
+        scope.Get<Button>("ConfirmationDetailButton")
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await Render();
+        Assert.False(scope.Get<Grid>("ConfirmationOverlay").IsVisible);
+        Assert.True(scope.Get<Grid>("KindleSyncDiffDetailsOverlay").IsVisible);
+        Capture(scope.Window, "kindle-sync-detailed-differences");
+        var detailText = scope.Get<StackPanel>("KindleSyncDiffDetailsBooksHost")
+            .GetVisualDescendants().OfType<TextBlock>().Select(item => item.Text ?? string.Empty).ToArray();
+        Assert.Contains(detailText, text => text.Contains("电脑书"));
+        Assert.Contains(detailText, text => text.Contains("设备书甲"));
+        Assert.Contains(detailText, text => text.Contains("电脑 → Kindle"));
+        Assert.Contains(detailText, text => text.Contains("Kindle → 电脑"));
+        Assert.Contains(detailText, text => text.Contains("3 本书的格式暂不支持"));
+        Assert.Contains(detailText, text => text.Contains("未检测到设备批注数据库"));
+        Assert.Contains("1 项暂不处理", scope.Get<TextBlock>("KindleSyncDiffDetailsSubtitleText").Text);
+        scope.Get<Button>("KindleSyncDiffDetailsCloseButton")
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.True(scope.Get<Grid>("ConfirmationOverlay").IsVisible);
+        scope.Get<Button>("ConfirmationCancelButton")
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.False(await confirmTask);
+    });
+
     [Fact]
     public Task AnnotationWorkIsRecordedAsTaskInsteadOfInlinePanel() => Run(async () =>
     {
@@ -28,7 +111,7 @@ public sealed partial class SettingsTests
         var run = (Task<bool>)typeof(MainWindow)
             .GetMethod("RunKindleAnnotationTaskAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
             .MakeGenericMethod(typeof(bool))
-            .Invoke(scope.Window, ["同步 Kindle 批注", false, operation, CancellationToken.None, false])!;
+            .Invoke(scope.Window, ["同步 Kindle 批注", false, operation, CancellationToken.None, false, null])!;
         await Render();
 
         var tasks = (BackgroundTaskCenterService)typeof(MainWindow)
@@ -47,6 +130,40 @@ public sealed partial class SettingsTests
         await Render();
         Assert.Equal(BackgroundTaskStatus.Succeeded,
             Assert.Single(tasks.GetSnapshot(), task => task.Id == running.Id).Status);
+    });
+
+    [Theory]
+    [InlineData("zh-CN")]
+    [InlineData("en-US")]
+    public Task KindleSyncHeaderIconsDoNotOverlapWrappedTitleAndPercent(string language) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        scope.Window.Width = 1024;
+        ((Libzora.App)Avalonia.Application.Current!).ApplyLanguage(language);
+        scope.Call("ShowKindleSyncBlockingOverlay",
+            (Func<string>)(() => UiText.Get("正在检查 Kindle 双向同步差异")),
+            (Func<string>)(() => UiText.Get("正在比对书籍、书签、划线与批注…")),
+            7d, null, true, true);
+        await Render();
+        var title = scope.Get<TextBlock>("KindleSyncProgressTitleText");
+        var percent = scope.Get<TextBlock>("KindleSyncProgressPercentText");
+        var actions = scope.Get<StackPanel>("KindleSyncProgressActionsRow");
+        foreach (var control in new Control[] { title, percent, actions }) AssertWithinWindow(control, scope.Window);
+        var titlePoint = title.TranslatePoint(default, scope.Window)!.Value;
+        var percentPoint = percent.TranslatePoint(default, scope.Window)!.Value;
+        var actionsPoint = actions.TranslatePoint(default, scope.Window)!.Value;
+        Assert.True(titlePoint.X + title.Bounds.Width < percentPoint.X);
+        Assert.True(percentPoint.X + percent.Bounds.Width < actionsPoint.X);
+        Assert.True(actionsPoint.Y + actions.Bounds.Height
+            < scope.Get<ProgressBar>("KindleSyncProgressBar").TranslatePoint(default, scope.Window)!.Value.Y);
+        Capture(scope.Window, $"{language}-kindle-sync-wrapped-header-icons");
+
+        scope.Call("ShowKindleSyncBlockingOverlay", "Title", "Stage", 7d, "Hint", false, false);
+        await Render();
+        Assert.False(actions.IsVisible);
+        Assert.False(scope.Get<Button>("KindleSyncProgressMinimizeButton").IsVisible);
+        Assert.False(scope.Get<Button>("KindleSyncProgressCancelButton").IsVisible);
+        scope.Call("HideKindleSyncBlockingOverlay");
     });
 
     [Fact]
@@ -71,6 +188,22 @@ public sealed partial class SettingsTests
         Assert.True(minimize.IsVisible);
         Assert.True(cancel.IsVisible);
         Assert.True(cancel.IsEnabled);
+        Assert.NotNull(minimize.ContentTemplate);
+        Assert.NotNull(cancel.ContentTemplate);
+        Assert.Single(minimize.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+        Assert.Single(cancel.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+        Assert.Equal("最小化", Avalonia.Automation.AutomationProperties.GetName(minimize));
+        Assert.Equal("取消", Avalonia.Automation.AutomationProperties.GetName(cancel));
+        var header = scope.Get<Grid>("KindleSyncProgressHeader");
+        var actions = scope.Get<StackPanel>("KindleSyncProgressActionsRow");
+        Assert.Same(header, actions.Parent);
+        Assert.Equal(2, Grid.GetColumn(actions));
+        var actionsPoint = actions.TranslatePoint(default, scope.Window)!.Value;
+        var headerPoint = header.TranslatePoint(default, scope.Window)!.Value;
+        Assert.InRange(Math.Abs(actionsPoint.X + actions.Bounds.Width - headerPoint.X - header.Bounds.Width), 0, 1);
+        Assert.True(actionsPoint.Y + actions.Bounds.Height
+            < scope.Get<ProgressBar>("KindleSyncProgressBar").TranslatePoint(default, scope.Window)!.Value.Y);
+        Capture(scope.Window, "kindle-sync-progress-header-icons");
 
         minimize.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         await Render();
@@ -85,6 +218,13 @@ public sealed partial class SettingsTests
         Assert.False(scope.Field<bool>("_kindleFullSyncMinimized"));
         Assert.Equal("正在发送下一本…", scope.Get<TextBlock>("KindleSyncProgressStageText").Text);
         Assert.Equal("42%", scope.Get<TextBlock>("KindleSyncProgressPercentText").Text);
+
+        scope.Call("SetKindleSyncCancelEnabled", false);
+        Assert.False(cancel.IsEnabled);
+        cancel.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.False(syncCancellation.IsCancellationRequested);
+        scope.Call("SetKindleSyncCancelEnabled", true);
+        Assert.True(cancel.IsEnabled);
 
         cancel.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         await Render();
@@ -141,7 +281,7 @@ public sealed partial class SettingsTests
                     progress.Report(new(KindleAnnotationSyncStage.ReadingBook, 99, 100, "其他书籍"));
                     await readRelease.Task;
                     return true;
-                }), CancellationToken.None, false])!;
+                }), CancellationToken.None, false, null])!;
         await Render();
         Assert.Equal(fullId, scope.Field<Guid?>("_kindleFullSyncTaskId"));
         Assert.Equal("完整同步进度", scope.Field<Func<string>>("_kindleSyncOverlayStageFactory")?.Invoke());
@@ -201,7 +341,7 @@ public sealed partial class SettingsTests
                 CancellationToken.None,
                 false,
                 "稍后",
-                (Action)(() => scope.Call("ShowKindleSyncDiffDetailsOverlay", preview, bookPlan)),
+                (Action)(() => scope.Call("ShowKindleSyncDiffDetailsOverlay", preview, bookPlan, true)),
                 null
             ])!;
         await Render();

@@ -59,7 +59,7 @@ public sealed partial class SettingsTests
         group.IsExpanded = true;
         await Render();
         var badges = scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>()
-            .Where(border => border.Classes.Contains("readingMaterialSourceBadge")
+            .Where(border => border.IsVisible && border.Classes.Contains("readingMaterialSourceBadge")
                 && border.DataContext is Stage3ReadingMaterialViewModel item && group.Items.Contains(item))
             .ToArray();
         Assert.Equal(2, badges.Length);

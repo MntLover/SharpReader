@@ -918,7 +918,17 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         public T Get<T>(string name) where T : Control => window.FindControl<T>(name)!;
         public T Field<T>(string name) => (T)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
         public void Set(string name, object? value) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, value);
-        public object? Call(string name, params object?[] args) => typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, args);
+        public object? Call(string name, params object?[] args)
+        {
+            var method = typeof(MainWindow).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
+                .Single(candidate => candidate.Name == name && !candidate.IsGenericMethodDefinition
+                    && candidate.GetParameters().Length == args.Length
+                    && candidate.GetParameters().Select((parameter, index) => args[index] is { } argument
+                        ? parameter.ParameterType.IsInstanceOfType(argument)
+                        : !parameter.ParameterType.IsValueType || Nullable.GetUnderlyingType(parameter.ParameterType) is not null)
+                    .All(matches => matches));
+            return method.Invoke(window, args);
+        }
         public T Call<T>(string name, params object?[] args) => (T)Call(name, args)!;
         // A macOS window close hides the window. Persistence and exit tests
         // must request the same application quit as the tray and Cmd+Q.

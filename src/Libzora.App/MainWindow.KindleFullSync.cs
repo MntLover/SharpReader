@@ -425,14 +425,7 @@ public partial class MainWindow
             if (!IsCurrentDevice(device)) return;
 
             var hasAnnotationChanges = annotationPreview?.HasChanges ?? false;
-            var unhandledLines = new List<string>();
             var skippedFormats = bookPlan.SkippedLocalBookCount + bookPlan.SkippedDeviceBookCount;
-            if (skippedFormats > 0)
-                unhandledLines.Add(T("有 {0} 本书的格式暂不支持同步，两端内容保持原样。", skippedFormats));
-            if (annotationPreview?.UnsupportedCount is > 0)
-                unhandledLines.Add(T("其中 {0} 项暂不处理（位置无法确认、两端时间冲突，或电脑上已清空的笔记），将保持原样。", annotationPreview.UnsupportedCount));
-            if (annotationPreview?.SkippedBookCount is > 0)
-                unhandledLines.Add(DescribeSkippedKindleAnnotationBooks(annotationPreview.SkippedBookCount, annotationPreview.SkippedBooks));
             if (!bookPlan.HasBookChanges && !hasAnnotationChanges)
             {
                 var unsupportedCount = annotationPreview?.UnsupportedCount ?? 0;
@@ -462,48 +455,19 @@ public partial class MainWindow
                 return;
             }
 
-            var summaryLines = new List<string>();
-            if (bookPlan.BooksToDevice.Count > 0)
-            {
-                var sample = string.Join("、", bookPlan.BooksToDevice.Take(3).Select(book => $"《{book.Title}》"));
-                if (bookPlan.BooksToDevice.Count > 3) sample += T(" 等");
-                summaryLines.Add(T("• 书籍（电脑 → Kindle）：{0} 本（{1}）", bookPlan.BooksToDevice.Count, sample));
-            }
-            if (bookPlan.BooksToComputer.Count > 0)
-            {
-                var sample = string.Join("、", bookPlan.BooksToComputer.Take(3).Select(book => $"《{book.Title}》"));
-                if (bookPlan.BooksToComputer.Count > 3) sample += T(" 等");
-                summaryLines.Add(T("• 书籍（Kindle → 电脑）：{0} 本（{1}）", bookPlan.BooksToComputer.Count, sample));
-            }
-            if (annotationPreview is { HasChanges: true })
-            {
-                var annToComputer = annotationPreview.Books.Sum(book => book.ChangesToComputer - book.BookmarksToComputer);
-                var annToDevice = annotationPreview.Books.Sum(book => book.ChangesToDevice - book.BookmarksToDevice);
-                var bmToComputer = annotationPreview.Books.Sum(book => book.BookmarksToComputer);
-                var bmToDevice = annotationPreview.Books.Sum(book => book.BookmarksToDevice);
-                if (annToComputer > 0 || annToDevice > 0)
-                    summaryLines.Add(T("• 划线与批注：导入电脑 {0} 项，写入 Kindle {1} 项", annToComputer, annToDevice));
-                if (bmToComputer > 0 || bmToDevice > 0)
-                    summaryLines.Add(T("• 书签：导入电脑 {0} 个，写入 Kindle {1} 个", bmToComputer, bmToDevice));
-            }
-            else if (!annotationSyncSupported)
-            {
-                summaryLines.Add(T("• 书签、划线与批注：未检测到设备批注数据库，本次仅同步书籍。"));
-            }
-
-            summaryLines.AddRange(unhandledLines);
+            var summary = DescribeKindleFullSyncSummary(bookPlan, annotationPreview, annotationSyncSupported);
             var confirmed = await ConfirmAsync(
                 T("Kindle USB 双向同步"),
                 T("检测到以下差异（双向合并，不会自动删除任一端书籍、书签或批注）：")
                 + Environment.NewLine + Environment.NewLine
-                + string.Join(Environment.NewLine, summaryLines)
+                + summary
                 + Environment.NewLine + Environment.NewLine
                 + T("同步期间请保持 Kindle 解锁，并暂时不要操作设备。"),
                 T("开始双向同步"),
                 _lifetimeCancellation.Token,
                 allowDiagnosticAutoConfirm: false,
                 cancelText: T("取消"),
-                onViewDetails: () => ShowKindleSyncDiffDetailsOverlay(annotationPreview, bookPlan));
+                onViewDetails: () => ShowKindleSyncDiffDetailsOverlay(annotationPreview, bookPlan, annotationSyncSupported));
             if (!confirmed || !IsCurrentDevice(device)) return;
 
             var bookFailures = new List<string>();

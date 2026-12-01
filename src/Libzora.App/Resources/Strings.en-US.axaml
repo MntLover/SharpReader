@@ -3679,4 +3679,6 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.720FA12617F5F63C">Enter a series name.</x:String>
     <x:String x:Key="Ui.Auto.6CEE204D2944944D">Failed to reorder volumes: {0}</x:String>
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">Select</x:String>
+    <x:String x:Key="Ui.Auto.81554EB77AF137E2">{0} bookmarks</x:String>
+    <x:String x:Key="Ui.Auto.876463495296B4CD">Some items will not be synced. See detailed differences.</x:String>
 </ResourceDictionary>
