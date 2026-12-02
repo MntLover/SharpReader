@@ -567,9 +567,11 @@ public partial class MainWindow
             Grid.SetColumn(resultText, 2);
             heading.Children.Add(resultText);
             var isTransferTask = task.Id == _transferTaskId;
+            var isDeviceBookExportTask = task.Id == _deviceBookExportTaskId;
             var isKindleFullSyncTask = task.Id == _kindleFullSyncTaskId;
             var canCancel = task.Status is (BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued)
                 && ((isTransferTask && _isTransferring)
+                    || (isDeviceBookExportTask && _deviceBookExportCancellation is { IsCancellationRequested: false })
                     || (isKindleFullSyncTask && _kindleFullSyncCancelAllowed && !_kindleFullSyncWriteLocked
                         && !(_kindleFullSyncCancellation?.IsCancellationRequested ?? false))
                     || (!isKindleFullSyncTask && task.CanCancel && !_displayOnlyTaskIds.Contains(task.Id)));
@@ -583,7 +585,8 @@ public partial class MainWindow
                 {
                     if (canCancel)
                     {
-                        if (isTransferTask) RequestTransferStop();
+                        if (isDeviceBookExportTask) CancelDeviceBookExport();
+                        else if (isTransferTask) RequestTransferStop();
                         else if (isKindleFullSyncTask) CancelKindleFullSync();
                         else BackgroundTasks.Cancel(task.Id);
                         return;

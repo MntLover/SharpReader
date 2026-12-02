@@ -28,6 +28,15 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private CancellationTokenSource? _deviceBookExportCancellation;
+    private Guid? _deviceBookExportTaskId;
+
+    private void CancelDeviceBookExport()
+    {
+        _deviceBookExportCancellation?.Cancel();
+        if (_deviceBookExportTaskId is { } taskId) BackgroundTasks.Cancel(taskId);
+    }
+
     private async void ExportSelectedDeviceBooksButton_Click(object? sender, RoutedEventArgs e)
         => await ExportSelectedDeviceBooksAsync();
 
@@ -107,6 +116,12 @@ public partial class MainWindow
         ShowTransferToast(T("导出到电脑书库"), T("正在从设备导出 {0} 本书…", pending.Length), progress: 0,
             localizedTitleFactory: () => T("导出到电脑书库"),
             localizedStageFactory: () => T("正在从设备导出 {0} 本书…", pending.Length));
+        using var batchCancellation = pending.Length > 1
+            ? CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCancellation.Token)
+            : null;
+        var cancellationToken = batchCancellation?.Token ?? _lifetimeCancellation.Token;
+        _deviceBookExportCancellation = batchCancellation;
+        _deviceBookExportTaskId = batchCancellation is not null ? _transferTaskId : null;
         ShowTaskProgressPopup(recordTask: false);
         var acceptProgressUpdates = true;
         try
@@ -135,13 +150,18 @@ public partial class MainWindow
                     });
                     DevicePageStatusText.Text = T("正在从设备读取《{0}》（{1}/{2}）…", card.Title, index + 1, pending.Length);
                     await EnsureCurrentDeviceAsync(device);
-                    var localSource = await RecordResourceOperationAsync(T("从设备导出书籍"), card.Title, token => _kindle.ExportBookAsync(
-                        device,
-                        card.Book,
-                        bookDirectory,
-                        CreateRecordedTransferProgress(progress),
-                        token), _lifetimeCancellation.Token,
-                        localizedTitleFactory: () => T("从设备导出书籍"));
+                    // The batch already has one aggregate transfer record. Keep
+                    // per-book progress there instead of adding a history row
+                    // for every device read; standalone exports retain theirs.
+                    var localSource = pending.Length > 1
+                        ? await _kindle.ExportBookAsync(device, card.Book, bookDirectory, progress, cancellationToken)
+                        : await RecordResourceOperationAsync(T("从设备导出书籍"), card.Title, token => _kindle.ExportBookAsync(
+                            device,
+                            card.Book,
+                            bookDirectory,
+                            CreateRecordedTransferProgress(progress),
+                            token), cancellationToken,
+                            localizedTitleFactory: () => T("从设备导出书籍"));
                     var importPath = localSource;
                     if (BookFormatConversionPolicy.Normalize(card.Book.Format) == "kfx")
                     {
@@ -151,12 +171,12 @@ public partial class MainWindow
                             importPath,
                             new Progress<FormatConversionProgress>(value =>
                                 DevicePageStatusText.Text = T("正在将《{0}》转换为 EPUB：{1}%", card.Title, value.RoundedPercentage)),
-                            _lifetimeCancellation.Token,
+                            cancellationToken,
                             new FormatConversionMetadata(card.Book.Title, card.Book.Authors));
                     }
                     importPaths.Add(importPath);
                 }
-                catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     throw;
                 }
@@ -178,8 +198,8 @@ public partial class MainWindow
             if (importPaths.Count > 0)
             {
                 DevicePageStatusText.Text = T("正在导入电脑书库…");
-                var result = await ViewModel.ImportAsync(importPaths, cancellationToken: _lifetimeCancellation.Token);
-                var automaticFormats = await AutoGenerateReaderFormatsForImportsAsync(result, _lifetimeCancellation.Token);
+                var result = await ViewModel.ImportAsync(importPaths, cancellationToken: cancellationToken);
+                var automaticFormats = await AutoGenerateReaderFormatsForImportsAsync(result, cancellationToken);
                 imported = result.AddedCount;
                 skipped = result.SkippedCount;
                 failed += result.FailureCount + automaticFormats.Failures.Count;
@@ -194,7 +214,7 @@ public partial class MainWindow
                 // ViewModel.ImportAsync replaces the visible cards. The
                 // library-change event can therefore finish on the previous
                 // card set; refresh the badges after the import is complete.
-                await RefreshBookSyncStatusesAsync(_lifetimeCancellation.Token);
+                await RefreshBookSyncStatusesAsync(cancellationToken);
                 UpdateLibraryUi();
             }
             var completionMessage = failed == 0
@@ -208,7 +228,7 @@ public partial class MainWindow
                     : T("导出完成：成功 {0} 本，跳过 {1} 个重复或已有文件，失败 {2} 本。", imported, skipped, failed);
             DevicePageStatusText.Text = completionMessage;
             acceptProgressUpdates = false;
-            ShowTransferToast(T("导出到电脑书库"), completionMessage, progress: 100, autoHide: true, completed: true);
+            ShowTransferToast(T("导出到电脑书库"), completionMessage, progress: 100, autoHide: true, completed: failed == 0);
             if (failed > 0)
             {
                 if (calibreMissing)
@@ -231,14 +251,17 @@ public partial class MainWindow
                 }
             }
         }
-        catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             acceptProgressUpdates = false;
             DevicePageStatusText.Text = T("导出已取消。");
+            if (_deviceBookExportTaskId is { } taskId) BackgroundTasks.Cancel(taskId);
         }
         finally
         {
             acceptProgressUpdates = false;
+            _deviceBookExportCancellation = null;
+            _deviceBookExportTaskId = null;
             HideTaskProgressPopup();
             HideTransferToast();
             try { if (Directory.Exists(temporaryDirectory)) Directory.Delete(temporaryDirectory, recursive: true); }

@@ -108,7 +108,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.Stage3Devices.cs` | Device discovery, connection state, caches. |
 | `MainWindow.Stage3DeviceBooks.cs` | Device book list, selection, filtering, paging. |
 | `MainWindow.Stage3DeviceTransfer*.cs` | Send books to Kindle over USB or email. |
-| `MainWindow.Stage3DeviceExport.cs` | Export and delete device books. |
+| `MainWindow.Stage3DeviceExport.cs` | Export and delete device books; batch imports keep one aggregate progress/result task rather than per-book history rows (`DeviceBatchImportTaskTests.cs`). |
 | `MainWindow.KindleAnnotationSync.cs` | Kindle USB highlights, notes and bookmarks sync UI. |
 | `MainWindow.KindleFullSync.cs` | Unified Kindle USB two-way sync, rechecking bookmarks/highlights/notes for newly shared books after transfer. |
 | `MainWindow.KindleDiffDetails.cs` | Per-book Kindle sync difference details overlay shown from annotation and two-way sync confirmation prompts. |
