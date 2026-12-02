@@ -35,7 +35,7 @@ public sealed class UpdateService : IDisposable
     public UpdateService(IAppUpdateInstaller installer)
         : this(
             installer,
-            new HttpClient { Timeout = TimeSpan.FromMinutes(10) },
+            new HttpClient { Timeout = Timeout.InfiniteTimeSpan },
             Path.Combine(Path.GetTempPath(), "Libzora", "updates"),
             ownsHttpClient: true)
     {
@@ -66,16 +66,16 @@ public sealed class UpdateService : IDisposable
     {
         var normalized = TranslationProxy.NormalizeAddress(proxyAddress);
         if (!_ownsHttpClient || normalized == _proxyAddress) return;
-        var handler = normalized.Length == 0
-            ? new HttpClientHandler { UseProxy = false }
-            : TranslationProxy.CreateHandler(normalized);
-        var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(10) };
+        var handler = CreateProxyHandler(normalized);
+        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Libzora-Updater", "1.0"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         _httpClient.Dispose();
         _httpClient = client;
         _proxyAddress = normalized;
     }
+    internal static HttpClientHandler CreateProxyHandler(string normalizedAddress) =>
+        normalizedAddress.Length == 0 ? new HttpClientHandler() : TranslationProxy.CreateHandler(normalizedAddress);
     public string UnavailableReason => _installer.UnavailableReason;
 
     public Task<AppUpdateInfo?> CheckForUpdateAsync(
@@ -133,6 +133,7 @@ public sealed class UpdateService : IDisposable
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(update);
+        _ = SemanticVersion.Parse(update.Version, "更新版本");
         var expectedPackageName = _installer.GetPackageAssetName(update.Version);
         if (!string.Equals(update.Package.Name, expectedPackageName, StringComparison.Ordinal)
             || !string.Equals(Path.GetFileName(update.Package.Name), update.Package.Name, StringComparison.Ordinal))
@@ -153,63 +154,8 @@ public sealed class UpdateService : IDisposable
             return destinationPath;
         }
 
-        var partialPath = destinationPath + ".partial";
-        try
-        {
-            File.Delete(partialPath);
-            using var response = await _httpClient.GetAsync(
-                update.Package.DownloadUrl,
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-            response.EnsureSuccessStatusCode();
-            var totalBytes = response.Content.Headers.ContentLength is > 0
-                ? response.Content.Headers.ContentLength
-                : update.Package.Size > 0 ? update.Package.Size : null;
-            await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var buffer = new byte[81920];
-            long received = 0;
-            await using (var output = new FileStream(
-                partialPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                81920,
-                FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                while (true)
-                {
-                    var read = await input.ReadAsync(buffer, cancellationToken);
-                    if (read == 0) break;
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                    hasher.AppendData(buffer, 0, read);
-                    received += read;
-                    progress?.Report(new AppUpdateDownloadProgress(received, totalBytes));
-                }
-                await output.FlushAsync(cancellationToken);
-            }
-
-            var actualHash = Convert.ToHexString(hasher.GetHashAndReset());
-            if (!actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("更新包 SHA256 校验失败，下载内容可能不完整或已被篡改。");
-
-            File.Move(partialPath, destinationPath, overwrite: true);
-            progress?.Report(new AppUpdateDownloadProgress(received, received));
-            return destinationPath;
-        }
-        finally
-        {
-            try
-            {
-                if (File.Exists(partialPath)) File.Delete(partialPath);
-            }
-            catch (IOException)
-            {
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-        }
+        return await new UpdatePackageDownloader(_httpClient).DownloadAsync(
+            update.Package, destinationPath, expectedHash, progress, cancellationToken);
     }
 
     public void LaunchInstaller(string packagePath) => _installer.LaunchInstaller(packagePath);
@@ -458,14 +404,29 @@ public sealed class UpdateService : IDisposable
     {
         if (checksums.Size > MaximumChecksumFileSize)
             throw new InvalidDataException("GitHub Release 的校验文件大小异常。");
-        using var response = await _httpClient.GetAsync(checksums.DownloadUrl, cancellationToken);
-        response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength > MaximumChecksumFileSize)
-            throw new InvalidDataException("GitHub Release 的校验文件大小异常。");
-        var text = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (text.Length > MaximumChecksumFileSize)
-            throw new InvalidDataException("GitHub Release 的校验文件大小异常。");
-        return text;
+        Exception? failure = null;
+        foreach (var url in new[] { checksums.DownloadUrl }.Concat(checksums.MirrorUrls).Distinct().Take(5))
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            try
+            {
+                using var response = await _httpClient.GetAsync(url, timeout.Token);
+                response.EnsureSuccessStatusCode();
+                if (response.Content.Headers.ContentLength > MaximumChecksumFileSize)
+                    throw new InvalidDataException("GitHub Release 的校验文件大小异常。");
+                var text = await response.Content.ReadAsStringAsync(timeout.Token);
+                if (text.Length > MaximumChecksumFileSize)
+                    throw new InvalidDataException("GitHub Release 的校验文件大小异常。");
+                return text;
+            }
+            catch (Exception exception) when (exception is HttpRequestException or IOException or OperationCanceledException)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                failure = exception;
+            }
+        }
+        throw new HttpRequestException("下载更新校验文件失败，请检查网络或代理设置后重试。", failure);
     }
 
     private static AppUpdateAsset? FindAsset(IEnumerable<GitHubAsset>? assets, string name)
@@ -476,7 +437,13 @@ public sealed class UpdateService : IDisposable
         return new AppUpdateAsset(
             asset.Name,
             ParseHttpsUri(asset.BrowserDownloadUrl, $"更新文件 {asset.Name}"),
-            Math.Max(0, asset.Size));
+            Math.Max(0, asset.Size))
+        {
+            MirrorUrls = (asset.MirrorUrls ?? [])
+                .Select(value => Uri.TryCreate(value, UriKind.Absolute, out var uri) ? uri : null)
+                .Where(uri => uri is not null && uri.Scheme == Uri.UriSchemeHttps)
+                .Cast<Uri>().Distinct().Take(4).ToArray()
+        };
     }
 
     private static string? FindExpectedHash(string checksumText, string packageName)
@@ -555,6 +522,9 @@ public sealed class UpdateService : IDisposable
 
         [JsonPropertyName("size")]
         public long Size { get; init; }
+
+        [JsonPropertyName("mirror_urls")]
+        public string[]? MirrorUrls { get; init; }
     }
 
     private readonly record struct SemanticVersion(

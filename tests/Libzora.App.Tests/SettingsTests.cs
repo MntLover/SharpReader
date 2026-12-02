@@ -768,6 +768,26 @@ public sealed partial class SettingsTests(SettingsUiSession session)
     });
 
     [Fact]
+    public Task ProxyTypingSavesOnlyAfterTypingStopsAndFlushesOnExit() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        await scope.Call<Task<bool>>("FlushAppSettingsAsync");
+        var proxy = scope.Get<TextBox>("TranslationGoogleProxyBox");
+        var store = new AppSettingsStore(scope.Paths);
+        proxy.Text = "http://127.0.0.1:7";
+        await Task.Delay(1000);
+        proxy.Text = "http://127.0.0.1:7890";
+        await Task.Delay(1700);
+        Assert.NotEqual(proxy.Text, (await store.LoadAsync()).Translation.GoogleProxyAddress);
+        await Task.Delay(1100);
+        Assert.Equal(proxy.Text, (await store.LoadAsync()).Translation.GoogleProxyAddress);
+
+        proxy.Text = "http://127.0.0.1:7891";
+        Assert.True(await scope.Call<Task<bool>>("FlushAppSettingsAsync"));
+        Assert.Equal(proxy.Text, (await store.LoadAsync()).Translation.GoogleProxyAddress);
+    });
+
+    [Fact]
     public Task SettingsToolTipsWaitBeforeOpeningAndAutoDismiss() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();

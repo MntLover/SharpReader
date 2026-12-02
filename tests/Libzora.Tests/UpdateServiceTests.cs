@@ -474,6 +474,36 @@ public sealed class UpdateServiceTests
     }
 
     [Fact]
+    public async Task DownloadsChecksumFromMirrorWhenPrimaryIsUnavailable()
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var packageBytes = Encoding.UTF8.GetBytes("verified installer payload");
+            var packageHash = Convert.ToHexString(SHA256.HashData(packageBytes));
+            using var client = new HttpClient(new StubHandler(request =>
+            {
+                if (request.RequestUri!.Host == "primary.test")
+                    return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+                if (request.RequestUri.AbsolutePath.EndsWith("SHA256SUMS.txt", StringComparison.Ordinal))
+                    return TextResponse($"{packageHash}  Libzora-1.2.0-win-x64-setup.exe\n");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(packageBytes) };
+            }));
+            using var service = new UpdateService(new TestInstaller(), client, root);
+            var update = CreateUpdate(packageBytes.Length) with
+            {
+                Checksums = new AppUpdateAsset("SHA256SUMS.txt", new Uri("https://primary.test/SHA256SUMS.txt"), 128)
+                { MirrorUrls = [new Uri("https://mirror.test/SHA256SUMS.txt")] }
+            };
+
+            var packagePath = await service.DownloadAsync(update);
+
+            Assert.Equal(packageBytes, await File.ReadAllBytesAsync(packagePath));
+        }
+        finally { TestHelpers.TryDelete(root); }
+    }
+
+    [Fact]
     public async Task RejectsPackageWhenSha256DoesNotMatch()
     {
         var root = TestHelpers.CreateTempDirectory();
@@ -802,7 +832,7 @@ public sealed class UpdateServiceTests
             {"tag_name":"v1.2.0","html_url":"https://github.com/kingstacker/Libzora/releases/tag/v1.2.0",
              "assets":[
              {"name":"Libzora-1.2.0-win-x64-setup.exe","browser_download_url":"https://libzora.stacker.beauty/dl/setup.exe","size":1234},
-             {"name":"Libzora-1.2.0-osx-arm64.dmg","browser_download_url":"https://libzora.stacker.beauty/dl/arm64.dmg","size":2345},
+             {"name":"Libzora-1.2.0-osx-arm64.dmg","browser_download_url":"https://libzora.stacker.beauty/dl/arm64.dmg","size":2345,"mirror_urls":["https://mirror.example.test/arm64.dmg","http://invalid.example.test/arm64.dmg"]},
              {"name":"SHA256SUMS.txt","browser_download_url":"https://libzora.stacker.beauty/dl/SHA256SUMS.txt","size":128}]}
             """;
         var requests = new List<string>();
@@ -821,6 +851,7 @@ public sealed class UpdateServiceTests
         Assert.NotNull(update);
         Assert.Equal("Libzora-1.2.0-osx-arm64.dmg", update.Package.Name);
         Assert.Equal("https://libzora.stacker.beauty/dl/arm64.dmg", update.Package.DownloadUrl.AbsoluteUri);
+        Assert.Equal("https://mirror.example.test/arm64.dmg", Assert.Single(update.Package.MirrorUrls).AbsoluteUri);
         Assert.Single(requests);
     }
 }

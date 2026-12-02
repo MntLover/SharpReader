@@ -30,6 +30,7 @@ jobs:
       - name: Run release tooling regressions
         run: |
           python3 -I scripts/test-third-party-notices.py
+          python3 -I tests/installer/test_install_data_safety.py
           node --test scripts/test-release-workflow.mjs scripts/test-website-downloads.mjs
       - name: Check localization catalogs
         run: |

@@ -6,7 +6,11 @@ public enum AppUpdateChannel
     Development
 }
 
-public sealed record AppUpdateAsset(string Name, Uri DownloadUrl, long Size);
+public sealed record AppUpdateAsset(string Name, Uri DownloadUrl, long Size)
+{
+    // Optional additional public mirrors supplied by the release manifest.
+    public IReadOnlyList<Uri> MirrorUrls { get; init; } = Array.Empty<Uri>();
+}
 
 public sealed record AppUpdateInfo(
     string Version,
