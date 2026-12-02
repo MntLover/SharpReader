@@ -41,7 +41,7 @@ public sealed partial class LibzoraMcpTools
         UseStructuredContent = true)]
     [Description("Create a new Libzora library collection (收藏夹).")]
     public async Task<CollectionOperationResult> CreateCollectionAsync(
-        [Description("Name of the collection to create; must not be blank and at most 200 characters.")] string name,
+        [Description("Name of the collection to create; must not be blank and at most 60 UTF-16 code units after trimming.")] string name,
         CancellationToken cancellationToken = default)
     {
         var normalizedName = ValidateCollectionName(name);
@@ -67,7 +67,7 @@ public sealed partial class LibzoraMcpTools
     [Description("Rename a Libzora library collection (收藏夹).")]
     public async Task<CollectionOperationResult> RenameCollectionAsync(
         [Description("Collection GUID returned by list_collections.")] Guid collectionId,
-        [Description("New collection name; must not be blank and at most 200 characters.")] string name,
+        [Description("New collection name; must not be blank and at most 60 UTF-16 code units after trimming.")] string name,
         CancellationToken cancellationToken = default)
     {
         var (_, currentName) = await RequireCollectionAsync(collectionId, cancellationToken);

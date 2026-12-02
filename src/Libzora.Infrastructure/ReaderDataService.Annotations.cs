@@ -39,6 +39,58 @@ public sealed partial class ReaderDataService
         return result;
     }
 
+    // These book-wide pages are separate from the reader's chapter-ordered queries.
+    public Task<(int TotalCount, IReadOnlyList<ReaderAnnotation> Items)> GetAnnotationsPageAsync(
+        IReadOnlyList<Guid> bookFileIds, int pageIndex, int pageSize, CancellationToken cancellationToken = default) =>
+        GetReaderItemsPageAsync(bookFileIds, pageIndex, pageSize, true, ReadAnnotation, cancellationToken);
+
+    public Task<(int TotalCount, IReadOnlyList<ReaderBookmark> Items)> GetBookmarksPageAsync(
+        IReadOnlyList<Guid> bookFileIds, int pageIndex, int pageSize, CancellationToken cancellationToken = default) =>
+        GetReaderItemsPageAsync(bookFileIds, pageIndex, pageSize, false, ReadBookmark, cancellationToken);
+
+    private async Task<(int TotalCount, IReadOnlyList<T> Items)> GetReaderItemsPageAsync<T>(
+        IReadOnlyList<Guid> bookFileIds, int pageIndex, int pageSize, bool annotations,
+        Func<SqliteDataReader, T> readItem, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(pageIndex);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize);
+        if (bookFileIds.Count == 0) return (0, Array.Empty<T>());
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        connection.CreateCollation("READER_TIMESTAMP", (left, right) =>
+            DateTimeOffset.Parse(left).CompareTo(DateTimeOffset.Parse(right)));
+        using var transaction = connection.BeginTransaction(deferred: true);
+        var table = annotations ? "ReaderAnnotations" : "ReaderBookmarks";
+        // SQLite's JSON table function avoids one SQL parameter per book format.
+        const string predicate = "BookFileId IN (SELECT value FROM json_each($fileIds))";
+        var fileIds = System.Text.Json.JsonSerializer.Serialize(bookFileIds.Select(id => id.ToString()));
+        using var countCommand = connection.CreateCommand();
+        countCommand.Transaction = transaction;
+        countCommand.CommandText = $"SELECT COUNT(*) FROM {table} WHERE {predicate};";
+        countCommand.Parameters.AddWithValue("$fileIds", fileIds);
+        var totalCount = Convert.ToInt32(await countCommand.ExecuteScalarAsync(cancellationToken));
+
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        var columns = annotations
+            ? "Id, BookId, BookFileId, ChapterPath, Fragment, StartOffset, EndOffset, SelectedText, Prefix, Suffix, Color, UnderlineStyle, Note, CreatedAt, UpdatedAt"
+            : "Id, BookId, BookFileId, ChapterPath, Fragment, ChapterIndex, ScrollPosition, FlowMode, Title, Quote, CreatedAt, ContentPositionJson";
+        var order = annotations
+            ? "UpdatedAt COLLATE READER_TIMESTAMP DESC, Id"
+            : "ChapterIndex, CreatedAt COLLATE READER_TIMESTAMP, Id";
+        command.CommandText = $"SELECT {columns} FROM {table} WHERE {predicate} ORDER BY {order} LIMIT $limit OFFSET $offset;";
+        command.Parameters.AddWithValue("$fileIds", fileIds);
+        command.Parameters.AddWithValue("$limit", pageSize);
+        command.Parameters.AddWithValue("$offset", (long)pageIndex * pageSize);
+        var result = new List<T>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken)) result.Add(readItem(reader));
+        }
+        transaction.Commit();
+        return (totalCount, result);
+    }
+
     public async Task<IReadOnlyList<ReaderAnnotation>> GetAllAnnotationsAsync(
         CancellationToken cancellationToken = default,
         int limit = int.MaxValue)

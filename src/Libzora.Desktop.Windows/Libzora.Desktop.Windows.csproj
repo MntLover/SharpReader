@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Libzora.App\Libzora.App.csproj" />
     <ProjectReference Include="..\Libzora.Core\Libzora.Core.csproj" />
     <ProjectReference Include="..\Libzora.Platform.Windows\Libzora.Platform.Windows.csproj" />
+    <ProjectReference Include="..\Libzora.Platform.Common\Libzora.Platform.Common.csproj" />
     <ProjectReference Include="..\Libzora.Tts.Sherpa\Libzora.Tts.Sherpa.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.1" />

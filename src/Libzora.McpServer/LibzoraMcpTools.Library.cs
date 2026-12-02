@@ -28,8 +28,10 @@ public sealed partial class LibzoraMcpTools
     [Description("List books in the local Libzora library with title, author, reading progress, and format.")]
     public Task<BookListResult> ListLibraryAsync(
         [Description("Maximum number of books to return (1-200). Defaults to 100.")] int limit = DefaultLibraryLimit,
-        CancellationToken cancellationToken = default) =>
-        ListBooksAsync(query: null, ValidateLimit(limit, nameof(limit)), cancellationToken);
+        CancellationToken cancellationToken = default,
+        [Description("Zero-based page index. Defaults to 0.")] int pageIndex = 0,
+        [Description("Optional collection GUID from list_collections.")] Guid? collectionId = null) =>
+        ListBooksAsync(query: null, ValidateLimit(limit, nameof(limit)), ValidatePageIndex(pageIndex), collectionId, cancellationToken);
 
     /// <summary>
     /// Searches the local library by the existing library service's title,
@@ -50,12 +52,16 @@ public sealed partial class LibzoraMcpTools
     public Task<BookListResult> SearchBooksAsync(
         [Description("Search keyword or phrase; must not be empty and must be at most 200 characters.")] string query,
         [Description("Maximum number of matching books to return (1-200). Defaults to 50.")] int limit = DefaultSearchLimit,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [Description("Zero-based page index. Defaults to 0.")] int pageIndex = 0,
+        [Description("Optional collection GUID from list_collections.")] Guid? collectionId = null)
     {
         var normalizedQuery = ValidateQuery(query);
         return ListBooksAsync(
             normalizedQuery,
             ValidateLimit(limit, nameof(limit)),
+            ValidatePageIndex(pageIndex),
+            collectionId,
             cancellationToken);
     }
 

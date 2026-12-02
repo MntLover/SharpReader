@@ -7,7 +7,12 @@ using ModelContextProtocol.Server;
 namespace Libzora.McpServer;
 
 /// <summary>Paginated library output returned by list_library and search_books.</summary>
-public sealed record BookListResult(int TotalCount, IReadOnlyList<BookSummary> Books);
+public sealed record BookListResult(int TotalCount, IReadOnlyList<BookSummary> Books)
+{
+    public int PageIndex { get; init; }
+    public int PageSize { get; init; }
+    public bool HasMore { get; init; }
+}
 
 /// <summary>Compact book data used in library and search results.</summary>
 public sealed record BookSummary(
@@ -199,7 +204,11 @@ public sealed record ConvertBookResult(
     string OutputPath,
     string TargetFormat,
     bool AddedToLibrary,
-    bool OverwroteExistingFile);
+    bool OverwroteExistingFile)
+{
+    public bool DryRun { get; init; }
+    public bool WillAddToLibrary { get; init; }
+}
 
 public sealed record ImportBookResult(
     Guid BookId,
@@ -264,7 +273,12 @@ public sealed record BookAnnotationsResult(
     Guid BookId,
     string Title,
     int TotalCount,
-    IReadOnlyList<BookAnnotationInfo> Annotations);
+    IReadOnlyList<BookAnnotationInfo> Annotations)
+{
+    public int PageIndex { get; init; }
+    public int PageSize { get; init; }
+    public bool HasMore { get; init; }
+}
 
 /// <summary>One highlight/annotation (划线/批注).</summary>
 public sealed record BookAnnotationInfo(
@@ -289,7 +303,12 @@ public sealed record BookBookmarksResult(
     Guid BookId,
     string Title,
     int TotalCount,
-    IReadOnlyList<BookBookmarkInfo> Bookmarks);
+    IReadOnlyList<BookBookmarkInfo> Bookmarks)
+{
+    public int PageIndex { get; init; }
+    public int PageSize { get; init; }
+    public bool HasMore { get; init; }
+}
 
 /// <summary>One bookmark (书签).</summary>
 public sealed record BookBookmarkInfo(

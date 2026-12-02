@@ -134,7 +134,10 @@ public partial class MainWindow
         string? notice = null;
         var status = _syncAccountStatus;
         if (status is { RequiresDataRestart: true } || status is not null && status.Region != _modules.DataRegion)
+        {
+            _ = StopMcpAfterRegionChangeAsync();
             notice = UiText.Get("区域已切换，请重新打开应用后同步。");
+        }
         else if (status is not { IsLoggedIn: true })
             notice = UiText.Get("登录后领取试用订阅或购买买断订阅，即可使用自备 S3 / WebDAV 多端同步。");
         else if (_accountNavigationMembership is { } membership

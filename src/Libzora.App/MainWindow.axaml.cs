@@ -206,6 +206,7 @@ public partial class MainWindow : Window
         ArgumentNullException.ThrowIfNull(modules);
         ObjectDisposedException.ThrowIf(modules.IsDisposed, modules);
         _modules = modules;
+        _mcpRuntime = services?.McpProcessHost is { } mcpHost ? new(mcpHost) : null;
         _paths = modules.Paths;
         _pluginManager = modules.Plugins;
         // Clear the previous process's task records as the window starts, even

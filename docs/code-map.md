@@ -183,7 +183,8 @@ Large services are split by responsibility so one change opens one file:
 | `KindleDeviceIndex.cs`, `KindleScanCacheStore.cs`, `KindleAnnotationReadCache.cs` | cross-machine device-root metadata index (`libzora-index.json`), local device scan cache, and bounded read-only clipping/annotation database parse cache |
 | `ReaderContentPosition*.cs` (Core), `ReaderContentPositionJson.cs` | page-independent text/image positions and backward-compatible original-text evidence, persisted without new database columns |
 | `MtpKindleDeviceService.*.cs` | books, resources, annotations, scan, session |
-| `LibzoraMcpTools.*.cs` + `McpResults.cs` | library, collections, content, devices, validation, projection, result records |
+| `LibzoraMcpTools.*.cs`, `McpToolCatalog.cs`, `McpSettingsReader.cs` + `McpResults.cs` | library, collections, content, devices, validation, pagination, dynamic permissions and result records |
+| `McpRuntimeCoordinator.cs`, `McpProcessHost.cs`, `MainWindow.McpSettings.cs`, `MainWindow.McpRuntime.cs` | desktop-owned local HTTP MCP lifecycle, process health, settings and client configuration |
 | `NativePdfReaderHost.*.cs` + `PdfReaderLayout.cs` | interaction, annotation callouts, search, rendering, pointer, layout, view, auto-crop, dark coloring |
 | `NativeReaderHost.*.cs` | navigation, configuration, scrolling, bounded two-sided chapter previews, reversal/overflow-safe handoffs and committed-position guards (`.ContinuousScroll.cs`), annotations, search, content, page counts, layout, rendering, images, pointer, selection, capture |
 | `NativeReaderChapterContentCache.cs`, `NativeReaderHost.CacheWarmup.cs` | Bounded in-memory LRU of font-independent ordinary chapter parses and a two-chapter resume/neighbor opening-window prewarm; only content-addressed EPUB roots, no expanded footnotes, and no cache pollution from whole-book pagination. |
@@ -277,6 +278,7 @@ Large services are split by responsibility so one change opens one file:
 | iOS screen | `src/Libzora.Mobile.iOS/NativeUI/`, `IOSNativeFrontend.*.cs` |
 | Widgets | `src/Libzora.Widgets/Shared/WidgetViews.swift` (continue/stats/empty states), `WidgetTheme.swift` (shared heading/fonts/metrics), `WidgetContinueBooksLayout.swift` (adaptive book slots), `WidgetReadingTreeView.swift`, `NativeWidgets.swift` |
 | Plugin API | `docs/plugins.md`, `src/Libzora.Core/` plugin contracts |
+| MCP 接入、权限与桌面托管 | `docs/mcp.md`, `src/Libzora.McpServer/`, `MainWindow.McpRuntime.cs` |
 
 ## Build and test
 
@@ -295,6 +297,9 @@ dotnet test tests/Libzora.Tests/Libzora.Tests.csproj
 dotnet test tests/Libzora.App.Tests/Libzora.App.Tests.csproj
 ```
 
+- MCP 服务端测试：先构建 `src/Libzora.McpServer`，再把产物 DLL 路径设为 `LIBZORA_MCP_TEST_SERVER`。
+  `python -m unittest discover -s tests/Libzora.McpServer.Tests -p test_mcp_protocol.py -v` 覆盖 stdio/HTTP 协议、鉴权与动态权限；
+  `python tests/Libzora.McpServer.Tests/test_mcp_queries.py` 和 `test_content_tools.py` 覆盖查询、设备选源、正文与回收站分页。
 - iOS is built with `scripts/` helpers or Xcode; see
   [ios-development.md](ios-development.md) and [ios-native-frontend.md](ios-native-frontend.md).
 - General AI/maintainer rules are in `AGENTS.md`.

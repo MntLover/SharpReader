@@ -198,6 +198,7 @@ public partial class MainWindow
             // The close flag is set only after all pending and in-flight
             // settings writes have completed successfully.
             if (!await FlushAppSettingsAsync()) return;
+            await StopMcpRuntimeAsync();
             _allowWindowCloseForS3Sync = true;
             Close();
         }

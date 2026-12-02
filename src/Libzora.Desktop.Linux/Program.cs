@@ -83,6 +83,7 @@ internal static class Program
                 ttsEngine,
                 ttsPlayer),
             Paths: paths,
-            RootConfigurationDirectory: configurationDirectory);
+            RootConfigurationDirectory: configurationDirectory,
+            McpProcessHost: new Libzora.Platform.Common.McpProcessHost());
     }
 }

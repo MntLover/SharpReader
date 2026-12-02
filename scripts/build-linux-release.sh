@@ -26,6 +26,16 @@ dotnet publish "src/Libzora.Desktop.Linux/Libzora.Desktop.Linux.csproj" \
   -p:Version="$version" -p:PublishSingleFile=false \
   -o "$publish_root"
 
+dotnet publish "src/Libzora.McpServer/Libzora.McpServer.csproj" \
+  -c Release -f net10.0 -r "$rid" --self-contained true \
+  -p:Version="$version" -p:PublishSingleFile=false \
+  -o "$publish_root/mcp"
+if [[ ! -f "$publish_root/mcp/Libzora.McpServer" ]]; then
+  echo "Published output does not contain the MCP server executable." >&2
+  exit 1
+fi
+chmod 0755 "$publish_root/mcp/Libzora.McpServer"
+
 cp "$repo_root/LICENSE" "$publish_root/LICENSE"
 cp "$repo_root/docs/cross-platform.md" "$publish_root/LINUX-README.md"
 tar -C "$publish_root" -czf "$output_root/Libzora-$version-$rid.tar.gz" .
