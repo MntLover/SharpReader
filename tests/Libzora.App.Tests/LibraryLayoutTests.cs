@@ -411,6 +411,7 @@ public sealed partial class SettingsTests
         Assert.NotEmpty(rows);
         foreach (var row in rows)
         {
+            Assert.Equal(new CornerRadius(0), row.CornerRadius);
             var rowOrigin = row.TranslatePoint(default, scope.Window)!.Value;
             Assert.InRange(Math.Abs(rowOrigin.X + row.Bounds.Width - toolbarRight), 0, 1);
         }
@@ -435,6 +436,105 @@ public sealed partial class SettingsTests
             "The scrollbar thumb did not fade out after scrolling stopped.");
         Assert.DoesNotContain("scrolling", viewer.Classes);
         Assert.Equal(0, thumb.Opacity);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ComputerLibrarySupportsLeftGutterRubberBandInGridAndListViews(bool listView) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create(new AppSettings
+        {
+            UiLanguage = "zh-CN",
+            OnboardingCompleted = true,
+            NetworkEnabled = false,
+            AutoUpdateCheckEnabled = false,
+            AutoConnectDevice = false,
+            StackBookSeries = false
+        });
+        await SeedLayoutLibrary(scope);
+        if (listView)
+        {
+            scope.Get<MenuItem>("LibraryListViewMenuItem")
+                .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await Render();
+        }
+
+        var sidebar = scope.Get<Control>("LibrarySidebar");
+        var sidebarRight = sidebar.TranslatePoint(new Point(sidebar.Bounds.Width, 0), scope.Window)!.Value.X;
+
+        if (listView)
+        {
+            var list = scope.Get<ListBox>("BookList");
+            var rows = list.GetVisualDescendants().OfType<Border>()
+                .Where(border => border.Classes.Contains("bookRow"))
+                .OrderBy(row => row.TranslatePoint(default, scope.Window)!.Value.Y)
+                .ToArray();
+            Assert.True(rows.Length >= 2);
+            Assert.All(rows, row => Assert.Equal(new CornerRadius(0), row.CornerRadius));
+
+            var dragStart = new Point(sidebarRight + 10, rows[0].TranslatePoint(new Point(0, 12), scope.Window)!.Value.Y);
+            var dragEnd = rows[1].TranslatePoint(new Point(rows[1].Bounds.Width * 0.6, rows[1].Bounds.Height - 12), scope.Window)!.Value;
+            scope.Window.MouseDown(dragStart, MouseButton.Left, RawInputModifiers.None);
+            scope.Window.MouseMove(dragEnd, RawInputModifiers.LeftMouseButton);
+            await Render();
+            Assert.True(scope.Field<bool>("_rubberBandSelecting"));
+            Assert.True(scope.Get<Control>("RubberBandRectangle").IsVisible);
+            scope.Window.MouseUp(dragEnd, MouseButton.Left, RawInputModifiers.None);
+            await Render();
+        }
+        else
+        {
+            var grid = scope.Get<ListBox>("BookGrid");
+            var first = Assert.IsAssignableFrom<Control>(grid.ContainerFromIndex(0));
+            var second = Assert.IsAssignableFrom<Control>(grid.ContainerFromIndex(1));
+            var dragStart = new Point(sidebarRight + 10, first.TranslatePoint(new Point(0, 20), scope.Window)!.Value.Y);
+            var dragEnd = second.TranslatePoint(new Point(second.Bounds.Width * 0.6, second.Bounds.Height * 0.6), scope.Window)!.Value;
+            scope.Window.MouseDown(dragStart, MouseButton.Left, RawInputModifiers.None);
+            scope.Window.MouseMove(dragEnd, RawInputModifiers.LeftMouseButton);
+            await Render();
+            Assert.True(scope.Field<bool>("_rubberBandSelecting"));
+            Assert.True(scope.Get<Control>("RubberBandRectangle").IsVisible);
+            scope.Window.MouseUp(dragEnd, MouseButton.Left, RawInputModifiers.None);
+            await Render();
+        }
+
+        Assert.False(scope.Get<Control>("RubberBandRectangle").IsVisible);
+        Assert.True(scope.Window.ViewModel.Books.Count(book => book.IsSelected) >= 2);
+        Assert.True(scope.Get<Control>("MultiSelectionBar").IsVisible);
+        Assert.False(scope.Get<Control>("LibraryDetailPane").IsVisible);
+        scope.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        await Render();
+        Assert.All(scope.Window.ViewModel.Books, book => Assert.False(book.IsSelected));
+
+        // Right-clicking a computer library item keeps its visual highlight while the context menu is open.
+        if (listView)
+        {
+            var row = scope.Get<ListBox>("BookList").GetVisualDescendants().OfType<Border>()
+                .First(border => border.Classes.Contains("bookRow"));
+            row.RaiseEvent(new ContextRequestedEventArgs());
+            await Render();
+            Assert.Contains("contextOpen", row.Classes);
+            Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), row.Background);
+            scope.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            await Render();
+            Assert.DoesNotContain("contextOpen", row.Classes);
+        }
+        else
+        {
+            var grid = scope.Get<ListBox>("BookGrid");
+            var firstContainer = Assert.IsAssignableFrom<Control>(grid.ContainerFromIndex(0));
+            var cardGrid = firstContainer.GetVisualDescendants().OfType<Grid>()
+                .First(element => element.DataContext is BookCardViewModel);
+            var outline = Assert.Single(cardGrid.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("bookOutline"));
+            cardGrid.RaiseEvent(new ContextRequestedEventArgs());
+            await Render();
+            Assert.Contains("contextOpen", cardGrid.Classes);
+            Assert.Equal((Avalonia.Media.BoxShadows)Application.Current!.FindResource("CardHoverShadow")!, outline.BoxShadow);
+            scope.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            await Render();
+            Assert.DoesNotContain("contextOpen", cardGrid.Classes);
+        }
     });
 
     [Fact]

@@ -546,6 +546,28 @@ public partial class MainWindow
             item.Classes.Remove(InstantMenuHoverClass);
     }
 
+    private ContextMenu? _activeBookContextMenu;
+    private Control? _activeBookContextTarget;
+
+    private void OpenBookContextMenu(ContextMenu menu, Control target)
+    {
+        if (_activeBookContextTarget is { } previous && !ReferenceEquals(previous, target))
+            previous.Classes.Remove("contextOpen");
+        _activeBookContextMenu = menu;
+        _activeBookContextTarget = target;
+        target.Classes.Add("contextOpen");
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_activeBookContextMenu, menu))
+            {
+                target.Classes.Remove("contextOpen");
+                _activeBookContextMenu = null;
+                _activeBookContextTarget = null;
+            }
+        };
+        menu.Open(target);
+    }
+
     // 右键菜单流程会同步 ListBox 选中项，但 SelectionChanged 处理器里的
     // SelectBook 会弹出详情页；用该标志在右键期间抑制弹窗行为。
     private bool _suppressSelectionPane;

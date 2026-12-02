@@ -12,8 +12,6 @@ namespace Libzora.Platform.Windows;
 /// </summary>
 public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceAttachmentProbe
 {
-    private const long MaximumWpdEmbeddedCoverFallbackBytes = 32L * 1024 * 1024;
-
     private sealed record CoverHydrationWork(
         KindleBook Book,
         string? ThumbnailFileName,
@@ -111,7 +109,7 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
         if (!work.HasEmbeddedCover) return false;
         if (device.Transport == KindleTransport.Wpd)
         {
-            if (book.Size <= 0 || book.Size > MaximumWpdEmbeddedCoverFallbackBytes || !IsWpdMetadataFormat(book.Format))
+            if (book.Size <= 0 || !IsWpdMetadataFormat(book.Format))
                 return false;
 
             var stagingDirectory = Path.Combine(Path.GetTempPath(), "Libzora", "cover-fallback", Guid.NewGuid().ToString("N"));

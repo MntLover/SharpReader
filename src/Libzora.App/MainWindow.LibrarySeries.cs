@@ -142,7 +142,7 @@ public partial class MainWindow
                 {
                     var activeStack = _seriesShelfActiveStack ?? stack;
                     var menu = BuildExpandedSeriesVolumeContextMenu(activeStack, volume);
-                    menu.Open(target);
+                    OpenBookContextMenu(menu, target);
                 });
         });
 
@@ -622,7 +622,7 @@ public partial class MainWindow
             Cursor = new Cursor(StandardCursorType.Hand),
             Children = { cardStack, outlineBorder }
         };
-        ToolTip.SetTip(root, title);
+        AutomationProperties.SetName(root, title);
 
         var isHovered = false;
         void ApplyTileState(bool selected, bool current, bool multiSelected)

@@ -57,12 +57,29 @@ security find-identity -v -p codesigning
 在 macOS 上生成 Base64：
 
 ```sh
-base64 -i certificate.p12 | gh secret set APPLE_CERTIFICATE_P12_BASE64
-base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set APPLE_NOTARY_KEY_BASE64
+base64 -i certificate.p12 | tr -d '\n' | gh secret set APPLE_CERTIFICATE_P12_BASE64
+base64 -i AuthKey_XXXXXXXXXX.p8 | tr -d '\n' | gh secret set APPLE_NOTARY_KEY_BASE64
 gh secret set APPLE_NOTARY_KEY_ID
 gh secret set APPLE_NOTARY_ISSUER
 gh secret set APPLE_CERTIFICATE_PASSWORD
 ```
+
+### Secrets 安全与 PR 审核规则
+
+公开仓库允许任何人 clone、fork 和提交 PR，因此维护者在合并代码前须遵守以下审核规则：
+
+1. **区分保密凭据与公开元数据**：
+   - `.p12` 私钥、导出密码、`.p8` API Key 仅存在 GitHub Actions Secrets 中，不进入 Git 仓库，也不会随 clone/fork 泄露。
+   - 签名后的 `.app` / `.dmg` 会公开包含证书名称（个人账号通常显示实名拼音，公司账号显示公司名）和 Team ID；`Contents/embedded.provisionprofile` 仅包含 App ID、Team ID、权限声明及证书公钥，不含私钥。
+2. **严禁对不可信 PR 暴露 Secrets**：
+   - 外部 PR 只允许触发普通 `pull_request` 工作流（如 `.github/workflows/cross-platform.yml`），**禁止**新增会向 fork PR 注入 Secrets 的 `pull_request_target` 触发器。
+   - `.github/workflows/release.yml` 仅允许在受保护的 `master` / `v*` 标签或维护者手动 `workflow_dispatch` 时读取 `APPLE_*` Secrets；所有外部 PR 目标分支必须是 `dev`，禁止直接合入 `master`。
+3. **合入 `dev` / `master` 前必查敏感路径与恶意代码**：
+   - **恶意代码与供应链审查**：审查 PR 全部 Diff（含应用源码、测试、安装器、依赖与构建配置如 `.csproj`、`Directory.Build.*`、`nuget.config`、MSBuild 构建事件、第三方包变更），确认不存在隐蔽命令执行、混淆/加密载荷、可疑二进制、未授权网络外联，或窃取用户本地书库、同步密钥、配置文件及环境变量的代码。
+   - **CI 与打包脚本审查**：逐行检查 `.github/workflows/`、`scripts/`（特别是 `scripts/build-macos-release.sh`、`scripts/prepare-macos-icloud-signing.py`）的改动，确认没有打印环境变量、发起外部网络请求、或将 `$RUNNER_TEMP` 中的 `.p12` / `.p8` / `.provisionprofile` 打包进 Release 产物或 workflow artifacts 的行为。
+4. **本地与权限加固建议**：
+   - 生成 Base64 时保持单行无换行（`tr -d '\n'`），配置完及时清理本地导出的临时凭据，严禁提交到 Git。
+   - 如仓库有其他协作者，可将 `APPLE_*` Secrets 放入受人工审批保护的 GitHub **Environment**（如 `release`）并开启 **Required reviewers**。
 
 ## 5. 本地手动验证
 

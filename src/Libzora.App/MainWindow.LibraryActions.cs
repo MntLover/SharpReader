@@ -76,17 +76,20 @@ public partial class MainWindow
 
     private void LibraryRoot_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!LibraryDetailPane.IsVisible
-            || !e.GetCurrentPoint(LibraryRoot).Properties.IsLeftButtonPressed
-            || IsSourceWithin(e.Source, LibraryDetailPane)
-            || IsSourceWithin(e.Source, SeriesShelfPanel)
-            || IsSourceWithin(e.Source, LibraryToolbar)
-            || IsSourceWithin(e.Source, LibraryHeader)
-            || IsSourceWithin(e.Source, FilterPanel)
-            || IsBookCardSource(e.Source))
+        if (!e.GetCurrentPoint(LibraryRoot).Properties.IsLeftButtonPressed)
             return;
 
-        ClearSelectedBook();
+        var shouldCloseDetail = LibraryDetailPane.IsVisible
+            && !IsSourceWithin(e.Source, LibraryDetailPane)
+            && !IsSourceWithin(e.Source, SeriesShelfPanel)
+            && !IsSourceWithin(e.Source, LibraryToolbar)
+            && !IsSourceWithin(e.Source, LibraryHeader)
+            && !IsSourceWithin(e.Source, FilterPanel)
+            && !IsBookCardSource(e.Source);
+        if (shouldCloseDetail)
+            ClearSelectedBook();
+
+        TryBeginShelfGutterRubberBand(e);
     }
 
     private static bool IsSourceWithin(object? source, Visual container)

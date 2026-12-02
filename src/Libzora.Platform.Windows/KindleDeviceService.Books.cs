@@ -140,7 +140,10 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                         continue;
                     }
 
-                    if (cached.CoverPath is null || File.Exists(cached.CoverPath))
+                    var needsCoverHydration = cached.CoverPath is not null
+                        ? !File.Exists(cached.CoverPath)
+                        : cached.HasEmbeddedCover || !string.IsNullOrWhiteSpace(cached.ThumbnailFileName);
+                    if (!needsCoverHydration)
                     {
                         currentEntries.Add(cached);
                         visibleBooks.Add(book);
@@ -327,12 +330,13 @@ public sealed partial class KindleDeviceService : IKindleDeviceService, IDeviceA
                 processed++;
                 if (!disconnected)
                 {
+                    var hydratedCover = !string.IsNullOrWhiteSpace(work.Book.CoverPath);
                     currentEntries.Add(CreateCacheEntry(
                         device,
                         work.Book,
                         isDictionary: false,
-                        work.ThumbnailFileName,
-                        hasEmbeddedCover: work.HasEmbeddedCover || !string.IsNullOrWhiteSpace(work.Book.CoverPath)));
+                        hydratedCover ? work.ThumbnailFileName : null,
+                        hasEmbeddedCover: hydratedCover));
                 }
                 progress?.Report(new KindleScanProgress(
                     KindleScanStage.Enriched,
