@@ -184,7 +184,7 @@ public partial class MainWindow
                 ? AppUpdateChannel.Development
                 : AppUpdateChannel.Stable;
             _updateService.ConfigureProxy(userInitiated
-                ? TranslationGoogleProxyBox.Text
+                ? NetworkProxyBox.Text
                 : _appSettings.Translation.GoogleProxyAddress);
             var update = await RunUpdateTaskAsync(
                 T("检查更新"),

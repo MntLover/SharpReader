@@ -2888,9 +2888,9 @@
                                 <TextBlock Text="{DynamicResource Ui.Settings.Group.Network}" Classes="settingsSectionTitle" Margin="8,28,8,8" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="NetworkEnabledCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.D7842A57D154C697}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.098925F827B88E7A}" AutomationProperties.Name="{DynamicResource Ui.Auto.098925F827B88E7A}" />
                                 <Border Classes="settingsRow">
-                                    <Grid x:Name="TranslationGoogleProxyPane" ColumnDefinitions="*,220" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{DynamicResource Ui.Auto.8B7B5D7E5F3A1C20}">
+                                    <Grid x:Name="NetworkProxyPane" ColumnDefinitions="*,220" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{DynamicResource Ui.Auto.8B7B5D7E5F3A1C20}">
                                         <TextBlock Text="{DynamicResource Ui.Auto.4D6C4A7B0E6E3A11}" FontSize="14" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.8B7B5D7E5F3A1C20}" />
-                                        <TextBox x:Name="TranslationGoogleProxyBox"
+                                        <TextBox x:Name="NetworkProxyBox"
                                                  Grid.Column="1"
                                                  PlaceholderText="http://127.0.0.1:7890"
                                                  ToolTip.Tip="{DynamicResource Ui.Auto.8B7B5D7E5F3A1C20}"

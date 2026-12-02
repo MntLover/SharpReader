@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">RPM de traduction AI (requêtes par minute)</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0 signifie illimité ; maximum 65 536. S'applique uniquement à la traduction AI.</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">Adresse du proxy réseau</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Utilisé pour les modèles de pinyin, les modèles de voix TTS, les téléchargements Calibre et les mises à jour logicielles. Laissez vide pour ne pas utiliser de proxy personnalisé, par ex. http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Utilisé pour les modèles de pinyin, les modèles de voix TTS, les téléchargements Calibre et les mises à jour logicielles. Laissez vide pour utiliser le proxy système. La connexion est vérifiée automatiquement 3 secondes après la dernière saisie, par ex. http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">Langue cible</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">Texte original</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">Traduction</x:String>
@@ -3676,4 +3676,9 @@ Installer maintenant ?</x:String>
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">Select</x:String>
     <x:String x:Key="Ui.Auto.81554EB77AF137E2">{0} signets</x:String>
     <x:String x:Key="Ui.Auto.876463495296B4CD">Certains éléments ne seront pas synchronisés. Voir les différences détaillées.</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">Vérifier la connexion</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">Vérification de la connexion au proxy…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">Connexion au proxy vérifiée. Configuration terminée.</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">Échec de la connexion au proxy. Vérifiez son adresse et son service.</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">La vérification du proxy a expiré. Vérifiez le service proxy et réessayez.</x:String>
 </ResourceDictionary>

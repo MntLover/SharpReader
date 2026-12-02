@@ -772,7 +772,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
     {
         await using var scope = await TestWindow.Create();
         await scope.Call<Task<bool>>("FlushAppSettingsAsync");
-        var proxy = scope.Get<TextBox>("TranslationGoogleProxyBox");
+        var proxy = scope.Get<TextBox>("NetworkProxyBox");
         var store = new AppSettingsStore(scope.Paths);
         proxy.Text = "http://127.0.0.1:7";
         await Task.Delay(1000);
@@ -796,7 +796,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         await Render();
 
         var networkToggle = scope.Get<ToggleSwitch>("NetworkEnabledCheck");
-        var proxyBox = scope.Get<TextBox>("TranslationGoogleProxyBox");
+        var proxyBox = scope.Get<TextBox>("NetworkProxyBox");
         Assert.Equal(1500, ToolTip.GetShowDelay(networkToggle));
         Assert.Equal(-1, ToolTip.GetBetweenShowDelay(networkToggle));
         Assert.Equal(1500, ToolTip.GetShowDelay(proxyBox));

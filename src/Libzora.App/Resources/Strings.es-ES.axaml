@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">RPM de traducción AI (solicitudes por minuto)</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0 significa ilimitado; máximo 65.536. Solo se aplica a la traducción AI.</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">Dirección del proxy de red</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Se usa para modelos de pinyin, modelos de voz TTS, descargas de Calibre y actualizaciones de software. Déjalo vacío para no usar un proxy personalizado, p. ej. http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Se usa para modelos de pinyin, modelos de voz TTS, descargas de Calibre y actualizaciones de software. Déjalo vacío para usar el proxy del sistema. La conexión se comprueba automáticamente 3 segundos después de dejar de escribir, p. ej. http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">Idioma de destino</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">Texto original</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">Traducción</x:String>
@@ -3676,4 +3676,9 @@ Si falla la instalación, vuelve a abrir Libzora e inténtalo de nuevo.
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">Select</x:String>
     <x:String x:Key="Ui.Auto.81554EB77AF137E2">{0} marcadores</x:String>
     <x:String x:Key="Ui.Auto.876463495296B4CD">Algunos elementos no se sincronizarán. Consulta las diferencias detalladas.</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">Comprobar conexión</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">Comprobando la conexión del proxy…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">Conexión del proxy verificada. Configuración completada.</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">Error al comprobar la conexión del proxy. Revisa la dirección y el servicio del proxy.</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">La comprobación del proxy agotó el tiempo de espera. Revisa el servicio del proxy e inténtalo de nuevo.</x:String>
 </ResourceDictionary>

@@ -2846,5 +2846,11 @@
   "自动备份最多保留的份数，较旧的备份会自动清理。": "Numero massimo di backup automatici da conservare; quelli più vecchi vengono eliminati automaticamente.",
   "允许支持 MCP 的客户端通过本地 stdio 或 HTTP 连接访问本应用。": "Consente ai client compatibili MCP di accedere a questa app tramite stdio locale o HTTP.",
   "stdio 由客户端启动本地进程；HTTP 在本机端口监听并要求访问令牌。": "stdio avvia un processo locale dal client; HTTP resta in ascolto su una porta locale e richiede un token di accesso.",
-  "MCP HTTP 传输监听的本地端口。": "Porta locale su cui è in ascolto il trasporto HTTP MCP."
+  "MCP HTTP 传输监听的本地端口。": "Porta locale su cui è in ascolto il trasporto HTTP MCP.",
+  "检查连通性": "Verifica connessione",
+  "正在检测代理连通性…": "Verifica della connessione proxy…",
+  "代理连通性检测成功，设置完成。": "Connessione proxy verificata. Configurazione completata.",
+  "代理连通性检测失败，请检查代理地址和代理服务。": "Verifica della connessione proxy non riuscita. Controlla l’indirizzo e il servizio proxy.",
+  "代理连通性检测超时，请检查代理服务后重试。": "La verifica del proxy è scaduta. Controlla il servizio proxy e riprova.",
+  "用于拼音模型、语音模型、Calibre 下载和软件更新。留空使用系统代理；修改后停止输入 3 秒自动检查连通性，例如 http://127.0.0.1:7890": "Usato per modelli pinyin, modelli vocali TTS, download di Calibre e aggiornamenti software. Lascia vuoto per usare il proxy di sistema. La connessione viene verificata automaticamente 3 secondi dopo l’ultima digitazione, ad es. http://127.0.0.1:7890"
 }

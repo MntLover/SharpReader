@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">AI-Übersetzung RPM (Anfragen pro Minute)</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0 bedeutet unbegrenzt; maximal 65.536. Gilt nur für AI-Übersetzung.</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">Netzwerk-Proxyadresse</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Wird für Pinyin-Modelle, TTS-Stimmmodelle, Calibre-Downloads und Softwareupdates verwendet. Leer lassen, um keinen benutzerdefinierten Proxy zu verwenden, z. B. http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Wird für Pinyin-Modelle, TTS-Stimmmodelle, Calibre-Downloads und Softwareupdates verwendet. Leer lassen, um den Systemproxy zu verwenden. Die Verbindung wird 3 Sekunden nach der letzten Eingabe automatisch geprüft, z. B. http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">Zielsprache</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">Originaltext</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">Übersetzung</x:String>
@@ -3676,4 +3676,9 @@ Jetzt installieren?</x:String>
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">Select</x:String>
     <x:String x:Key="Ui.Auto.81554EB77AF137E2">{0} Lesezeichen</x:String>
     <x:String x:Key="Ui.Auto.876463495296B4CD">Einige Inhalte werden nicht synchronisiert. Siehe detaillierte Unterschiede.</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">Verbindung prüfen</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">Proxy-Verbindung wird geprüft…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">Proxy-Verbindung bestätigt. Einrichtung abgeschlossen.</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">Proxy-Verbindung fehlgeschlagen. Prüfen Sie die Proxy-Adresse und den Proxy-Dienst.</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">Zeitüberschreitung bei der Proxy-Prüfung. Prüfen Sie den Proxy-Dienst und versuchen Sie es erneut.</x:String>
 </ResourceDictionary>

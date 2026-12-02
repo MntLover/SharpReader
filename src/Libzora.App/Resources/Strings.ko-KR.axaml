@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">AI 번역 RPM(분당 요청 수)</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0은 무제한을 의미하며 최대 65,536입니다. AI 번역에만 적용됩니다.</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">네트워크 프록시 주소</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">병음 모델, TTS 음성 모델, Calibre 다운로드 및 소프트웨어 업데이트에 사용됩니다. 사용자 지정 프록시를 사용하지 않으려면 비워 두세요. 예: http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">병음 모델, TTS 음성 모델, Calibre 다운로드 및 소프트웨어 업데이트에 사용됩니다. 비워 두면 시스템 프록시를 사용합니다. 입력을 멈춘 후 3초가 지나면 연결을 자동으로 확인합니다. 예: http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">대상 언어</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">원문</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">번역</x:String>
@@ -3676,4 +3676,9 @@
     <x:String x:Key="Ui.Auto.C11330B85234F9C0">Select</x:String>
     <x:String x:Key="Ui.Auto.81554EB77AF137E2">책갈피 {0}개</x:String>
     <x:String x:Key="Ui.Auto.876463495296B4CD">일부 항목은 동기화되지 않습니다. 자세한 차이를 확인하세요.</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">연결 확인</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">프록시 연결 확인 중…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">프록시 연결이 확인되었습니다. 설정이 완료되었습니다.</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">프록시 연결 확인에 실패했습니다. 프록시 주소와 서비스를 확인하세요.</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">프록시 연결 확인 시간이 초과되었습니다. 프록시 서비스를 확인한 후 다시 시도하세요.</x:String>
 </ResourceDictionary>
