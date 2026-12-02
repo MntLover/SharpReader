@@ -403,6 +403,63 @@ public sealed class MassStorageKindleDeviceServiceTests
         finally { TryDelete(root); }
     }
 
+    [Fact]
+    public async Task CachedNullCoverWithHasEmbeddedCoverRetriesAndHydrates()
+    {
+        var root = CreateTempDirectory();
+        try
+        {
+            var kindle = Path.Combine(root, "Kindle");
+            var documents = Path.Combine(kindle, "documents");
+            Directory.CreateDirectory(documents);
+            var bookPath = Path.Combine(documents, "manga.azw3");
+            await File.WriteAllTextAsync(bookPath, "large manga payload");
+            var info = new FileInfo(bookPath);
+
+            var device = new KindleDevice { RootPath = kindle, Transport = KindleTransport.MassStorage };
+            var paths = new AppPaths(Path.Combine(root, "app"));
+            Directory.CreateDirectory(paths.Data);
+            var cacheJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Version = 4,
+                Entries = new[]
+                {
+                    new
+                    {
+                        DeviceIdentity = device.Identity,
+                        RelativePath = Path.Combine("documents", "manga.azw3"),
+                        Size = info.Length,
+                        ModifiedAt = (DateTimeOffset?)info.LastWriteTimeUtc,
+                        Format = "azw3",
+                        Sha256 = "abc123",
+                        Title = "金田一少年事件簿",
+                        Authors = "天樹征丸",
+                        CoverPath = (string?)null,
+                        ThumbnailFileName = (string?)null,
+                        HasEmbeddedCover = true,
+                        IsDictionary = false,
+                        LargeMetadataAttempted = true
+                    }
+                }
+            });
+            await File.WriteAllTextAsync(Path.Combine(paths.Data, "kindle-scan-cache.json"), cacheJson);
+
+            var embeddedCover = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+            var meta = new EmbeddedCoverMetadataService(embeddedCover);
+            var service = new MassStorageKindleDeviceService(paths, meta, [root]);
+
+            var first = Assert.Single(await service.ScanBooksAsync(device));
+            Assert.Equal(1, meta.Reads);
+            Assert.NotNull(first.CoverPath);
+            Assert.Equal(embeddedCover, await File.ReadAllBytesAsync(first.CoverPath));
+
+            var second = Assert.Single(await service.ScanBooksAsync(device));
+            Assert.Equal(1, meta.Reads);
+            Assert.Equal(first.CoverPath, second.CoverPath);
+        }
+        finally { TryDelete(root); }
+    }
+
     private sealed class EmbeddedCoverMetadataService(byte[] coverBytes) : IMetadataService
     {
         public int Reads;

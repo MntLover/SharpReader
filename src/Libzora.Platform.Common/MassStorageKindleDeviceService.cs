@@ -146,7 +146,10 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                     continue;
                 }
 
-                if (entry.CoverPath is null || book.CoverPath is not null)
+                var needsCoverHydration = entry.CoverPath is not null
+                    ? book.CoverPath is null
+                    : entry.HasEmbeddedCover || !string.IsNullOrWhiteSpace(entry.ThumbnailFileName);
+                if (!needsCoverHydration)
                 {
                     entries.Add(entry);
                     visible.Add(book);
@@ -242,6 +245,7 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                 cancellationToken.ThrowIfCancellationRequested();
                 await TryHydrateCoverAsync(device, work, documents, cancellationToken).ConfigureAwait(false);
                 processed++;
+                var hydratedCover = !string.IsNullOrWhiteSpace(work.Book.CoverPath);
                 entries.Add(new KindleScanCacheEntry
                 {
                     DeviceIdentity = device.Identity,
@@ -253,8 +257,8 @@ public sealed partial class MassStorageKindleDeviceService : IKindleDeviceServic
                     Authors = work.Book.Authors,
                     Sha256 = work.Book.Sha256,
                     CoverPath = work.Book.CoverPath,
-                    ThumbnailFileName = work.ThumbnailFileName,
-                    HasEmbeddedCover = work.HasEmbeddedCover || !string.IsNullOrWhiteSpace(work.Book.CoverPath),
+                    ThumbnailFileName = hydratedCover ? work.ThumbnailFileName : null,
+                    HasEmbeddedCover = hydratedCover,
                     IsDictionary = false,
                     LargeMetadataAttempted = true
                 });

@@ -174,7 +174,10 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                         continue;
                     }
 
-                    if (entry.CoverPath is null || book.CoverPath is not null)
+                    var needsCoverHydration = entry.CoverPath is not null
+                        ? book.CoverPath is null
+                        : entry.HasEmbeddedCover || !string.IsNullOrWhiteSpace(entry.ThumbnailFileName);
+                    if (!needsCoverHydration)
                     {
                         entries.Add(entry);
                         visible.Add(book);
@@ -274,6 +277,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                 cancellationToken.ThrowIfCancellationRequested();
                 HydrateCoverForMtp(session, device, work, entriesByPath, stagingDirectory, cancellationToken);
                 processed++;
+                var hydratedCover = !string.IsNullOrWhiteSpace(work.Book.CoverPath);
                 entries.Add(new KindleScanCacheEntry
                 {
                     DeviceIdentity = device.Identity,
@@ -285,8 +289,8 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
                     Authors = work.Book.Authors,
                     Sha256 = work.Book.Sha256,
                     CoverPath = work.Book.CoverPath,
-                    ThumbnailFileName = work.ThumbnailFileName,
-                    HasEmbeddedCover = work.HasEmbeddedCover || !string.IsNullOrWhiteSpace(work.Book.CoverPath),
+                    ThumbnailFileName = hydratedCover ? work.ThumbnailFileName : null,
+                    HasEmbeddedCover = hydratedCover,
                     IsDictionary = false
                 });
                 progress?.Report(new KindleScanProgress(
@@ -462,8 +466,6 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
         }
     }
 
-    private const long MaximumEmbeddedCoverFallbackBytes = 32L * 1024 * 1024;
-
     private sealed record CoverHydrationWork(
         KindleBook Book,
         string? ThumbnailFileName,
@@ -488,7 +490,7 @@ public sealed partial class MtpKindleDeviceService : IKindleDeviceService, IDevi
             if (book.CoverPath is not null) return;
         }
 
-        if (!work.HasEmbeddedCover || book.Size <= 0 || book.Size > MaximumEmbeddedCoverFallbackBytes)
+        if (!work.HasEmbeddedCover || book.Size <= 0)
             return;
 
         var staged = Path.Combine(stagingDirectory, $"{Guid.NewGuid():N}{Path.GetExtension(book.FileName)}");
