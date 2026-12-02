@@ -70,7 +70,7 @@ public partial class MainWindow
         TranslationGoogleProxyBox.PropertyChanged += (_, e) =>
         {
             if (e.Property != TextBox.TextProperty) return;
-            ScheduleAppSettingsAutoSave();
+            ScheduleAppSettingsAutoSave(delayMilliseconds: 2500);
         };
         CalibrePathBox.PropertyChanged += (_, e) =>
         {
@@ -207,7 +207,7 @@ public partial class MainWindow
         }
     }
 
-    private void ScheduleAppSettingsAutoSave(bool showSavedStatus = true)
+    private void ScheduleAppSettingsAutoSave(bool showSavedStatus = true, int delayMilliseconds = 600)
     {
         if (_suppressAppSettingsAutoSave || !_appSettingsAutoSaveConfigured) return;
         if (ReadAppSettingsFromControls() == _appSettings && _appSettingsSavedVersion == _appSettingsEditVersion) return;
@@ -216,7 +216,7 @@ public partial class MainWindow
         CancelAppSettingsDebounce();
         var cancellation = new CancellationTokenSource();
         _appSettingsAutoSaveCancellation = cancellation;
-        _ = DebounceAppSettingsAsync(cancellation);
+        _ = DebounceAppSettingsAsync(cancellation, delayMilliseconds);
     }
 
     // Explicit settings saves and ordinary preference auto-saves can show
