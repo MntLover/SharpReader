@@ -36,7 +36,11 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             return;
         }
 
-        var canvas = surface.Canvas;
+        PaintPageContents(surface.Canvas, _pageIndex, scaling);
+    }
+
+    private void PaintPageContents(SKCanvas canvas, int pageIndex, double scaling)
+    {
         canvas.Clear(SKColors.Transparent);
         canvas.Save();
         canvas.Scale((float)scaling);
@@ -55,10 +59,10 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 var half = (float)(Math.Max(1, Bounds.Width) / 2);
                 var firstOffset = _settings.MangaMode && _settings.MangaRightToLeft ? half : 0f;
                 var secondOffset = _settings.MangaMode && _settings.MangaRightToLeft ? 0f : half;
-                PaintPage(canvas, _pageIndex, firstOffset, 0f);
-                if (_pageIndex + 1 < (_layout?.Pages.Count ?? 0))
+                PaintPage(canvas, pageIndex, firstOffset, 0f);
+                if (pageIndex + 1 < (_layout?.Pages.Count ?? 0))
                 {
-                    PaintPage(canvas, _pageIndex + 1, secondOffset, 0f);
+                    PaintPage(canvas, pageIndex + 1, secondOffset, 0f);
                 }
                 else if (IsShowingCompanionSpread && _spreadCompanionLayout is { Pages.Count: > 0 } companion)
                 {
@@ -72,7 +76,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 break;
             }
             default:
-                PaintPage(canvas, _pageIndex, 0f, 0f);
+                PaintPage(canvas, pageIndex, 0f, 0f);
                 break;
         }
 

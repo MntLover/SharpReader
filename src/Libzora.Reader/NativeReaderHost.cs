@@ -300,6 +300,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     public void Stop()
     {
         _longPress.Cancel();
+        ClearPaginatedPixels();
         CancelPendingPageClick();
         ++_configurationVersion;
         _paginatedNeighbors = null;
@@ -312,6 +313,9 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
     public void Dispose()
     {
         _disposed = true;
+        ClearPaginatedPixels();
+        _pagePixelPrewarmTimer = null;
+        _pagePixels = null;
         InvalidatePaginatedPreload();
         _paginatedNeighbors = null;
         _longPress.Dispose();

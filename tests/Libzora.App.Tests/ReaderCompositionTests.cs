@@ -58,7 +58,10 @@ public sealed partial class SettingsTests
         using var epub = factory.Create(ReaderHostFormat.Epub);
         using var second = factory.Create(ReaderHostFormat.Epub);
         using var pdf = factory.Create(ReaderHostFormat.Pdf);
-        Assert.IsType<NativeReaderHost>(epub);
+        Assert.True(Assert.IsType<NativeReaderHost>(epub).UseCachedPaginatedRendering);
+        Assert.True(Assert.IsType<NativeReaderHost>(second).UseCachedPaginatedRendering);
+        using var mobileDefault = new NativeReaderHost();
+        Assert.False(mobileDefault.UseCachedPaginatedRendering);
         Assert.IsType<NativePdfReaderHost>(pdf);
         Assert.NotSame(epub, second);
         Assert.True(factory.IsCompatible(epub, ReaderHostFormat.Epub));

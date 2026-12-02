@@ -31,6 +31,7 @@ public sealed partial class NativeReaderHost
     {
         _bitmapDirty = true;
         ++_scrollPaintRevision;
+        ClearPaginatedPixels();
         _scrollTiles?.Clear();
         _scrollRenderScene = null;
     }

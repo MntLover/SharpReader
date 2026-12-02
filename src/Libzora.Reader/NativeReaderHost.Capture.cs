@@ -33,7 +33,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         if (_bitmapDirty)
         {
-            PaintPageIntoBitmap(_bitmapPixelWidth, _bitmapPixelHeight, CurrentScaling);
+            PaintCurrentPageBitmap(_bitmapPixelWidth, _bitmapPixelHeight, CurrentScaling);
             _bitmapDirty = false;
         }
 
