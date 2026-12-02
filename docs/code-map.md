@@ -189,6 +189,7 @@ Large services are split by responsibility so one change opens one file:
 | `MobileReaderCacheWarmup.cs`, `MobileReaderWarmupCatalog.cs`, `IOSNativeFrontend.ReaderCacheWarmup.cs` | Versioned idle/import preparation across the local library and one-time system-font discovery, refilling a bounded deduplicated worker; recent-reading chapter windows only, paused/drained before foreground reading, cache clearing and restoration. |
 | `XhtmlChapterLoader.*.cs` | flow, inline, blocks, footnotes, plain footnotes, external plain footnotes, plain figures, targets, links |
 | `S3SyncService.*.cs` | settings, sync entry, versions, state, snapshots, cleanup, download, encryption |
+| `UpdateService.cs`, `UpdatePackageDownloader.cs` | release metadata, proxy configuration, mirror probing, resumable range downloads, SHA-256 verification |
 | `WpdKindleAccess.*.cs`, `WpdNativeEnumeration.cs` | devices, resources, annotations, books, shell items, and reusable native WPD batch enumeration/transfer session |
 | `KindleDeviceService.*.cs` | detection, books, cache, transfer, resources, annotations, files, native |
 | `HorizontalComposer.*.cs` | line breaking, Knuth-Plass, line placement, line justification and runs, images, tables |
@@ -357,6 +358,12 @@ dotnet test tests/Libzora.Tests.Windows/Libzora.Tests.Windows.csproj
 桌面项目的构建入口见 [AGENTS.md](../AGENTS.md#5-build-test--known-gotchas)。移动端与桌面分属不同解决方案，`Libzora.sln` 的结果不能代表移动端通过。Android 项目 `src/Libzora.Mobile.Android/Libzora.Mobile.Android.csproj` 需要相应 .NET Android workload 和 Android SDK；按目标设备选择模拟器或真机及架构。iOS 项目 `src/Libzora.Mobile.iOS/Libzora.Mobile.iOS.csproj` 的构建和 Swift 逻辑测试需要 macOS、Xcode 和相应 .NET iOS workload；模拟器与真机的 RID、签名和安装要求不同，见 [iOS 开发指南](ios-development.md) 与 [iOS 原生前端](ios-native-frontend.md)。`dotnet workload list` 可查看已安装 workload；具体版本和设备状态需在验证时核对。
 
 提交结果时分别报告实际运行的**构建、自动测试、应用启动或模拟器、真机 / 外设**，包括平台、架构、命令与结果；注明未执行的项目和原因。编译或共享测试通过不等于应用启动、UI 交互、真实设备或跨平台互操作已验证。
+
+### 更新下载与镜像
+
+更新检查、校验文件和安装包使用同一套代理设置；软件代理为空时遵循系统代理，填写 HTTP/HTTPS 代理时使用该地址。更新清单中安装包和 `SHA256SUMS.txt` 各自可选添加 `mirror_urls` HTTPS 地址数组，例如 `"mirror_urls": ["https://<cn-host>/path/package", "https://<global-host>/path/package"]`。这些地址必须由服务端实际部署、与主地址提供同一版本及同一内容，清单中的主地址仍为 `browser_download_url`。客户端探测安装包主地址和最多四个镜像，通过当前网络/代理选择响应最快的可用地址，失败时尝试其他已探测地址；校验文件按地址顺序回退。这反映实际网络路径，不依赖账号区域或 IP 地理定位。没有配置其他镜像时继续使用现有主地址。
+
+服务器正确支持 HTTP Range 时，大包按四段并发并保留按 SHA-256 和长度区分的未完成片段，重试可续传；服务器不支持或不再遵守 Range 时回退完整下载。只有完整文件通过 `SHA256SUMS.txt` 校验后才可交给安装器。新增镜像并不会自动部署国内或国外服务器，也不会改变账号数据的区域隔离规则。
 
 当前 [PR 自动验证](../.github/workflows/cross-platform.yml) 在 Linux x64 执行便携测试、UI 冒烟和 Linux 打包检查；它不会自动证明 Windows、macOS、Android 或 iOS 通过。[开发构建](../.github/workflows/dev-build.yml) 是手动触发的多平台流程，并可能产生发布产物，不能当作每个 PR 已自动执行，也不要仅为验证而擅自触发发布。检查实际 CI 结果并记录覆盖范围。
 

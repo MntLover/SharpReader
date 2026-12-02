@@ -16,11 +16,11 @@ public partial class MainWindow
         // The debounce owns disposal, including when its save is already running.
     }
 
-    private async Task DebounceAppSettingsAsync(CancellationTokenSource cancellation)
+    private async Task DebounceAppSettingsAsync(CancellationTokenSource cancellation, int delayMilliseconds)
     {
         try
         {
-            await Task.Delay(600, cancellation.Token);
+            await Task.Delay(delayMilliseconds, cancellation.Token);
             if (!cancellation.IsCancellationRequested) await SaveAppSettingsCoreAsync();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }

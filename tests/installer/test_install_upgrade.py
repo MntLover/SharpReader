@@ -39,10 +39,19 @@ with tempfile.TemporaryDirectory(prefix='Libzora-upgrade-') as directory:
     source = source[:start] + source[end:]
     script = root / 'test.iss'
     script.write_text(source, encoding='utf-8-sig')
+    # Deliberately include conflicting user data in the package source. An
+    # upgrade must not copy it over the existing installation's library,
+    # regional libraries, settings or backups.
+    sentinels = ('data/library/book.epub', 'data/libzora.db', 'backups/backup.libzora',
+                 'browser-data/session.txt', 'regions/international/data/libzora.db',
+                 'plugins/custom/manifest.json', 'plugin-data/custom.json', 'app-root.json')
+    for relative in sentinels:
+        existing, packaged = target / relative, payload / relative
+        existing.parent.mkdir(parents=True, exist_ok=True)
+        packaged.parent.mkdir(parents=True, exist_ok=True)
+        existing.write_text('preserve user data')
+        packaged.write_text('must not replace user data')
     subprocess.run([str(compiler), '/Qp', f'/DSourceDir={payload}', f'/DOutputDir={root}', str(script)], check=True)
-    sentinel = target / 'data/keep.txt'
-    sentinel.parent.mkdir()
-    sentinel.write_text('preserve library')
     powershell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
     mcp_path = str(target / 'mcp/Libzora.McpServer.exe').replace("'", "''")
     elevated_marker = root / 'elevated.txt'
@@ -73,7 +82,8 @@ with tempfile.TemporaryDirectory(prefix='Libzora-upgrade-') as directory:
         for process in processes[:2]:
             process.wait(timeout=10)
         assert processes[2].poll() is None, 'Unrelated process was stopped'
-        assert sentinel.read_text() == 'preserve library'
+        for relative in sentinels:
+            assert (target / relative).read_text() == 'preserve user data', relative
         assert 'Installation process succeeded.' in report
         print('PASS: real installer stopped app + MCP, preserved unrelated process and data')
         print('Elevation retry exercised:', 'retrying the path-scoped helper' in report)

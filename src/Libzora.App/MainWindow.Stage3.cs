@@ -215,7 +215,7 @@ public partial class MainWindow
         }
     }
 
-    // Application-settings real-time auto-save (600 ms debounce).
+    // Application-settings auto-save; text entry can use a longer debounce.
     private bool _suppressAppSettingsAutoSave;
     private bool _appSettingsAutoSaveConfigured;
     private bool _appSettingsAutoSaveShowStatus = true;
