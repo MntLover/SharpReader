@@ -45,32 +45,14 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         || Math.Abs(settings.BodyPadding - _settings.BodyPadding) > 0.001
         || settings.BodyBottomPadding != _settings.BodyBottomPadding;
 
-    private static int? ResolveInitialComposeStop(
-        ChapterContent content,
-        string? fragment,
-        ViewportReadingAnchor? readingAnchor,
-        int? composeTextOffset)
-    {
-        if (content.BodyText.Length <= InitialComposeAheadCharacters / 2) return null;
-        var anchor = composeTextOffset
-            ?? (readingAnchor?.TextOffset is >= 0 ? readingAnchor.TextOffset : (int?)null)
-            ?? (string.IsNullOrWhiteSpace(fragment)
-                ? (int?)null
-                : content.FragmentTextOffsets.TryGetValue(NormalizeFragment(fragment), out var fragmentOffset)
-                    ? fragmentOffset
-                    : (int?)null)
-            ?? 0;
-        var stop = (long)Math.Max(0, anchor) + InitialComposeAheadCharacters;
-        if (stop >= content.BodyText.Length) return null;
-        return (int)Math.Max(1, stop);
-    }
-
     private Task<bool> NavigateCore(string chapterPath, string? fragment, ViewportReadingAnchor? readingAnchor = null,
         bool anchorPageStart = false, int? composeTextOffset = null, bool allowPartialCompose = false)
     {
         CancelPendingPageClick();
         var initialPage = _pageIndex;
         var initialScroll = _scrollOffset;
+        var outgoingPaginated = ReferenceEquals(_installedPaginatedChapter?.Layout, _layout)
+            ? _installedPaginatedChapter : null;
         _navigationTarget = null;
         _composePending = true;
         _relayoutTimer?.Stop();
@@ -141,6 +123,10 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _navigationTask = completion.Task;
         var navigationFragments = SnapshotNavigationFragments();
+        var paginatedIdentity = CanPreloadPaginatedChapter && string.IsNullOrWhiteSpace(fragment) && !anchorPageStart
+            ? GetPaginatedIdentity(chapterPath, settings, width, height, _showVerticalDebugBoxes, navigationFragments) : null;
+        var (paginatedChapter, paginatedWork) = TakePaginatedChapter(paginatedIdentity,
+            allowPartialCompose, composeTextOffset, readingAnchor);
         var companionChapterPath = _spreadCompanionChapterPath;
         var scrollNextChapterPath = _scrollNextChapterPath;
         var isSpread = IsSpread;
@@ -148,12 +134,16 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         {
             TypesetEngine? navigationEngine = null;
             IDisposable? fontUse = null;
+            using var adoptedCancellation = navigationToken.Register(() => paginatedWork?.Cancellation.Cancel());
             try
             {
+                if (paginatedWork is not null)
+                    paginatedChapter = await AdoptPaginatedChapterAsync(paginatedWork, paginatedIdentity,
+                        allowPartialCompose, composeTextOffset, readingAnchor, navigationToken);
                 var composed = await Task.Run(() =>
                 {
                     navigationToken.ThrowIfCancellationRequested();
-                    var content = cachedChapter?.Content ?? NativeReaderChapterContentCache.Shared.Load(
+                    var content = paginatedChapter?.Content ?? cachedChapter?.Content ?? NativeReaderChapterContentCache.Shared.Load(
                         chapterPath, settings.ParagraphIndent,
                         string.IsNullOrWhiteSpace(fragment) ? null : NormalizeFragment(fragment), navigationToken);
                     var options = BuildOptions(settings, width, height, _showVerticalDebugBoxes, navigationFragments);
@@ -165,7 +155,9 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                     var stopAfter = allowPartialCompose
                         ? ResolveInitialComposeStop(content, fragment, readingAnchor, composeTextOffset)
                         : null;
-                    var layout = cachedChapter?.Layout ?? navigationEngine.Compose(content, options, navigationToken,
+                    if (paginatedChapter is null && cachedChapter is null)
+                        PaginatedComposeStarting?.Invoke(chapterPath, !stopAfter.HasValue, navigationToken);
+                    var layout = paginatedChapter?.Layout ?? cachedChapter?.Layout ?? navigationEngine.Compose(content, options, navigationToken,
                         anchorPageStart ? readingAnchor?.TextOffset : null, stopAfter);
                     var companionLayout = ComposeSpreadCompanion(
                         isSpread,
@@ -178,7 +170,9 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                         ? outgoingChapter
                         : ComposeScrollNextChapter(scrollNextChapterPath, options, settings,
                             navigationEngine, navigationToken);
-                    return (content, options, layout, companionLayout, scrollNextLayout);
+                    var paginatedWeight = paginatedIdentity is null ? 0
+                        : paginatedChapter?.Weight ?? EstimatePaginatedWeight(content, layout);
+                    return (content, options, layout, companionLayout, scrollNextLayout, paginatedWeight);
                 }, navigationToken);
 
                 navigationToken.ThrowIfCancellationRequested();
@@ -234,6 +228,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                     && outgoingChapter?.Matches(_scrollPreviousChapterPath ?? "", settings, width, height) == true
                     ? outgoingChapter : null;
                 _installedLayoutSettings = settings;
+                _loadedPaginatedSource = paginatedIdentity;
+                RememberInstalledPaginatedChapter(paginatedIdentity, composed.paginatedWeight);
                 RetainInstalledLayoutFonts();
                 InvalidateSpeechTextSnapshot();
                 _loadedParagraphIndent = settings.ParagraphIndent;
@@ -276,6 +272,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 EmitScroll();
                 NavigationCompleted?.Invoke(this, new ReaderNavigationCompletedEventArgs(navigationSource, true));
                 completion.TrySetResult(true);
+                CommitPaginatedNavigation(outgoingPaginated);
                 PreloadPreviousContinuousChapter();
             }
             catch (OperationCanceledException) when (navigationToken.IsCancellationRequested)
@@ -303,6 +300,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 }
                 navigationEngine?.Dispose();
                 fontUse?.Dispose();
+                adoptedCancellation.Dispose();
+                if (paginatedWork is not null) await FinishAdoptedPaginatedWorkAsync(paginatedWork);
                 completion.TrySetResult(false);
             }
         });

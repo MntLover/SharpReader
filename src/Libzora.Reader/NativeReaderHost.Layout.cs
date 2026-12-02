@@ -37,6 +37,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         {
             retained = retained.Concat(previousChapter.Layout.Pages.SelectMany(page => page.Runs).Select(run => run.FontPath));
         }
+        retained = retained.Concat(_paginatedChapters.SelectMany(entry => entry.Layout.Pages)
+            .SelectMany(page => page.Runs).Select(run => run.FontPath));
         fonts.SetRetainedFontPaths(retained);
         fonts.ReleaseSystemFontsExcept(fonts.MainFontPath);
     }
@@ -52,6 +54,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             return;
         }
 
+        _paginatedWork?.Cancellation.Cancel();
+        _paginatedWork = null;
         var completingPartialLayout = _layout is { IsComplete: false };
         var viewportAnchor = readingAnchor ?? (_preserveViewportPosition && ViewportReadingPositionMatches()
             ? _viewportReadingAnchor : null);
@@ -67,6 +71,10 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         var content = _content;
         var settings = _settings;
         var options = BuildOptions(settings, width, height, _showVerticalDebugBoxes, SnapshotNavigationFragments());
+        var paginatedIdentity = CanPreloadPaginatedChapter && !HasLoadedFootnoteFragment
+            && _loadedPaginatedSource?.SourceMatches() == true && !anchorPageStart
+            ? GetPaginatedIdentity(content.ChapterPath, settings, width, height, _showVerticalDebugBoxes,
+                options.NavigationFragments) : null;
         var companionPath = _spreadCompanionChapterPath;
         var scrollNextPath = _scrollNextChapterPath;
         var isSpread = IsSpread;
@@ -77,6 +85,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         var token = request.Token;
         TypesetEngine? workerEngine = null;
         IDisposable? fontUse = null;
+        ++_paginatedRecompositions;
         try
         {
             var result = await Task.Run(() =>
@@ -87,6 +96,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                 workerEngine = new TypesetEngine(fonts, ownsFonts: false);
                 SelectReaderMainFont(workerEngine, settings.FontFamily);
                 SelectReaderLatinFont(workerEngine, settings.LatinFontFamily);
+                PaginatedComposeStarting?.Invoke(content.ChapterPath, !stopAfterTextOffset.HasValue, token);
+                token.ThrowIfCancellationRequested();
                 var layout = workerEngine.Compose(
                     content,
                     options,
@@ -106,7 +117,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                     settings,
                     workerEngine,
                     token);
-                return (layout, companionLayout, scrollNextLayout);
+                var paginatedWeight = paginatedIdentity is null ? 0 : EstimatePaginatedWeight(content, layout);
+                return (layout, companionLayout, scrollNextLayout, paginatedWeight);
             }, token);
             if (_disposed || token.IsCancellationRequested || !ReferenceEquals(content, _content)) return;
             if (_layout is { Pages.Count: > 0 }
@@ -128,12 +140,14 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
                     && !previousChapter.Matches(previousChapter.Path, settings, width, height))
                     _scrollPreviousChapterPreview = null;
                 previous?.Dispose();
+                RememberInstalledPaginatedChapter(paginatedIdentity, result.paginatedWeight);
                 RetainInstalledLayoutFonts();
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
         finally
         {
+            --_paginatedRecompositions;
             workerEngine?.Dispose();
             fontUse?.Dispose();
             if (ReferenceEquals(_relayoutCts, request))
@@ -185,6 +199,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             ScrollByPixel(pendingDelta);
         }
         PreloadPreviousContinuousChapter();
+        Dispatcher.UIThread.Post(SchedulePaginatedPreload, DispatcherPriority.Background);
         PrefetchVisibleImages();
 
         if (!_disposed && _presentationFrameRequest is not null)

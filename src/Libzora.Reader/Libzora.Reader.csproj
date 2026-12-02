@@ -18,6 +18,7 @@
          the control API a second shell should build on. -->
     <InternalsVisibleTo Include="Libzora.App" />
     <InternalsVisibleTo Include="Libzora.App.Tests" />
+    <InternalsVisibleTo Include="Libzora.Mobile.Tests" />
     <InternalsVisibleTo Include="Libzora.Tests" />
     <ProjectReference Include="..\Libzora.Core\Libzora.Core.csproj" />
     <ProjectReference Include="..\Libzora.Application\Libzora.Application.csproj" />
