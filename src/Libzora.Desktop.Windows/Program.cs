@@ -214,7 +214,8 @@ internal static class Program
             KindleWebFileInput: new WindowsKindleWebFileInput(),
             UpdateInstaller: new WindowsAppUpdateInstaller(),
             TtsEngine: ttsEngine,
-            TtsAudioPlayer: ttsPlayer);
+            TtsAudioPlayer: ttsPlayer,
+            McpProcessHost: new Libzora.Platform.Common.McpProcessHost());
     }
 
     private static void ConfigureWebView2(IntPtr coreWebView2Pointer)

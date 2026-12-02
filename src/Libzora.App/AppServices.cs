@@ -28,4 +28,5 @@ public sealed record AppServices(
     string? TtsCacheDirectory = null,
     IPdfDocumentFactory? PdfDocumentFactory = null,
     ISyncService? SyncService = null,
-    SyncProviderRegistry? SyncProviders = null);
+    SyncProviderRegistry? SyncProviders = null,
+    IMcpProcessHost? McpProcessHost = null);

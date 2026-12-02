@@ -66,42 +66,27 @@ public sealed partial class LibzoraMcpTools
     [Description("List all highlights and annotations (划线/批注) for one book across its formats, newest first.")]
     public async Task<BookAnnotationsResult> ListBookAnnotationsAsync(
         [Description("Book GUID returned by list_library or search_books.")] string bookId,
-        [Description("Maximum annotations per book format to return (1-1000). Defaults to 200.")] int limit = 200,
-        CancellationToken cancellationToken = default)
+        [Description("Maximum annotations per page (1-1000). Defaults to 200.")] int limit = 200,
+        CancellationToken cancellationToken = default,
+        [Description("Zero-based page index. Defaults to 0.")] int pageIndex = 0)
     {
         var id = ParseBookId(bookId);
         var book = await GetBookOrThrowAsync(id, cancellationToken);
         var clampedLimit = ValidateAnnotationLimit(limit);
-        var annotations = new List<BookAnnotationInfo>();
-        foreach (var file in book.Files)
+        ValidatePageIndex(pageIndex);
+        var formats = book.Files.ToDictionary(file => file.Id, file => file.Format);
+        var page = await _readerData.GetAnnotationsPageAsync(formats.Keys.ToArray(), pageIndex, clampedLimit, cancellationToken);
+        var annotations = page.Items.Select(annotation => new BookAnnotationInfo(
+            annotation.Id, annotation.BookFileId, formats[annotation.BookFileId], annotation.ChapterPath,
+            annotation.Fragment, annotation.StartOffset, annotation.EndOffset, annotation.SelectedText,
+            annotation.Prefix, annotation.Suffix, annotation.Color, annotation.UnderlineStyle,
+            annotation.Note, annotation.CreatedAt, annotation.UpdatedAt)).ToArray();
+        return new BookAnnotationsResult(id, book.Title, page.TotalCount, annotations)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var items = await _readerData.GetAnnotationsAsync(file.Id, cancellationToken, clampedLimit);
-            foreach (var annotation in items)
-            {
-                annotations.Add(new BookAnnotationInfo(
-                    annotation.Id,
-                    annotation.BookFileId,
-                    file.Format,
-                    annotation.ChapterPath,
-                    annotation.Fragment,
-                    annotation.StartOffset,
-                    annotation.EndOffset,
-                    annotation.SelectedText,
-                    annotation.Prefix,
-                    annotation.Suffix,
-                    annotation.Color,
-                    annotation.UnderlineStyle,
-                    annotation.Note,
-                    annotation.CreatedAt,
-                    annotation.UpdatedAt));
-            }
-        }
-        var ordered = annotations
-            .OrderByDescending(annotation => annotation.UpdatedAt)
-            .ThenBy(annotation => annotation.Id)
-            .ToArray();
-        return new BookAnnotationsResult(id, book.Title, ordered.Length, ordered);
+            PageIndex = pageIndex,
+            PageSize = clampedLimit,
+            HasMore = (long)pageIndex * clampedLimit + annotations.Length < page.TotalCount
+        };
     }
 
     /// <summary>Lists every bookmark (书签) saved for one book.</summary>
@@ -115,39 +100,26 @@ public sealed partial class LibzoraMcpTools
     [Description("List all bookmarks (书签) for one book across its formats.")]
     public async Task<BookBookmarksResult> ListBookmarksAsync(
         [Description("Book GUID returned by list_library or search_books.")] string bookId,
-        [Description("Maximum bookmarks per book format to return (1-1000). Defaults to 200.")] int limit = 200,
-        CancellationToken cancellationToken = default)
+        [Description("Maximum bookmarks per page (1-1000). Defaults to 200.")] int limit = 200,
+        CancellationToken cancellationToken = default,
+        [Description("Zero-based page index. Defaults to 0.")] int pageIndex = 0)
     {
         var id = ParseBookId(bookId);
         var book = await GetBookOrThrowAsync(id, cancellationToken);
         var clampedLimit = ValidateAnnotationLimit(limit);
-        var bookmarks = new List<BookBookmarkInfo>();
-        foreach (var file in book.Files)
+        ValidatePageIndex(pageIndex);
+        var formats = book.Files.ToDictionary(file => file.Id, file => file.Format);
+        var page = await _readerData.GetBookmarksPageAsync(formats.Keys.ToArray(), pageIndex, clampedLimit, cancellationToken);
+        var bookmarks = page.Items.Select(bookmark => new BookBookmarkInfo(
+            bookmark.Id, bookmark.BookFileId, formats[bookmark.BookFileId], bookmark.ChapterPath,
+            bookmark.Fragment, bookmark.ChapterIndex, bookmark.ScrollPosition, bookmark.FlowMode,
+            bookmark.Title, bookmark.Quote, bookmark.CreatedAt, bookmark.ContentPosition)).ToArray();
+        return new BookBookmarksResult(id, book.Title, page.TotalCount, bookmarks)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var items = await _readerData.GetBookmarksAsync(file.Id, cancellationToken, clampedLimit);
-            foreach (var bookmark in items)
-            {
-                bookmarks.Add(new BookBookmarkInfo(
-                    bookmark.Id,
-                    bookmark.BookFileId,
-                    file.Format,
-                    bookmark.ChapterPath,
-                    bookmark.Fragment,
-                    bookmark.ChapterIndex,
-                    bookmark.ScrollPosition,
-                    bookmark.FlowMode,
-                    bookmark.Title,
-                    bookmark.Quote,
-                    bookmark.CreatedAt,
-                    bookmark.ContentPosition));
-            }
-        }
-        var ordered = bookmarks
-            .OrderBy(bookmark => bookmark.ChapterIndex)
-            .ThenBy(bookmark => bookmark.CreatedAt)
-            .ToArray();
-        return new BookBookmarksResult(id, book.Title, ordered.Length, ordered);
+            PageIndex = pageIndex,
+            PageSize = clampedLimit,
+            HasMore = (long)pageIndex * clampedLimit + bookmarks.Length < page.TotalCount
+        };
     }
 
     /// <summary>Returns aggregate reading statistics and recent reading activity.</summary>

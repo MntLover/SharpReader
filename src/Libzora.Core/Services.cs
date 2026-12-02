@@ -80,6 +80,8 @@ public interface IBookLibraryService
     Task RenameFileAsync(Guid bookId, Guid bookFileId, string fileName, CancellationToken cancellationToken = default);
     Task RenameBookAsync(Guid bookId, string title, CancellationToken cancellationToken = default);
     Task UpdateMetadataAsync(Book book, CancellationToken cancellationToken = default);
+    Task<BookMetadataPatchResult> PatchMetadataAsync(Guid bookId, BookMetadataPatch patch, bool dryRun = true, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("Atomic metadata patches are not supported by this library.");
     Task<string?> EnsurePdfCoverAsync(Guid bookId, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     Task DeleteFileAsync(Guid bookId, Guid bookFileId, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid bookId, CancellationToken cancellationToken = default);

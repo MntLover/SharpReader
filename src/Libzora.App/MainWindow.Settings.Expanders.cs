@@ -43,7 +43,10 @@ public partial class MainWindow
             else if (ReferenceEquals(sender, SettingsStorageUsageExpander))
                 await RefreshStorageUsageAsync();
             else if (ReferenceEquals(sender, SettingsMcpExpander))
+            {
                 RefreshMcpExecutableStatus();
+                StartMcpStatusMonitoring();
+            }
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested) { }
         catch (Exception exception)
@@ -55,6 +58,7 @@ public partial class MainWindow
     private void SettingsExpander_Collapsed(object? sender, RoutedEventArgs e)
     {
         if (sender is not Expander expander || !ReferenceEquals(sender, e.Source)) return;
+        if (ReferenceEquals(expander, SettingsMcpExpander)) _mcpStatusTimer?.Stop();
         if (FocusManager?.GetFocusedElement() is Control focused
             && (!focused.IsEffectivelyVisible
                 || (ReferenceEquals(expander, SettingsS3Expander) && focused.GetVisualAncestors().Contains(SettingsS3ActionBar))))

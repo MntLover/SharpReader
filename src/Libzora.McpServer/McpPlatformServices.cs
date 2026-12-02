@@ -13,6 +13,9 @@ internal static class McpPlatformServices
 #if WINDOWS
         return new Libzora.Platform.Windows.KindleDeviceService(paths, metadata);
 #else
+        if (OperatingSystem.IsLinux())
+            return new MassStorageKindleDeviceService(paths, metadata,
+                eject: Libzora.Platform.Linux.LinuxKindleEjector.EjectAsync);
         if (!OperatingSystem.IsMacOS()) return null;
         // macOS needs the same dual transport as the desktop head: mounted
         // storage for older Kindles and libmtp for newer MTP-only models.

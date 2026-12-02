@@ -312,6 +312,12 @@ public partial class MainWindow
             _s3SyncExitInProgress = true;
             _ = CompleteWindowCloseAfterS3SyncAsync();
         }
+        if (!e.Cancel && _mcpRuntime is not null && !_mcpRuntimeStoppedForClose)
+        {
+            e.Cancel = true;
+            _ = CompleteEarlyMcpCloseAsync();
+            return;
+        }
         if (!e.Cancel) DisposeDeviceChangeNotifier();
     }
 
@@ -321,6 +327,7 @@ public partial class MainWindow
         _backgroundTaskFlyout?.Hide();
         _settingsSearchCancellation?.Cancel();
         DisposeSettingsToolTips();
+        _mcpStatusTimer?.Stop();
         _txtImportRulesCompletion?.TrySetResult(null);
         CancelTxtImportPreview();
         _bookReflectionFlyout?.Hide();

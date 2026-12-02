@@ -185,6 +185,7 @@ public partial class MainWindow
         SetTaskProgressPopupText(() => T("正在准备迁移数据目录…"));
         try
         {
+            await StopMcpRuntimeAsync();
             using var progress = new CoalescingUiProgress<AppDataMigrationProgress>(value =>
             {
                 TaskProgressPopupBar.Value = Math.Clamp(value.Fraction, 0, 1) * 100;
@@ -236,6 +237,8 @@ public partial class MainWindow
                 _dataRootMigrationInProgress = false;
                 _s3SyncTimer.Start();
                 _s3LocalChangeSyncTimer.Start();
+                if (!_lifetimeCancellation.IsCancellationRequested)
+                    _ = ApplyMcpRuntimeAsync(McpServerSettings.Normalize(_appSettings.McpServer));
             }
             _backupBusy = false;
             TaskProgressPopupBar.IsIndeterminate = false;

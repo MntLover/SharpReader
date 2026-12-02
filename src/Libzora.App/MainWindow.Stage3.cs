@@ -601,6 +601,7 @@ public partial class MainWindow
         await _deviceModelStore.InitializeAsync(cancellationToken);
         SetTaskStatus(T("正在读取应用设置…"));
         _appSettings = await _appSettingsStore.LoadAsync(cancellationToken);
+        _ = ApplyMcpRuntimeAsync(McpServerSettings.Normalize(_appSettings.McpServer));
         ViewModel.SortMode = ParseLibrarySortMode(_appSettings.LibrarySortMode);
         SetLibraryViewMode(ParseLibraryViewMode(_appSettings.LibraryViewMode), persist: false);
         RestoreDeviceShelfState();

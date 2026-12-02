@@ -454,6 +454,7 @@ public partial class MainWindow
                 _appSettings = _appSettings with { PendingUpdateInstallStartedAt = DateTimeOffset.Now };
                 await _appSettingsStore.SaveAsync(_appSettings);
                 SetLocalizedStatusText(AboutUpdateStatusText, () => T("正在启动安装程序…"));
+                await StopMcpRuntimeAsync();
                 _updateService!.LaunchInstaller(packagePath);
                 _allowWindowCloseForPendingUpdate = true;
                 if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -465,6 +466,7 @@ public partial class MainWindow
             {
                 SoftwareLog.ErrorWithoutMessage("update.install", exception);
                 _allowWindowCloseForPendingUpdate = false;
+                _ = ApplyMcpRuntimeAsync(McpServerSettings.Normalize(_appSettings.McpServer));
                 SetLocalizedStatusText(AboutUpdateStatusText, () => T("安装未启动，更新包已保留，可点击更新按钮重试"));
                 await ShowMessageAsync(T("更新失败"), T("{0}\n\n更新包已保留，可重试安装。安装日志：{1}", UiText.Localize(exception.Message), packagePath + ".install.log"));
             }

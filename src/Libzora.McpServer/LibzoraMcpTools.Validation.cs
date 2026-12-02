@@ -15,12 +15,17 @@ public sealed partial class LibzoraMcpTools
         string? bookId,
         string? filePath,
         string channel,
+        string? bookFileId,
+        ReaderDeviceProfile? deviceProfile,
         CancellationToken cancellationToken)
     {
+        var selectedFileId = ParseOptionalBookFileId(bookFileId);
         var hasBookId = !string.IsNullOrWhiteSpace(bookId);
         var hasFilePath = !string.IsNullOrWhiteSpace(filePath);
         if (hasBookId == hasFilePath)
             throw new McpException("Provide exactly one of bookId or filePath.");
+        if (selectedFileId is not null && !hasBookId)
+            throw new McpException("bookFileId requires bookId and cannot be used with filePath.");
 
         if (hasBookId)
         {
@@ -30,11 +35,17 @@ public sealed partial class LibzoraMcpTools
             {
                 "email" => KindleEmailSelectionPolicy.GetCandidates(book.Files),
                 "web" => KindleWebFilePolicy.GetCandidates(book.Files),
-                _ => KindleTransferPolicy.GetCandidates(book.Files)
+                _ => DeviceTransferPolicy.GetCandidates(deviceProfile!, book.Files)
             };
-            var file = candidates.FirstOrDefault()
-                ?? throw new McpException(
-                    $"Book '{book.Title}' has no file supported by the {channel} channel.");
+            if (selectedFileId is { } selected && !book.Files.Any(file => file.Id == selected))
+                throw new McpException($"bookFileId '{selected}' does not belong to book '{book.Id}'.");
+            var file = selectedFileId is { } fileId
+                ? candidates.FirstOrDefault(candidate => candidate.Id == fileId)
+                : candidates.FirstOrDefault();
+            if (file is null)
+                throw new McpException(selectedFileId is null
+                    ? $"Book '{book.Title}' has no file supported by the {channel} channel."
+                    : $"bookFileId '{selectedFileId}' is not supported by the {channel} channel or selected device.");
             var path = ValidateExistingFilePath(
                 _library.GetAbsoluteFilePath(file),
                 "bookId");
@@ -55,8 +66,8 @@ public sealed partial class LibzoraMcpTools
             Size = new FileInfo(sourcePath).Length,
             Sha256 = sourceHash
         };
-        if (channel == "usb" && KindleTransferPolicy.GetCandidates([sourceFile]).Count == 0)
-            throw new McpException($"The file format '{format}' is not supported by USB Kindle transfer.");
+        if (channel == "usb" && DeviceTransferPolicy.GetCandidates(deviceProfile!, [sourceFile]).Count == 0)
+            throw new McpException($"The file format '{format}' is not supported by the selected USB device.");
         ValidateSendFormatAndSize(sourcePath, channel);
         return new ResolvedSendSource(
             null,
@@ -110,22 +121,31 @@ public sealed partial class LibzoraMcpTools
         string? filePath,
         string? bookId,
         string targetFormat,
+        string? bookFileId,
         CancellationToken cancellationToken)
     {
+        var selectedFileId = ParseOptionalBookFileId(bookFileId);
         var hasFilePath = !string.IsNullOrWhiteSpace(filePath);
         var hasBookId = !string.IsNullOrWhiteSpace(bookId);
         if (hasFilePath == hasBookId)
             throw new McpException("Provide exactly one of filePath or bookId.");
+        if (selectedFileId is not null && !hasBookId)
+            throw new McpException("bookFileId requires bookId and cannot be used with filePath.");
 
         if (hasBookId)
         {
             var id = ParseBookId(bookId!);
             var book = await GetBookOrThrowAsync(id, cancellationToken);
-            var sourceFile = BookFormatConversionPolicy
-                .GetSourceCandidates(book.Files, targetFormat)
-                .FirstOrDefault()
-                ?? throw new McpException(
-                    $"Book '{book.Title}' has no supported source format for {targetFormat.ToUpperInvariant()} conversion.");
+            if (selectedFileId is { } selected && !book.Files.Any(file => file.Id == selected))
+                throw new McpException($"bookFileId '{selected}' does not belong to book '{book.Id}'.");
+            var candidates = BookFormatConversionPolicy.GetSourceCandidates(book.Files, targetFormat);
+            var sourceFile = selectedFileId is { } fileId
+                ? candidates.FirstOrDefault(candidate => candidate.Id == fileId)
+                : candidates.FirstOrDefault();
+            if (sourceFile is null)
+                throw new McpException(selectedFileId is null
+                    ? $"Book '{book.Title}' has no supported source format for {targetFormat.ToUpperInvariant()} conversion."
+                    : $"bookFileId '{selectedFileId}' is not a supported source for {targetFormat.ToUpperInvariant()} conversion.");
             var sourcePath = ValidateExistingFilePath(
                 _library.GetAbsoluteFilePath(sourceFile),
                 "bookId");
@@ -137,6 +157,14 @@ public sealed partial class LibzoraMcpTools
             null,
             externalPath,
             BookFormatConversionPolicy.Normalize(Path.GetExtension(externalPath)));
+    }
+
+    private static Guid? ParseOptionalBookFileId(string? bookFileId)
+    {
+        if (bookFileId is null) return null;
+        if (!Guid.TryParse(bookFileId.Trim(), out var id))
+            throw new McpException("bookFileId must be a valid GUID when provided.");
+        return id;
     }
 
     private static string NormalizeChannel(string? channel)

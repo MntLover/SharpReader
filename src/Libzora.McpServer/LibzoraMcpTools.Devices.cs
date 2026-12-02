@@ -31,10 +31,14 @@ public sealed partial class LibzoraMcpTools
         [Description("Transfer channel: usb, email, or web. Defaults to usb.")] string channel = "usb",
         [Description("When true, only return the planned action list. Defaults to true; false performs the send for usb/email.")] bool dryRun = true,
         [Description("Optional connected-device identity, root path, or exact name for the usb channel.")] string? deviceId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [Description("Optional file GUID belonging to bookId; selects an exact edition.")] string? bookFileId = null)
     {
         var normalizedChannel = NormalizeChannel(channel);
-        var source = await ResolveSendSourceAsync(bookId, filePath, normalizedChannel, cancellationToken);
+        var usbDevice = normalizedChannel == "usb"
+            ? await ResolveSingleDeviceAsync(deviceId, cancellationToken)
+            : null;
+        var source = await ResolveSendSourceAsync(bookId, filePath, normalizedChannel, bookFileId, usbDevice?.Profile, cancellationToken);
         var actions = new List<string>();
         string? deviceIdentity = null;
         string? deviceName = null;
@@ -45,13 +49,19 @@ public sealed partial class LibzoraMcpTools
         {
             case "usb":
             {
-                var device = await ResolveSingleDeviceAsync(deviceId, cancellationToken);
+                var device = usbDevice!;
                 deviceIdentity = device.Identity;
                 deviceName = device.Name;
-                actions.Add($"Send '{source.Path}' as {source.Format.ToUpperInvariant()} to USB device '{device.Name}'.");
+                var requiresConversion = DeviceTransferPolicy.RequiresKindleConversion(device.Profile, source.BookFile);
+                if (requiresConversion)
+                {
+                    RequireFormatConverter();
+                    actions.Add($"Convert '{source.Path}' from {source.Format.ToUpperInvariant()} to AZW3 for Kindle USB transfer.");
+                }
+                actions.Add($"Send '{source.Path}' as {(requiresConversion ? "AZW3" : source.Format.ToUpperInvariant())} to USB device '{device.Name}'.");
                 if (!dryRun)
                 {
-                    if (DeviceTransferPolicy.RequiresKindleConversion(device.Profile, source.BookFile))
+                    if (requiresConversion)
                     {
                         var temporaryDirectory = Path.Combine(
                             Path.GetTempPath(),
@@ -154,19 +164,21 @@ public sealed partial class LibzoraMcpTools
         Idempotent = false,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Convert a book to targetFormat using the existing Calibre-backed converter. The operation writes a file, never overwrites an existing output, and returns an error on conflicts.")]
+    [Description("Convert a book to targetFormat using the existing Calibre-backed converter. Never overwrites an existing output. Set dryRun to preview without writing; the default is false for compatibility.")]
     public async Task<ConvertBookResult> ConvertBookAsync(
         [Description("Target output format, for example epub, azw3, pdf, or mobi.")] string targetFormat,
         [Description("Absolute or relative source file path; provide this or bookId, but not both.")] string? filePath = null,
         [Description("Book GUID returned by the library; provide this or filePath, but not both.")] string? bookId = null,
         [Description("Destination directory. For a bookId without this value, the converted file is added to that book in the library; for a filePath it defaults to the source directory.")] string? outputDirectory = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [Description("Optional file GUID belonging to bookId; selects an exact edition.")] string? bookFileId = null,
+        [Description("When true, validate and preview without writing. Defaults to false.")] bool dryRun = false)
     {
         var target = BookFormatConversionPolicy.Normalize(targetFormat);
         if (!BookFormatConversionPolicy.IsConvertibleFormat(target))
             throw new McpException("targetFormat must be one of epub, azw3, pdf, or mobi.");
 
-        var source = await ResolveConversionSourceAsync(filePath, bookId, target, cancellationToken);
+        var source = await ResolveConversionSourceAsync(filePath, bookId, target, bookFileId, cancellationToken);
         if (!BookFormatConversionPolicy.IsCalibreInputFormat(source.Format))
             throw new McpException($"The source format '{source.Format}' is not supported by the existing conversion policy.");
 
@@ -189,15 +201,25 @@ public sealed partial class LibzoraMcpTools
         var metadata = source.Book is null
             ? null
             : new FormatConversionMetadata(source.Book.Title, source.Book.Authors);
+        var converter = RequireFormatConverter();
 
         if (source.Book is not null && outputDirectoryPath is null)
         {
-            var libraryOutputPath = Path.Combine(
-                Path.GetDirectoryName(source.Path)
-                    ?? throw new McpException("The library source has no parent directory."),
-                KindleTransferPolicy.CreateSafeFileName(title, "." + target));
+            // AddFileToBookAsync stores additions in data/library/<book-id>.
+            var libraryOutputPath = _library.GetAbsoluteFilePath(new BookFile
+            {
+                BookId = source.Book.Id,
+                RelativePath = Path.Combine("library", source.Book.Id.ToString("N"),
+                    KindleTransferPolicy.CreateSafeFileName(title, "." + target))
+            });
             if (File.Exists(libraryOutputPath))
                 throw new McpException($"The library conversion output already exists and was not overwritten: {libraryOutputPath}");
+            if (dryRun)
+                return new ConvertBookResult(source.Book.Id, source.Path, Path.GetFullPath(libraryOutputPath), target, false, false)
+                {
+                    DryRun = true,
+                    WillAddToLibrary = true
+                };
 
             var temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
@@ -209,7 +231,7 @@ public sealed partial class LibzoraMcpTools
             try
             {
                 Directory.CreateDirectory(temporaryDirectory);
-                await RequireFormatConverter().ConvertAsync(
+                await converter.ConvertAsync(
                     source.Path,
                     temporaryOutput,
                     cancellationToken: cancellationToken,
@@ -225,7 +247,7 @@ public sealed partial class LibzoraMcpTools
                     absolutePath,
                     target,
                     true,
-                    false);
+                    false) { WillAddToLibrary = true };
             }
             finally
             {
@@ -235,7 +257,6 @@ public sealed partial class LibzoraMcpTools
 
         var destinationDirectory = outputDirectoryPath
             ?? throw new McpException("A destination directory is required for this conversion.");
-        Directory.CreateDirectory(destinationDirectory);
         var destination = Path.Combine(
             destinationDirectory,
             KindleTransferPolicy.CreateSafeFileName(title, "." + target));
@@ -244,7 +265,14 @@ public sealed partial class LibzoraMcpTools
         if (string.Equals(Path.GetFullPath(source.Path), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
             throw new McpException("The conversion output cannot be the source file.");
 
-        await RequireFormatConverter().ConvertAsync(
+        if (dryRun)
+            return new ConvertBookResult(source.Book?.Id, source.Path, Path.GetFullPath(destination), target, false, false)
+            {
+                DryRun = true
+            };
+
+        Directory.CreateDirectory(destinationDirectory);
+        await converter.ConvertAsync(
             source.Path,
             destination,
             cancellationToken: cancellationToken,

@@ -62,15 +62,16 @@ public interface IPluginContentHost
 }
 
 /// <summary>
-/// Reads EPUB, AZW3 and MOBI text exactly as the native reader sees it:
+/// Reads EPUB, AZW3, MOBI and TXT text exactly as the native reader sees it:
 /// the same prepared reader cache and <see cref="XhtmlChapterLoader"/>
 /// stream, so offsets line up with annotations and reader positions.
 /// </summary>
 public sealed class PluginBookContentService : IPluginContentHost
 {
-    private static readonly string[] TextFormats = ["epub", "azw3", "mobi", "azw", "prc"];
+    private static readonly string[] TextFormats = ["epub", "azw3", "mobi", "azw", "prc", "txt"];
     private readonly AppPaths _paths;
     private readonly IBookLibraryService _library;
+    private readonly ReaderFormatCacheService _formatCache;
     private readonly Func<BookFile, CancellationToken, Task<string?>>? _resolveFile;
     private readonly ConcurrentDictionary<Guid, Lazy<Task<PreparedBook>>> _prepared = new();
     private readonly ConcurrentDictionary<(Guid FileId, int Chapter), string> _chapterText = new();
@@ -87,6 +88,7 @@ public sealed class PluginBookContentService : IPluginContentHost
     {
         _paths = paths;
         _library = library;
+        _formatCache = new ReaderFormatCacheService(paths, new BookFormatConversionService());
         _resolveFile = resolveFile;
     }
 
@@ -219,7 +221,7 @@ public sealed class PluginBookContentService : IPluginContentHost
                 .Where(candidate => TextFormats.Contains(candidate.Format.ToLowerInvariant()))
                 .OrderBy(candidate => Array.IndexOf(TextFormats, candidate.Format.ToLowerInvariant()))
                 .FirstOrDefault()
-                ?? throw new InvalidOperationException("这本书没有可读取正文的 EPUB、AZW3 或 MOBI 文件。");
+                ?? throw new InvalidOperationException("这本书没有可读取正文的 EPUB、AZW3、MOBI 或 TXT 文件。");
         if (!TextFormats.Contains(file.Format.ToLowerInvariant()))
             throw new InvalidOperationException($"暂不支持读取 {file.Format.ToUpperInvariant()} 文件的正文。");
 
@@ -245,6 +247,16 @@ public sealed class PluginBookContentService : IPluginContentHost
                 ? await Hashing.Sha256Async(source, cancellationToken)
                 : file.Sha256;
             return new PreparedBook(await new EpubReaderPreparationService(_paths).PrepareAsync(source, hash, cancellationToken));
+        }
+
+        if (file.Format.Equals("txt", StringComparison.OrdinalIgnoreCase))
+        {
+            var sourceHash = string.IsNullOrWhiteSpace(file.Sha256)
+                ? await Hashing.Sha256Async(source, cancellationToken)
+                : file.Sha256;
+            var converted = await _formatCache.PrepareEpubAsync(source, sourceHash, "txt", cancellationToken);
+            var epubHash = await Hashing.Sha256Async(converted.EpubPath, cancellationToken);
+            return new PreparedBook(await new EpubReaderPreparationService(_paths).PrepareAsync(converted.EpubPath, epubHash, cancellationToken));
         }
 
         var temporary = Path.Combine(Path.GetTempPath(), "Libzora", "plugin-content", Guid.NewGuid().ToString("N") + ".epub");

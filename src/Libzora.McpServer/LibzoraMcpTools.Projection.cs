@@ -14,12 +14,15 @@ public sealed partial class LibzoraMcpTools
     private async Task<BookListResult> ListBooksAsync(
         string? query,
         int limit,
+        int pageIndex,
+        Guid? collectionId,
         CancellationToken cancellationToken)
     {
         var page = await _library.SearchPageAsync(
             query: query,
+            collectionId: collectionId,
             sortMode: LibrarySortMode.UpdatedDescending,
-            pageIndex: 0,
+            pageIndex: pageIndex,
             pageSize: limit,
             cancellationToken: cancellationToken);
 
@@ -30,7 +33,12 @@ public sealed partial class LibzoraMcpTools
             books.Add(await ToBookSummaryAsync(book, cancellationToken));
         }
 
-        return new BookListResult(page.TotalCount, books);
+        return new BookListResult(page.TotalCount, books)
+        {
+            PageIndex = pageIndex,
+            PageSize = limit,
+            HasMore = (long)pageIndex * limit + books.Count < page.TotalCount
+        };
     }
 
     private async Task<BookSummary> ToBookSummaryAsync(
@@ -158,6 +166,13 @@ public sealed partial class LibzoraMcpTools
         return value;
     }
 
+    private static int ValidatePageIndex(int pageIndex)
+    {
+        if (pageIndex < 0)
+            throw new McpException($"pageIndex must be non-negative; received {pageIndex}.");
+        return pageIndex;
+    }
+
     private static string ValidateQuery(string query)
     {
         if (string.IsNullOrWhiteSpace(query))
@@ -234,8 +249,8 @@ public sealed partial class LibzoraMcpTools
         if (string.IsNullOrWhiteSpace(name))
             throw new McpException("name must not be blank.");
         var normalized = name.Trim();
-        if (normalized.Length > 200)
-            throw new McpException("name must be at most 200 characters.");
+        if (normalized.Length > 60)
+            throw new McpException("name must be at most 60 UTF-16 code units after trimming.");
         return normalized;
     }
 

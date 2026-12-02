@@ -316,6 +316,11 @@ public sealed record McpServerSettings
     public bool AnnotationsEnabled { get; init; } = true;
     public bool BookmarksEnabled { get; init; } = true;
     public bool ReadingDashboardEnabled { get; init; } = true;
+    public bool BookContentEnabled { get; init; } = true;
+    public bool BookReflectionEnabled { get; init; } = true;
+    public bool EditMetadataEnabled { get; init; }
+    public bool TrashEnabled { get; init; } = true;
+    public bool RestoreTrashEnabled { get; init; }
 
     public static McpServerSettings Normalize(McpServerSettings? settings)
     {

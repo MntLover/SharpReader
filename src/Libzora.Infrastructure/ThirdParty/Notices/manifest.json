@@ -1964,6 +1964,25 @@
       ]
     },
     {
+      "id": "ModelContextProtocol.AspNetCore",
+      "version": "2.2.0",
+      "licenseType": "expression",
+      "license": "Apache-2.0",
+      "copyright": "© Model Context Protocol a Series of LF Projects, LLC.",
+      "authors": "ModelContextProtocol",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/modelcontextprotocol/csharp-sdk",
+        "commit": "6fa3825973949a9c4f0cd8af344e15a8db09dc35"
+      },
+      "projectUrl": "https://csharp.sdk.modelcontextprotocol.io/",
+      "developmentOnly": false,
+      "documents": [
+        "licenses/Apache-2.0.txt",
+        "packages/ModelContextProtocol/2.2.0/LICENSE"
+      ]
+    },
+    {
       "id": "ModelContextProtocol.Core",
       "version": "2.2.0",
       "licenseType": "expression",

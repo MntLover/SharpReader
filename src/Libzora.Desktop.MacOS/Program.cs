@@ -197,7 +197,8 @@ internal static class Program
             Paths: paths,
             RootConfigurationDirectory: configurationDirectory,
             SyncProviders: SyncProviderRegistry.CreateDefault()
-                .Register(new ICloudSyncProviderFactory(new AppleICloudSyncFileSystem())));
+                .Register(new ICloudSyncProviderFactory(new AppleICloudSyncFileSystem())),
+            McpProcessHost: new Libzora.Platform.Common.McpProcessHost());
     }
 
     /// <summary>
