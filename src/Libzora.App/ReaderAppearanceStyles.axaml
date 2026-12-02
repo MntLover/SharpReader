@@ -69,6 +69,10 @@
     <Style Selector="Border.readerAiBubble.user">
         <Setter Property="Background" Value="{DynamicResource ReaderHoverBrush}" />
     </Style>
+    <Style Selector="Border.readerSettingsCard Slider">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+    </Style>
     <Style Selector="Border.readerSettingsCard RadioButton">
         <Setter Property="Foreground" Value="#000000" />
     </Style>
@@ -191,6 +195,39 @@
         <Setter Property="Foreground" Value="#000000" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <!-- Reuse the settings expander without inheriting reader-canvas colors. -->
+    <Style Selector="Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite">
+        <Setter Property="Foreground" Value="#000000" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite:pointerover,
+                     Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite:focus-visible">
+        <Setter Property="Background" Value="#F2F2F2" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander:not(:expanded):pointerover /template/ Border#SettingsExpanderFrame">
+        <Setter Property="Background" Value="#F2F2F2" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite /template/ Border#SettingsExpanderHeaderBorder">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="0,8" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite /template/ TextBlock#SettingsExpanderDescription">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite /template/ Path#SettingsExpanderChevron">
+        <Setter Property="Stroke" Value="#5A5A5A" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite:pointerover /template/ Path#SettingsExpanderChevron,
+                     Expander.readerSettingsExpander /template/ ToggleButton#PART_HeaderSite:checked /template/ Path#SettingsExpanderChevron">
+        <Setter Property="Stroke" Value="#000000" />
+    </Style>
+    <Style Selector="Expander.readerSettingsExpander /template/ local|SettingsExpanderContent#PART_ExpandSite">
+        <Setter Property="Padding" Value="0,8,0,4" />
+    </Style>
+    <Style Selector="Button.readerSettingsResetAction">
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="Button.readerSettingsAction Path">
         <Setter Property="Stroke" Value="#000000" />

@@ -8,6 +8,7 @@ using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Libzora.Core;
 using Libzora.Infrastructure;
 using Libzora.Layout;
@@ -198,7 +199,29 @@ public partial class MainWindow
         ReaderLayoutSettingsPopup.VerticalOffset = 0;
         ReaderLayoutSettingsOverlay.Margin = new Thickness(0);
         UpdateReaderSettingsPopupSize();
+        ReaderAdvancedTypographyExpander.IsExpanded = false;
+        ReaderSettingsScroll.Offset = default;
         ReaderLayoutSettingsPopup.IsOpen = true;
+    }
+
+    private void ReaderAdvancedTypographyExpander_Collapsed(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Expander expander || !ReferenceEquals(sender, e.Source)
+            || !ReaderLayoutSettingsPopup.IsOpen) return;
+        // Disabling the collapsing content may already have cleared focus by
+        // the time Collapsed fires. Restore it without stealing valid focus
+        // from another part of the popup.
+        var focused = TopLevel.GetTopLevel(expander)?.FocusManager?.GetFocusedElement() as Control;
+        if (focused is null || ReferenceEquals(focused, ReaderAdvancedTypographyPanel)
+            || focused.GetVisualAncestors().Contains(ReaderAdvancedTypographyPanel))
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!ReaderLayoutSettingsPopup.IsOpen || expander.IsExpanded) return;
+                var current = TopLevel.GetTopLevel(expander)?.FocusManager?.GetFocusedElement() as Control;
+                if (current is not null && !current.GetVisualAncestors().Contains(ReaderAdvancedTypographyPanel)) return;
+                expander.GetVisualDescendants().OfType<ToggleButton>()
+                    .FirstOrDefault(control => control.Name == "PART_HeaderSite")?.Focus();
+            }, DispatcherPriority.Loaded);
     }
 
     // ValueChanged / SelectionChanged can fire while XAML is still being

@@ -156,6 +156,9 @@ public partial class MainWindow
             ReaderFibersEnabledCheck.IsChecked = appearance.FibersEnabled;
             SyncReaderMangaControls();
             ReaderLayoutResetButton.IsVisible = !_readerIsPdf;
+            // The reset action is the footer's only content; do not leave an
+            // empty bordered strip below the PDF settings card.
+            ReaderSettingsFooter.IsVisible = !_readerIsPdf;
             UpdateReaderAppearanceLabels();
         }
         finally { _suppressReaderAppearanceChange = false; }

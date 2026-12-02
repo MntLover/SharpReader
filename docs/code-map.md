@@ -91,6 +91,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.ReaderFootnotes.cs`, `ReaderAnnotationCardLayout.cs` | Footnote/annotation popovers and hover card layout math. |
 | `MainWindow.ReaderBridge.cs` | WebView bridge message dispatch. |
 | `MainWindow.ReaderFeatures*.cs` | Shortcuts, PDF navigation, tabs, bookmarks, whole-book search, progress slider and layout panel. |
+| `MainWindow.axaml` (reader settings Popup), `MainWindow.ReaderFeaturesLayout.cs`, `ReaderAppearanceStyles.axaml` | Fixed top-right close and bottom reset; frequent typography first, always-created advanced typography in a collapsed expander. Preserve the shared prose/PDF/manga visibility boundary and preference autosave. UI regressions: `tests/Libzora.App.Tests/ReaderSettingsPanelTests.cs` (Slow). |
 | `MainWindow.ReaderManga.cs` | Desktop manga mode detection, per-book preferences, direction/spread/crop/black-canvas controls. |
 | `MainWindow.ReaderAi*.cs` | Embedding models, assistant panel, provider settings, chat and context building. |
 | `MainWindow.ReaderTts*.cs` | TTS navigation, controls, floating panel, model management and playback. |
