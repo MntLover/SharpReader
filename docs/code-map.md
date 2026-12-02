@@ -28,7 +28,11 @@ the two or three files a task actually needs. Design rationale lives in
 | `plugins/` | Sandboxed plugin sources shipped with the desktop app. |
 | `scripts/`, `installer/`, `website/` | Build tooling, packaging, public site. |
 
-Dependency direction: `Core → Layout → Infrastructure → Application → Reader → App → Desktop.*`.
+Simplified reference direction (consumer → dependency):
+`Desktop.* → App → Reader → Application → Infrastructure → Layout → Core`.
+Projects can reference multiple lower layers directly; the mobile heads reference
+`Mobile`, which references `Reader`, `Application`, `Infrastructure`, `Layout`,
+and `Core`. See the `.csproj` files for the exact dependency graph.
 `Application` must never reference Avalonia, `App`, or a desktop platform
 assembly; a regression test enforces this.
 
@@ -303,3 +307,69 @@ dotnet test tests/Libzora.App.Tests/Libzora.App.Tests.csproj
    implement it in `Libzora.Platform.*`.
 5. Every behavioural change needs a test in `tests/`; UI-layer changes should
    also be run in the simulator or desktop app.
+
+## 关键约束
+
+- 阅读进度使用 `ReaderContentPosition` 保存正文偏移、图片序号、备用页索引和页内位置；不得只依赖 `ScrollPosition` 数值跨模式恢复。
+- 耗时操作继续使用后台任务中心展示进度和完成记录，避免在主窗口重新分散临时进度面板。
+- EPUB 落盘必须继续净化 `script`、`iframe`、`on*`、`javascript:` 和外部资源；不要启用书籍脚本或扩大导航白名单。
+- Kreader 切章和导航沿用取消令牌、会话序号和 gate；禁止从宿主回调直接并发切章。加载中、已取消和旧请求不得回写当前阅读位置。
+- 正文偏移必须遵循 `XhtmlChapterLoader` 的 `textContent` 约定，否则旧批注、搜索、书签和进度会错位。
+- 竖排分页是固定字格布局；`VerticalWriting` 与双页、滚动模式的组合规则不能随意放宽。数字、拉丁字符、禁则和标点规则集中在 `src/Libzora.Layout`。
+- SQLite 新表和索引使用 `IF NOT EXISTS`；旧表加列前检查 `PRAGMA table_info`。新增同步实体必须在 `S3SyncService.EntityRegistry.cs` 注册，并补齐增量、合并、删除、清理和对象引用测试。
+- 同步协议新增可选字段时保持当前版本 6，并保留未知字段及原始时间戳；字段改名、删除、类型变化或语义变化必须提高最低读取协议。存在未知数据时不得自动淘汰远端快照或清理对象。
+- Windows WebView2 指针由 Avalonia 管理，不得手动释放或反射操作 COM 类型。
+- AXAML 初始化期间可能触发 UI 事件，保留空值和就绪状态守卫。
+- UI 保持现有黑白灰、直角细线和低干扰视觉风格。新增可操作控件应补充 `AutomationProperties.Name`。
+- 随包插件：`plugins/book-translation` 由 `src/Libzora.App/Libzora.App.csproj` 复制到输出目录的 `bundled-plugins/`，桌面端启动时由 `PluginManager.InstallBundled` 装进数据根目录的 `plugins/`。不要直接放进程序目录的 `plugins/`，因为 macOS/Linux 的数据根目录不在程序目录。修改插件源码后必须递增它的 `manifest.json` 版本号，否则已安装的用户收不到更新。用户卸载过的随包插件不会被自动装回，这个行为依赖 `bundled-plugins.json`，不要删掉。新增随包插件时，在 csproj 中照同样方式加一组 `Content`。UI 测试窗口（`SettingsTests.TestWindow.Create`）把 `_bundledPluginsDirectory` 设为 null，否则随包插件会被自动装进测试数据目录，干扰插件相关断言。
+- 插件接口（`apiVersion` 1）只做增量：新增方法要同时加进 `PluginBridge.Methods`（`libzora.capabilities.methods` / `libzora.has()` 依赖它）、`PluginPageComposer` 的桥接模板、`sdk/libzora.d.ts` 和 `sdk/libzora-mock.js`，并更新 `docs/plugins.md`。不要删改已有方法的参数和返回字段；不兼容改动只能放到 apiVersion 2。新增权限要在 `MainWindow.Plugins.cs` 的权限说明、`libzora-plugin validate` 的输出和 `BuildCapabilities` 中同步。
+- 插件签名：官方私钥在维护者机器的 `~/.config/libzora/plugin-signing/official-p256.pem`（密钥 ID `f0ea42f21080a2fb`），公钥写在 `PluginSignature.OfficialKeys`。私钥绝不能进仓库；丢失后只能换新钥并发版更新 `OfficialKeys`，已装用户升级时会看到“签名者变了”的警告。CI 若要发布插件，把私钥存为 secret，写到临时文件后用环境变量 `LIBZORA_PLUGIN_SIGNING_KEY` 指向它。
+- 插件安装和升级只通过本地 `.libzoraplugin` 导入，开发模式支持从文件夹安装；不提供在线插件目录和插件在线更新检查。`scripts/publish-plugins.sh` 仍用官方私钥把 `plugins/` 打包签名到 `website/plugins/`，用于手动下载后本地导入，不生成在线索引。保留插件运行时、权限和签名校验、随包插件及其升级行为。
+- 插件脚本（词典/翻译/后台）在 `PluginScriptRuntime` 的 Jint 沙箱里运行，每次调用新建引擎，经同一个 `PluginBridge` 做权限检查；不要给它开放 CLR 访问或任何需要弹窗的宿主接口。后台调度在 `PluginBackgroundScheduler`，状态文件 `plugin-data/background-state.json`。
+- `Strings.zh-CN.axaml` / `Strings.en-US.axaml` 不能有重复键（曾在 820df2e 引入过 `Ui.Auto.39932F24FE11A6BA` 重复，已删除）；新增文案前先搜索键是否已存在。
+- 内置字体兼容层依赖 Avalonia 12.1.1 私有字体 API。升级 Avalonia 或更换内置字体时必须重跑字体生命周期、样式组合和完整 UI 回归。
+
+## 跨平台验证与交付
+
+先根据改动、依赖关系和用户指定目标确定受影响的平台；开发机器的系统不等同于产品目标。默认在当前开发平台构建与任务相关的项目并运行适当测试；用户明确指定其他目标时，按指定目标验证。不默认构建所有平台，也不因在 Windows 开发 iOS 专属代码就交付 Windows 桌面包。无法验证指定目标时，先完成能运行的检查，说明缺少的环境与剩余验证，不把其他平台的结果当成该目标通过。纯文档修改无需构建应用，除非用户明确要求。
+
+| 改动范围 | 应检查的影响及优先验证 |
+| --- | --- |
+| `Core`、`Application`、`Infrastructure`、`Layout`、`Reader` | 检查桌面和移动端调用方；按改动运行 `tests/Libzora.Tests`、`tests/Libzora.App.Tests`、`tests/Libzora.Platform.Common.Tests` 和相关移动端测试。需要关注平台实现、字体、原生库或路径时，列出受影响但未验证的平台。 |
+| `App` 或桌面 head / `Platform.*` | 检查相关桌面平台；运行相关核心或 UI 测试。Windows WPD 等修改还应在 Windows 运行 `tests/Libzora.Tests.Windows`；macOS MTP、Linux 平台能力需在对应环境验证。 |
+| `Mobile` 共享代码 | 考虑 Android、iOS 及桌面预览；运行相关 `tests/Libzora.Mobile.Tests` 和 `tests/Libzora.Mobile.Coordinator.Tests`，以及受影响的核心测试。共享测试通过不代表移动端应用或设备验证通过。 |
+| Android / iOS 专属代码、原生桥接或资源 | 构建并测试相关目标；检查共享层和另一端是否受到接口或数据格式变化影响。用对应模拟器或真机验证受影响行为，环境不可用时记录未覆盖项。 |
+| 同步、备份、持久化或格式兼容 | 检查各客户端、旧数据和升级路径；除相关自动测试外，按改动评估跨平台互操作及真实服务或设备验证。 |
+
+示例测试入口（按改动选择；默认排除 `Slow`，需要慢测试时增加 `-p:RunSlowTests=true`）：
+
+```bash
+dotnet test tests/Libzora.Tests/Libzora.Tests.csproj
+dotnet test tests/Libzora.App.Tests/Libzora.App.Tests.csproj
+dotnet test tests/Libzora.Platform.Common.Tests/Libzora.Platform.Common.Tests.csproj
+dotnet test tests/Libzora.Mobile.Tests/Libzora.Mobile.Tests.csproj
+dotnet test tests/Libzora.Mobile.Coordinator.Tests/Libzora.Mobile.Coordinator.Tests.csproj
+# Windows only, for relevant WPD / platform changes
+dotnet test tests/Libzora.Tests.Windows/Libzora.Tests.Windows.csproj
+```
+
+桌面项目的构建入口见 [AGENTS.md](../AGENTS.md#5-build-test--known-gotchas)。移动端与桌面分属不同解决方案，`Libzora.sln` 的结果不能代表移动端通过。Android 项目 `src/Libzora.Mobile.Android/Libzora.Mobile.Android.csproj` 需要相应 .NET Android workload 和 Android SDK；按目标设备选择模拟器或真机及架构。iOS 项目 `src/Libzora.Mobile.iOS/Libzora.Mobile.iOS.csproj` 的构建和 Swift 逻辑测试需要 macOS、Xcode 和相应 .NET iOS workload；模拟器与真机的 RID、签名和安装要求不同，见 [iOS 开发指南](ios-development.md) 与 [iOS 原生前端](ios-native-frontend.md)。`dotnet workload list` 可查看已安装 workload；具体版本和设备状态需在验证时核对。
+
+提交结果时分别报告实际运行的**构建、自动测试、应用启动或模拟器、真机 / 外设**，包括平台、架构、命令与结果；注明未执行的项目和原因。编译或共享测试通过不等于应用启动、UI 交互、真实设备或跨平台互操作已验证。
+
+当前 [PR 自动验证](../.github/workflows/cross-platform.yml) 在 Linux x64 执行便携测试、UI 冒烟和 Linux 打包检查；它不会自动证明 Windows、macOS、Android 或 iOS 通过。[开发构建](../.github/workflows/dev-build.yml) 是手动触发的多平台流程，并可能产生发布产物，不能当作每个 PR 已自动执行，也不要仅为验证而擅自触发发布。检查实际 CI 结果并记录覆盖范围。
+
+### Windows 桌面 Debug 交付
+
+当 Windows 桌面应用属于本次目标时，按既有约定生成自包含 Windows x64 Debug 版；仅 Windows 是开发主机并不自动使其成为交付目标：
+
+```powershell
+dotnet publish src\Libzora.Desktop.Windows\Libzora.Desktop.Windows.csproj -c Debug -p:Platform=x64 -r win-x64 --self-contained true -p:PublishSingleFile=false
+robocopy src\Libzora.Desktop.Windows\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\publish artifacts\Libzora-debug-win-x64-latest /E /XF libzora-crash.log /XD data backups
+```
+
+`robocopy` 退出码不大于 7 表示成功。同步只覆盖文件，不能删除 `data/`、`backups/` 或其他用户运行数据；交付前确认 `Libzora.exe`、`hostfxr.dll`、`hostpolicy.dll`、`coreclr.dll` 存在，必要且环境允许时从 `artifacts/Libzora-debug-win-x64-latest/Libzora.exe` 启动冒烟测试。覆盖同步可能留下旧程序文件；需要验证干净产物时，使用未使用过的独立目录作为 `dotnet publish -o` 输出并在该目录检查，明确说明固定交付目录可能有残留，勿删除现有目录或数据。除非用户明确要求，不生成 Release EXE、安装包或便携包。
+
+### 历史验证记录
+
+2026-10-22、提交 `db7837f` 的交接曾记录 `System.Security.Cryptography.Pkcs 10.0.0` 的依赖审计失败；当前项目已显式引用更新版本，是否通过仍须以当前审计为准。2026-10-17 的快速回归结果也不能作为后续提交的测试结论。旧交接的完整内容可通过 Git 历史查看。
