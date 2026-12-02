@@ -2846,5 +2846,14 @@
   "自动备份最多保留的份数，较旧的备份会自动清理。": "Número máximo de backups automáticos a manter; os mais antigos são removidos automaticamente.",
   "允许支持 MCP 的客户端通过本地 stdio 或 HTTP 连接访问本应用。": "Permite que clientes compatíveis com MCP acessem este aplicativo via stdio local ou HTTP.",
   "stdio 由客户端启动本地进程；HTTP 在本机端口监听并要求访问令牌。": "O stdio inicia um processo local pelo cliente; o HTTP escuta em uma porta local e exige um token de acesso.",
-  "MCP HTTP 传输监听的本地端口。": "Porta local em que o transporte HTTP do MCP escuta."
+  "MCP HTTP 传输监听的本地端口。": "Porta local em que o transporte HTTP do MCP escuta.",
+  "查看存储明细并清理缓存": "Ver armazenamento e limpar cache",
+  "正在统计存储占用…": "Calculando o armazenamento…",
+  "部分文件无法读取，统计可能不完整。": "Alguns arquivos não puderam ser lidos; o total pode estar incompleto.",
+  "存储统计失败：{0}": "Não foi possível calcular o armazenamento: {0}",
+  "请先关闭阅读器并等待后台任务完成，再清理缓存。": "Feche o leitor e aguarde as tarefas em segundo plano antes de limpar o cache.",
+  "确定清理阅读缓存和日志吗？书籍、批注、词典、封面和导入暂存文件不会删除。": "Limpar o cache de leitura e os registros? Livros, anotações, dicionários, capas e arquivos temporários de importação serão mantidos.",
+  "正在清理缓存…": "Limpando cache…",
+  "部分缓存无法清理或统计，请稍后重试。": "Alguns arquivos de cache não puderam ser limpos ou contados. Tente novamente mais tarde.",
+  "清理缓存失败：{0}": "Não foi possível limpar o cache: {0}"
 }

@@ -2846,5 +2846,14 @@
   "自动备份最多保留的份数，较旧的备份会自动清理。": "Numero massimo di backup automatici da conservare; quelli più vecchi vengono eliminati automaticamente.",
   "允许支持 MCP 的客户端通过本地 stdio 或 HTTP 连接访问本应用。": "Consente ai client compatibili MCP di accedere a questa app tramite stdio locale o HTTP.",
   "stdio 由客户端启动本地进程；HTTP 在本机端口监听并要求访问令牌。": "stdio avvia un processo locale dal client; HTTP resta in ascolto su una porta locale e richiede un token di accesso.",
-  "MCP HTTP 传输监听的本地端口。": "Porta locale su cui è in ascolto il trasporto HTTP MCP."
+  "MCP HTTP 传输监听的本地端口。": "Porta locale su cui è in ascolto il trasporto HTTP MCP.",
+  "查看存储明细并清理缓存": "Visualizza lo spazio e svuota la cache",
+  "正在统计存储占用…": "Calcolo dello spazio utilizzato…",
+  "部分文件无法读取，统计可能不完整。": "Alcuni file non sono leggibili; il totale potrebbe essere incompleto.",
+  "存储统计失败：{0}": "Impossibile calcolare lo spazio: {0}",
+  "请先关闭阅读器并等待后台任务完成，再清理缓存。": "Chiudi il lettore e attendi la fine delle attività in background prima di svuotare la cache.",
+  "确定清理阅读缓存和日志吗？书籍、批注、词典、封面和导入暂存文件不会删除。": "Svuotare la cache di lettura e i registri? Libri, annotazioni, dizionari, copertine e file temporanei di importazione saranno conservati.",
+  "正在清理缓存…": "Pulizia della cache…",
+  "部分缓存无法清理或统计，请稍后重试。": "Alcuni file della cache non possono essere eliminati o conteggiati. Riprova più tardi.",
+  "清理缓存失败：{0}": "Impossibile svuotare la cache: {0}"
 }

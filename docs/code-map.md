@@ -120,6 +120,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.Stage3SettingsResources.cs` | Local font/dictionary management; About opens the built-in legal viewer. |
 | `MainWindow.Stage3SettingsPersist.cs` | Settings read/save and data-root migration. |
 | `MainWindow.Stage3Backup.cs` | Encrypted backup export/import. |
+| `MainWindow.Settings.Storage.cs`, `StorageUsageService.cs` (Infrastructure) | Active-region storage breakdown and guarded reader-cache/log cleanup. |
 | `Stage3*ViewModels.cs`, `KindleBookCardViewModel.cs` | Device-side view models. |
 
 ### Library and window shell
