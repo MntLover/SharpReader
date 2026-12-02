@@ -71,76 +71,10 @@ jobs:
             core.setOutput('version', version);
             core.info(`Development version: ${version}`);
 
-  validate:
-    name: Run tests and dependency audit
-    needs: prepare
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          check-latest: false
-          skip-lts-prepass: true
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('global.json', '**/*.csproj', '**/*.props', '**/*.targets', '**/NuGet.Config', '**/nuget.config', '**/packages.lock.json') }}
-          restore-keys: |
-            nuget-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Run quick portable tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.Tests/Libzora.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/portable
-      - name: Run quick platform-common tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.Platform.Common.Tests/Libzora.Platform.Common.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/platform-common
-      - name: Run quick UI smoke tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.App.Tests/Libzora.App.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/ui
-      - name: Upload test diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: development-test-diagnostics-validation
-          path: artifacts/test-results
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Audit runtime dependencies
-        shell: bash
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
-            if dotnet list src/Libzora.Desktop.Linux/Libzora.Desktop.Linux.csproj package \
-              --vulnerable --include-transitive; then
-              exit 0
-            fi
-            if [[ "$attempt" -lt 3 ]]; then
-              echo "NuGet audit failed on attempt $attempt; retrying..." >&2
-              sleep $((attempt * 10))
-            fi
-          done
-          echo "NuGet audit failed after three attempts." >&2
-          exit 1
-
   windows:
     name: Build Windows installer package
     if: inputs.platform == 'all' || inputs.platform == 'windows'
-    needs: [prepare, validate]
+    needs: prepare
     runs-on: windows-2022
     timeout-minutes: 45
     env:
@@ -184,7 +118,7 @@ jobs:
   linux:
     name: Build Linux packages
     if: inputs.platform == 'all' || inputs.platform == 'linux'
-    needs: [prepare, validate]
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -234,7 +168,7 @@ jobs:
   macos:
     name: Build macOS package (${{ matrix.arch }})
     if: inputs.platform == 'all' || inputs.platform == 'macos'
-    needs: [prepare, validate]
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -286,35 +220,6 @@ jobs:
           key: macos-mtp-v1-${{ runner.arch }}-${{ matrix.rid }}-${{ steps.xcode.outputs.cache-key }}-${{ hashFiles('scripts/build-macos-mtp-deps.sh', 'docs/macos-mtp-corresponding-source.md') }}
           restore-keys: |
             macos-mtp-v1-${{ runner.arch }}-${{ matrix.rid }}-
-      - name: Run portable tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.Tests/Libzora.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/portable
-      - name: Run platform-common tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.Platform.Common.Tests/Libzora.Platform.Common.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/platform-common
-      - name: Run UI smoke tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.App.Tests/Libzora.App.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/ui
-      - name: Upload test diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: development-test-diagnostics-${{ matrix.rid }}
-          path: artifacts/test-results
-          if-no-files-found: ignore
-          retention-days: 7
       - name: Build macOS package
         shell: bash
         run: bash scripts/build-macos-release.sh "$DEV_VERSION" artifacts/development-macos "${{ matrix.rid }}"

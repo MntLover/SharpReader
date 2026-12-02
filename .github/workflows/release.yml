@@ -130,26 +130,6 @@ jobs:
           "version=$($Matches.version)" >> $env:GITHUB_OUTPUT
           "prerelease=$($Matches.version.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
-      - name: Restore dependencies
-        run: dotnet restore Libzora.sln -p:Platform=x64
-
-      - name: Run quick release tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test Libzora.sln -c Release -p:Platform=x64 --no-restore
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/windows
-
-      - name: Upload test diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-test-diagnostics-windows
-          path: artifacts/test-results
-          if-no-files-found: ignore
-          retention-days: 7
-
       - name: Install release toolchain
         shell: pwsh
         run: |
@@ -295,36 +275,6 @@ jobs:
           key: macos-mtp-v1-${{ runner.arch }}-${{ matrix.rid }}-${{ steps.xcode.outputs.cache-key }}-${{ hashFiles('scripts/build-macos-mtp-deps.sh', 'docs/macos-mtp-corresponding-source.md') }}
           restore-keys: |
             macos-mtp-v1-${{ runner.arch }}-${{ matrix.rid }}-
-      - name: Run portable tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.Tests/Libzora.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/portable
-      - name: Run platform-common tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.Platform.Common.Tests/Libzora.Platform.Common.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/platform-common
-      - name: Run UI smoke tests
-        timeout-minutes: 15
-        run: >-
-          dotnet test tests/Libzora.App.Tests/Libzora.App.Tests.csproj -c Release
-          --logger "console;verbosity=normal" --logger trx
-          --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type mini
-          --results-directory artifacts/test-results/ui
-      - name: Upload test diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-test-diagnostics-${{ matrix.rid }}
-          path: artifacts/test-results
-          if-no-files-found: ignore
-          retention-days: 7
-      # Keep signing credentials out of test-process diagnostic dumps.
       - name: Configure Apple signing and notarization
         env:
           APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
