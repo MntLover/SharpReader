@@ -3449,7 +3449,7 @@
         </Style>
         <!-- The gallery card keeps its light-grey resting outline from the
              template. Hover adds a soft shadow instead of a black frame. -->
-        <Style Selector="ListBox.bookGrid ListBoxItem:pointerover Border.bookOutline">
+        <Style Selector="ListBox.bookGrid ListBoxItem:pointerover Border.bookOutline, Grid.deviceBookCard:pointerover Border.bookOutline, Grid.contextOpen Border.bookOutline">
             <Setter Property="BoxShadow" Value="{DynamicResource CardHoverShadow}" />
         </Style>
         <!-- List-view rows use a quiet fill and hairline edge at rest; hover
@@ -3457,7 +3457,7 @@
              black outer rectangle. -->
         <Style Selector="Border.bookRow">
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
@@ -3467,14 +3467,15 @@
         <Style Selector="Border.bookRow:pointerover">
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
         </Style>
-        <Style Selector="Border.bookRow.selected">
+        <Style Selector="Border.bookRow.selected, Border.bookRow.contextOpen">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
         </Style>
         <Style Selector="Border.deviceBookRow">
+            <Setter Property="Background" Value="Transparent" />
             <Setter Property="CornerRadius" Value="0" />
         </Style>
-        <Style Selector="Border.deviceBookRow.selected">
+        <Style Selector="Border.deviceBookRow:pointerover, Border.deviceBookRow.contextOpen, Border.deviceBookRow.selected">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
         </Style>
         <StyleInclude Source="avares://Libzora.App/ReaderAppearanceStyles.axaml" />

@@ -123,6 +123,7 @@ public partial class MainWindow
 
         AlignShelfToolbar(DeviceToolbar, DevicePage, DevicePage);
         ArrangeShelfToolbar(DeviceToolbar, DeviceBookSearchBox, DeviceToolbarActions);
+        AlignLibraryListRightEdge(DeviceToolbar, DeviceBookListScroll);
     }
 
     private void DeviceViewToggleButton_Click(object? sender, RoutedEventArgs e) =>
@@ -234,7 +235,7 @@ public partial class MainWindow
             header.Margin = margin;
     }
 
-    private static void AlignLibraryListRightEdge(Grid toolbar, ListBox list)
+    private static void AlignLibraryListRightEdge(Grid toolbar, Control list)
     {
         // List rows are full-width controls, while the toolbar is inset to the
         // last complete gallery slot. Reuse that live right inset so list rows

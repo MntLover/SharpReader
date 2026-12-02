@@ -170,6 +170,7 @@ public sealed class KindleBookCardViewModel : ObservableObject, IDisposable
     public string? SeriesKey => _seriesKey;
     public string? SeriesTitle => _seriesTitle;
     public bool IsSeriesStack => _seriesMembers.Count > 1;
+    public bool IsSingleBook => !IsSeriesStack;
     public int SeriesCount => _seriesMembers.Count;
     public string SeriesCountLabel => UiText.Get("{0} 册", _seriesMembers.Count);
     public string SeriesBadgeTip => UiText.Get("展开系列：{0}", _seriesTitle ?? Title);
@@ -215,6 +216,7 @@ public sealed class KindleBookCardViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SeriesKey));
         OnPropertyChanged(nameof(SeriesTitle));
         OnPropertyChanged(nameof(IsSeriesStack));
+        OnPropertyChanged(nameof(IsSingleBook));
         OnPropertyChanged(nameof(SeriesCount));
         OnPropertyChanged(nameof(SeriesCountLabel));
         OnPropertyChanged(nameof(SeriesBadgeTip));

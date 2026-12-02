@@ -84,6 +84,8 @@ public sealed partial class SettingsTests
         var promotedDevice = Assert.Single(scope.Window.VisibleDeviceShelfBooks);
         Assert.Same(deviceSecond, promotedDevice);
         Assert.Equal("星海 第2卷", promotedDevice.Title);
+        Assert.All(scope.Window.DeviceBooks, book => Assert.False(book.IsSelected));
+        Assert.False(scope.Get<Control>("DeviceBookSelectionBar").IsVisible);
     });
 
     [Fact]
@@ -400,7 +402,8 @@ public sealed partial class SettingsTests
         Assert.InRange(panelBottom, gridBottom - 1, gridBottom + 1);
         Assert.Equal(5, strip.Children.Count);
         Assert.Equal(["1 · 卷 1", "2 · 卷 2", "3 · 卷 3", "4 · 卷 4", "5 · 卷 5"],
-            strip.Children.Select(tile => ToolTip.GetTip(tile)?.ToString() ?? string.Empty).ToArray());
+            strip.Children.Select(tile => Avalonia.Automation.AutomationProperties.GetName(tile) ?? string.Empty).ToArray());
+        Assert.All(strip.Children, tile => Assert.Null(ToolTip.GetTip(tile)));
 
         var stack = Assert.Single(scope.Window.ViewModel.ShelfBooks);
         await Task.WhenAll(stack.SeriesMembers.Select(member => member.CoverLoadingTask));
@@ -467,7 +470,8 @@ public sealed partial class SettingsTests
 
         Assert.True(overlay.IsVisible);
         Assert.Equal(["1 · 卷 1", "2 · 卷 2", "3 · 卷 3", "4 · 卷 4", "5 · 卷 5"],
-            strip.Children.Select(tile => ToolTip.GetTip(tile)?.ToString() ?? string.Empty).ToArray());
+            strip.Children.Select(tile => Avalonia.Automation.AutomationProperties.GetName(tile) ?? string.Empty).ToArray());
+        Assert.All(strip.Children, tile => Assert.Null(ToolTip.GetTip(tile)));
         Assert.Equal(0, scrollViewer.Offset.X);
         var fifthBadge = strip.Children[4].GetVisualDescendants().OfType<Border>()
             .Single(border => border.Classes.Contains("seriesCurrentBadge"));

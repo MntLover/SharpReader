@@ -1101,6 +1101,7 @@
                                  ItemsSource="{Binding ViewModel.ShelfBooks}"
                                  SelectionMode="Multiple"
                                  SelectionChanged="BookList_SelectionChanged"
+                                 KeyDown="BookGrid_KeyDown"
                                  IsVisible="False"
                                  Background="Transparent"
                                  BorderThickness="0"
@@ -2006,7 +2007,9 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="local:KindleBookCardViewModel">
-                                <Grid Width="154"
+                                <Grid Classes="deviceBookCard"
+                                      Background="Transparent"
+                                      Width="154"
                                       Height="{Binding CardHeight}"
                                       Margin="6"
                                       RowDefinitions="214,Auto"
@@ -2014,16 +2017,7 @@
                                       PointerEntered="DeviceBook_PointerEntered"
                                       PointerExited="DeviceBook_PointerExited"
                                       ContextRequested="DeviceBook_ContextRequested">
-                                    <Border Grid.Row="0" Classes="bookCover" Classes.hover="{Binding IsHovered}" Background="{DynamicResource PressedBrush}" BorderThickness="1" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}">
-                                        <ToolTip.Tip>
-                                            <ToolTip>
-                                                <StackPanel MaxWidth="360" Spacing="4">
-                                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Authors}" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding RelativePath}" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                            </ToolTip>
-                                        </ToolTip.Tip>
+                                    <Border Grid.Row="0" Classes="bookCover" Classes.hover="{Binding IsHovered}" Background="{DynamicResource PressedBrush}" BorderThickness="1">
                                         <Grid Background="Transparent">
                                             <TextBlock Text="BOOK" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedInkBrush}" FontSize="17" IsHitTestVisible="False" />
                                             <Border HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="154" ClipToBounds="True">
@@ -2085,66 +2079,64 @@
                     <ItemsControl x:Name="DeviceBookListItems" ItemsSource="{Binding VisibleDeviceShelfBooks}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="local:KindleBookCardViewModel">
-                                <Border Classes="deviceBookRow"
+                                <Border Margin="0,0,0,7"
+                                        Classes="deviceBookRow"
                                         Classes.selected="{Binding IsSelected}"
                                         BorderBrush="{DynamicResource HairlineBrush}"
                                         BorderThickness="0,0,0,1"
-                                        Padding="8,9"
+                                        Padding="10"
                                         PointerPressed="DeviceBook_PointerPressed"
                                         PointerEntered="DeviceBook_PointerEntered"
                                         PointerExited="DeviceBook_PointerExited"
-                                          ContextRequested="DeviceBook_ContextRequested">
-                                    <Grid ColumnDefinitions="54,2*,*,180,36" ColumnSpacing="10" MinHeight="48">
-                                        <Grid Width="42" Height="56" VerticalAlignment="Center">
-                                            <Border Background="{DynamicResource PressedBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+                                        ContextRequested="DeviceBook_ContextRequested">
+                                    <Grid ColumnDefinitions="48,*,140" ColumnSpacing="12">
+                                        <Border Width="40" Height="56" VerticalAlignment="Center" Background="{DynamicResource SoftHoverBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
+                                            <Grid>
                                                 <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                            </Border>
-                                            <Border Width="16"
-                                                    Height="16"
-                                                    Margin="3"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Top"
-                                                    CornerRadius="8"
-                                                    Background="{DynamicResource InkBrush}"
-                                                    IsVisible="{Binding IsSelected}"
-                                                    IsHitTestVisible="False">
-                                                <TextBlock Text="✓"
-                                                           Foreground="{DynamicResource PaperBrush}"
-                                                           FontSize="10"
-                                                           FontWeight="Bold"
-                                                           HorizontalAlignment="Center"
-                                                           VerticalAlignment="Center" />
-                                            </Border>
-                                        </Grid>
-                                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center" Spacing="2" IsVisible="{Binding GalleryTextVisibility}">
+                                                <Border Width="16"
+                                                        Height="16"
+                                                        Margin="3"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Top"
+                                                        CornerRadius="8"
+                                                        Background="{DynamicResource InkBrush}"
+                                                        IsVisible="{Binding IsSelected}"
+                                                        IsHitTestVisible="False">
+                                                    <TextBlock Text="✓"
+                                                               Foreground="{DynamicResource PaperBrush}"
+                                                               FontSize="10"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" IsVisible="{Binding GalleryTextVisibility}">
                                             <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding DisplayTitle}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
                                             <TextBlock Text="{Binding Authors}" Foreground="{DynamicResource MutedInkBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Authors}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                            <TextBlock Text="{Binding DisplayFileName}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayFileName}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayInfoLabel}" FontSize="10" Foreground="{DynamicResource SubtleInkBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsSingleBook}" ToolTip.Tip="{Binding DisplayInfoLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                                <Button Classes="seriesBadge" Content="{Binding SeriesCountLabel}" IsVisible="{Binding SeriesBadgeVisibility}" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="{Binding SeriesBadgeTip}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" AutomationProperties.Name="{Binding SeriesBadgeTip}" Click="DeviceSeriesBadge_Click" />
+                                            </StackPanel>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                            <TextBlock Text="{Binding DisplayInfoLabel}" Foreground="{DynamicResource MutedInkBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayInfoLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                            <TextBlock Text="{Binding ModifiedLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ModifiedLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="5">
+                                            <TextBlock Text="{Binding ModifiedLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ModifiedLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                            <ContentControl Classes="deviceLibraryPresenceIcon"
+                                                            Width="24"
+                                                            Height="24"
+                                                            Content="{Binding}"
+                                                            ContentTemplate="{StaticResource LibraryPresenceGlyph}"
+                                                            Padding="0"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Center"
+                                                            HorizontalContentAlignment="Center"
+                                                            VerticalContentAlignment="Center"
+                                                            IsVisible="{Binding PresenceVisibility}"
+                                                            Opacity="{Binding PresenceOpacity}"
+                                                            ToolTip.Tip="{Binding PresenceLabel}"
+                                                            ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}"
+                                                            AutomationProperties.Name="{Binding PresenceLabel}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2">
-                                            <TextBlock Text="{Binding RelativePath}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" ToolTip.Tip="{Binding RelativePath}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                            <TextBlock Text="{Binding HashLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" ToolTip.Tip="{Binding HashLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                        </StackPanel>
-                                        <ContentControl Grid.Column="4"
-                                                        Classes="deviceLibraryPresenceIcon"
-                                                        Width="28"
-                                                        Height="28"
-                                                        Content="{Binding}"
-                                                        ContentTemplate="{StaticResource LibraryPresenceGlyph}"
-                                                        Padding="0"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center"
-                                                        HorizontalContentAlignment="Center"
-                                                        VerticalContentAlignment="Center"
-                                                        IsVisible="{Binding PresenceVisibility}"
-                                                        Opacity="{Binding PresenceOpacity}"
-                                                        ToolTip.Tip="{Binding PresenceLabel}"
-                                                        ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}"
-                                                        AutomationProperties.Name="{Binding PresenceLabel}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>

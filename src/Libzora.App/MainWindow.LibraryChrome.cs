@@ -77,7 +77,11 @@ public partial class MainWindow
         AttachBookAutoHideScrollbar(BookGrid);
     }
 
-    private void AttachBookListAutoHideScrollbar() => AttachBookAutoHideScrollbar(BookList);
+    private void AttachBookListAutoHideScrollbar()
+    {
+        _bookListScrollViewer = BookList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        AttachBookAutoHideScrollbar(BookList);
+    }
 
     private void AttachBookAutoHideScrollbar(ListBox bookList)
     {

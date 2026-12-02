@@ -179,6 +179,7 @@ public partial class MainWindow : Window
     };
     private double _rubberBandAutoScrollDelta;
     private ScrollViewer? _bookGridScrollViewer;
+    private ScrollViewer? _bookListScrollViewer;
     private readonly DispatcherTimer _bookDetailsDelayTimer = new();
     private BookCardViewModel? _pendingBookDetailsCard;
     private BookCardViewModel? _pressedBookCard;
@@ -459,6 +460,26 @@ public partial class MainWindow : Window
             BookGrid_PointerCaptureLost,
             RoutingStrategies.Bubble,
             handledEventsToo: true);
+        BookList.AddHandler(
+            InputElement.PointerPressedEvent,
+            BookGrid_PointerPressed,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        BookList.AddHandler(
+            InputElement.PointerMovedEvent,
+            BookGrid_PointerMoved,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        BookList.AddHandler(
+            InputElement.PointerReleasedEvent,
+            BookGrid_PointerReleased,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        BookList.AddHandler(
+            InputElement.PointerCaptureLostEvent,
+            BookGrid_PointerCaptureLost,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
         DeviceBookGridScroll.AddHandler(
             InputElement.PointerPressedEvent,
             DeviceBookGrid_PointerPressed,
@@ -475,6 +496,26 @@ public partial class MainWindow : Window
             RoutingStrategies.Bubble,
             handledEventsToo: true);
         DeviceBookGridScroll.AddHandler(
+            InputElement.PointerCaptureLostEvent,
+            DeviceBookGrid_PointerCaptureLost,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        DeviceBookListScroll.AddHandler(
+            InputElement.PointerPressedEvent,
+            DeviceBookGrid_PointerPressed,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        DeviceBookListScroll.AddHandler(
+            InputElement.PointerMovedEvent,
+            DeviceBookGrid_PointerMoved,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        DeviceBookListScroll.AddHandler(
+            InputElement.PointerReleasedEvent,
+            DeviceBookGrid_PointerReleased,
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
+        DeviceBookListScroll.AddHandler(
             InputElement.PointerCaptureLostEvent,
             DeviceBookGrid_PointerCaptureLost,
             RoutingStrategies.Bubble,

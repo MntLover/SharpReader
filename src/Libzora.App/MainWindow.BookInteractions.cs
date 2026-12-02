@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 
 namespace Libzora;
 
@@ -11,6 +12,12 @@ namespace Libzora;
 /// </summary>
 public partial class MainWindow
 {
+    private ListBox ActiveBookShelfList => BookList.IsVisible ? BookList : BookGrid;
+
+    private ScrollViewer? ActiveBookShelfScrollViewer => BookList.IsVisible
+        ? (_bookListScrollViewer ??= BookList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault())
+        : (_bookGridScrollViewer ??= BookGrid.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault());
+
     private void BookList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         // Native right-click selection fires before ContextRequested. Let the
@@ -51,9 +58,9 @@ public partial class MainWindow
         // state alive until the press ends.
         _pressedBookCard = card;
 
-        // 记录框选起点：网格左侧没有空白（卡片从视口左缘开始），从左往右
-        // 框选必须允许起点落在卡片上，拖动超过阈值后同样进入框选。
-        SetRubberBandStart(e.GetPosition(BookGrid));
+        // 记录框选起点：网格和列表左侧没有空白（卡片/行从视口左缘开始），
+        // 从左往右框选必须允许起点落在卡片或行上，拖动超过阈值后同样进入框选。
+        SetRubberBandStart(e.GetPosition(ActiveBookShelfList));
         _rubberBandSelecting = false;
         _rubberBandPointerSequenceHandled = false;
         _rubberBandPressedOnCard = true;
@@ -118,8 +125,9 @@ public partial class MainWindow
 
     private void BookGrid_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!BookGrid.IsVisible
-            || !e.GetCurrentPoint(BookGrid).Properties.IsLeftButtonPressed)
+        var surface = ActiveBookShelfList;
+        if (!ReferenceEquals(sender, surface) || !surface.IsVisible
+            || !e.GetCurrentPoint(surface).Properties.IsLeftButtonPressed)
             return;
 
         // handledEventsToo lets this handler observe presses already owned by
@@ -138,20 +146,21 @@ public partial class MainWindow
         _rubberBandPressedOnCard = IsBookCardSource(e.Source);
         if (_rubberBandPressedOnCard) return;
 
-        SetRubberBandStart(e.GetPosition(BookGrid));
+        SetRubberBandStart(e.GetPosition(surface));
         _rubberBandSelecting = false;
         _rubberBandPointerSequenceHandled = false;
         _rubberBandGestureActive = true;
-        e.Pointer.Capture(BookGrid);
-        BookGrid.Focus();
+        e.Pointer.Capture(surface);
+        surface.Focus();
     }
 
     private void BookGrid_PointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_rubberBandGestureActive
-            || !e.GetCurrentPoint(BookGrid).Properties.IsLeftButtonPressed)
+        var surface = ActiveBookShelfList;
+        if (!ReferenceEquals(sender, surface) || !_rubberBandGestureActive
+            || !e.GetCurrentPoint(surface).Properties.IsLeftButtonPressed)
             return;
-        _rubberBandPointerPosition = e.GetPosition(BookGrid);
+        _rubberBandPointerPosition = e.GetPosition(surface);
         _rubberBandCurrent = _rubberBandPointerPosition;
         if (!_rubberBandSelecting)
         {
@@ -169,7 +178,7 @@ public partial class MainWindow
                 pressed.IsHovered = false;
             _pressedBookCard = null;
             _selectedBookIds.Clear();
-            e.Pointer.Capture(BookGrid);
+            e.Pointer.Capture(surface);
             RubberBandRectangle.IsVisible = true;
             // 框选从卡片上起步时，按下那一刻已弹出详情页；进入框选即收起，
             // 避免面板挡住右侧被圈选的书籍。
@@ -183,7 +192,8 @@ public partial class MainWindow
 
     private void BookGrid_PointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!_rubberBandGestureActive) return;
+        var surface = ActiveBookShelfList;
+        if (!ReferenceEquals(sender, surface) || !_rubberBandGestureActive) return;
         _rubberBandGestureActive = false;
         _pressedBookCard = null;
         if (_rubberBandPointerSequenceHandled) return;
@@ -201,7 +211,7 @@ public partial class MainWindow
             _rubberBandPressedOnCard = false;
             return;
         }
-        _rubberBandPointerPosition = e.GetPosition(BookGrid);
+        _rubberBandPointerPosition = e.GetPosition(surface);
         _rubberBandCurrent = _rubberBandPointerPosition;
         UpdateRubberBandSelection();
         FinishRubberBandSelection(e.Pointer);
@@ -211,8 +221,10 @@ public partial class MainWindow
 
     private void BookGrid_PointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        var surface = ActiveBookShelfList;
+        if (!ReferenceEquals(sender, surface)) return;
         StopRubberBandAutoScroll();
-        if (ReferenceEquals(e.Pointer.Captured, BookGrid))
+        if (ReferenceEquals(e.Pointer.Captured, surface))
             return;
         if (_rubberBandSelecting)
             FinishRubberBandSelection(null);
@@ -231,6 +243,7 @@ public partial class MainWindow
         _selectedBookIds.Clear();
         _multiSelectAnchor = null;
         BookGrid.SelectedItems?.Clear();
+        BookList.SelectedItems?.Clear();
         UpdateMultiSelectionUi();
     }
 
@@ -244,13 +257,14 @@ public partial class MainWindow
 
     private double GetBookGridScrollOffsetY()
     {
-        if (_bookGridScrollViewer is { } viewer)
+        if (ActiveBookShelfScrollViewer is { } viewer)
             return Math.Max(0, viewer.Offset.Y);
         return 0;
     }
 
     private void UpdateRubberBandSelection()
     {
+        var surface = ActiveBookShelfList;
         var scrollOffsetY = GetBookGridScrollOffsetY();
         var currentContent = new Point(
             _rubberBandCurrent.X,
@@ -266,20 +280,49 @@ public partial class MainWindow
         // keep the part of the rectangle that is currently visible on screen.
         var viewportTop = contentTop - scrollOffsetY;
         var viewportBottom = contentTop + contentHeight - scrollOffsetY;
-        var visibleTop = Math.Clamp(viewportTop, 0, Math.Max(0, BookGrid.Bounds.Height));
-        var visibleBottom = Math.Clamp(viewportBottom, 0, Math.Max(0, BookGrid.Bounds.Height));
-        Canvas.SetLeft(RubberBandRectangle, contentLeft);
-        Canvas.SetTop(RubberBandRectangle, Math.Min(visibleTop, visibleBottom));
-        RubberBandRectangle.Width = contentWidth;
+        var visibleTop = Math.Clamp(viewportTop, 0, Math.Max(0, surface.Bounds.Height));
+        var visibleBottom = Math.Clamp(viewportBottom, 0, Math.Max(0, surface.Bounds.Height));
+        var visibleLeft = Math.Clamp(contentLeft, 0, Math.Max(0, surface.Bounds.Width));
+        var visibleRight = Math.Clamp(contentLeft + contentWidth, 0, Math.Max(0, surface.Bounds.Width));
+        var canvasOffset = RubberBandRectangle.Parent is Visual canvas
+            ? surface.TranslatePoint(default, canvas) ?? default
+            : default;
+        Canvas.SetLeft(RubberBandRectangle, canvasOffset.X + Math.Min(visibleLeft, visibleRight));
+        Canvas.SetTop(RubberBandRectangle, canvasOffset.Y + Math.Min(visibleTop, visibleBottom));
+        RubberBandRectangle.Width = Math.Abs(visibleRight - visibleLeft);
         RubberBandRectangle.Height = Math.Abs(visibleBottom - visibleTop);
 
-        if (_bookGridPanel is not null)
+        if (BookList.IsVisible)
+        {
+            foreach (var container in BookList.GetRealizedContainers())
+            {
+                if (container.DataContext is not BookCardViewModel card) continue;
+                var origin = container.TranslatePoint(default, surface);
+                if (origin is not { } point) continue;
+                var bounds = new Rect(
+                    point.X,
+                    point.Y + scrollOffsetY,
+                    container.Bounds.Width,
+                    container.Bounds.Height);
+                if (bounds.Intersects(selection))
+                {
+                    foreach (var member in GetShelfCardMembers(card))
+                        _selectedBookIds.Add(member.Book.Id);
+                }
+                else
+                {
+                    foreach (var member in GetShelfCardMembers(card))
+                        _selectedBookIds.Remove(member.Book.Id);
+                }
+            }
+        }
+        else if (_bookGridPanel is not null)
         {
             foreach (var (index, container) in _bookGridPanel.EnumerateRealizedContainers())
             {
                 if (index < 0 || index >= ViewModel.ShelfBooks.Count) continue;
                 var card = ViewModel.ShelfBooks[index];
-                var origin = container.TranslatePoint(default, BookGrid);
+                var origin = container.TranslatePoint(default, surface);
                 if (origin is not { } point) continue;
                 var bounds = new Rect(
                     point.X,
@@ -305,7 +348,7 @@ public partial class MainWindow
     private void UpdateRubberBandAutoScroll()
     {
         if (!_rubberBandSelecting
-            || _bookGridScrollViewer is not { } viewer
+            || ActiveBookShelfScrollViewer is not { } viewer
             || viewer.Viewport.Height <= 0)
         {
             StopRubberBandAutoScroll();
@@ -341,7 +384,7 @@ public partial class MainWindow
     private void TickRubberBandAutoScroll()
     {
         if (!_rubberBandSelecting
-            || _bookGridScrollViewer is not { } viewer)
+            || ActiveBookShelfScrollViewer is not { } viewer)
         {
             StopRubberBandAutoScroll();
             return;
@@ -399,6 +442,52 @@ public partial class MainWindow
 
         _selectedCard = clicked;
         _multiSelectAnchor = clicked;
+    }
+
+    private void TryBeginShelfGutterRubberBand(PointerPressedEventArgs e)
+    {
+        if (e.Handled || SeriesShelfOverlay.IsVisible) return;
+        if (!ReferenceEquals(e.Source, LibraryRoot)
+            && !ReferenceEquals(e.Source, LibraryWorkspace)
+            && !ReferenceEquals(e.Source, LibraryBody)
+            && !ReferenceEquals(e.Source, LibraryContentHost)
+            && !ReferenceEquals(e.Source, DevicePage))
+            return;
+
+        var rootPoint = e.GetPosition(LibraryRoot);
+        if (rootPoint.X < LibrarySidebar.Bounds.Right)
+            return;
+
+        if (LibraryWorkspace.IsVisible && (BookGrid.IsVisible || BookList.IsVisible) && !_rubberBandGestureActive)
+        {
+            var surface = ActiveBookShelfList;
+            var point = e.GetPosition(surface);
+            if (point.Y < 0 || point.Y > surface.Bounds.Height) return;
+            SetRubberBandStart(point);
+            _rubberBandSelecting = false;
+            _rubberBandPointerSequenceHandled = false;
+            _rubberBandPressedOnCard = false;
+            _rubberBandGestureActive = true;
+            e.Pointer.Capture(surface);
+            surface.Focus();
+            return;
+        }
+
+        if (DevicePage.IsVisible && !_deviceBooksShowingCache
+            && (DeviceBookGridScroll.IsVisible || DeviceBookListScroll.IsVisible)
+            && !_deviceRubberBandGestureActive)
+        {
+            var scroll = ActiveDeviceBookScroll;
+            var point = e.GetPosition(scroll);
+            if (point.Y < 0 || point.Y > scroll.Bounds.Height) return;
+            SetDeviceRubberBandStart(point);
+            _deviceRubberBandSelecting = false;
+            _deviceRubberBandPressedOnCard = false;
+            _deviceRubberBandPointerSequenceHandled = false;
+            _deviceRubberBandGestureActive = true;
+            e.Pointer.Capture(scroll);
+            scroll.Focus();
+        }
     }
 
     private static IReadOnlyList<BookCardViewModel> GetShelfCardMembers(BookCardViewModel card) =>

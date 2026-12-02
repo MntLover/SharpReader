@@ -57,7 +57,7 @@ public partial class MainWindow
             SelectBook(card);
         UpdateMultiSelectionUi();
         var menu = BuildBookContextMenu(card);
-        menu.Open(control);
+        OpenBookContextMenu(menu, control);
         _suppressNextSelectionPane = false;
         e.Handled = true;
     }
