@@ -58,7 +58,7 @@ public sealed partial class SettingsTests
         foreach (var (control, category) in new[]
         {
             ("UiLanguageBox", "General"), ("MainThemeBox", "General"),
-            ("NetworkEnabledCheck", "General"), ("TranslationGoogleProxyPane", "General"),
+            ("NetworkEnabledCheck", "General"), ("NetworkProxyPane", "General"),
             ("SettingsCalibreExpander", "Library"),
             ("SettingsMcpExpander", "Advanced"), ("SettingsDiagnosticsExpander", "Advanced"),
             ("ExportSoftwareLogsButton", "Advanced"), ("SettingsSendToKindleExpander", "Kindle")
@@ -86,13 +86,14 @@ public sealed partial class SettingsTests
             await Render();
 
             var networkTip = Assert.IsType<string>(ToolTip.GetTip(scope.Get<ToggleSwitch>("NetworkEnabledCheck")));
-            var proxyPaneTip = Assert.IsType<string>(ToolTip.GetTip(scope.Get<Grid>("TranslationGoogleProxyPane")));
-            var proxyBoxTip = Assert.IsType<string>(ToolTip.GetTip(scope.Get<TextBox>("TranslationGoogleProxyBox")));
+            var proxyPaneTip = Assert.IsType<string>(ToolTip.GetTip(scope.Get<Grid>("NetworkProxyPane")));
+            var proxyBoxTip = Assert.IsType<string>(ToolTip.GetTip(scope.Get<TextBox>("NetworkProxyBox")));
 
             Assert.Equal(proxyPaneTip, proxyBoxTip);
             Assert.DoesNotContain("在线匹配", networkTip, StringComparison.Ordinal);
             Assert.DoesNotContain("online matching", networkTip, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Google", proxyPaneTip, StringComparison.OrdinalIgnoreCase);
+            Assert.Null(scope.Window.FindControl<TextBox>("TranslationGoogleProxyBox"));
 
             if (language == "zh-CN")
             {
@@ -103,6 +104,8 @@ public sealed partial class SettingsTests
                 Assert.Contains("语音模型", proxyPaneTip, StringComparison.Ordinal);
                 Assert.Contains("Calibre", proxyPaneTip, StringComparison.Ordinal);
                 Assert.Contains("软件更新", proxyPaneTip, StringComparison.Ordinal);
+                Assert.Contains("系统代理", proxyPaneTip, StringComparison.Ordinal);
+                Assert.Contains("3 秒", proxyPaneTip, StringComparison.Ordinal);
             }
             else
             {
@@ -113,6 +116,8 @@ public sealed partial class SettingsTests
                 Assert.Contains("TTS voice models", proxyPaneTip, StringComparison.Ordinal);
                 Assert.Contains("Calibre", proxyPaneTip, StringComparison.Ordinal);
                 Assert.Contains("software updates", proxyPaneTip, StringComparison.Ordinal);
+                Assert.Contains("system proxy", proxyPaneTip, StringComparison.Ordinal);
+                Assert.Contains("3 seconds", proxyPaneTip, StringComparison.Ordinal);
             }
         }
         finally

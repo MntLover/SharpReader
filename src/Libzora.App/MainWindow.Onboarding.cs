@@ -35,7 +35,7 @@ public partial class MainWindow
         });
         try
         {
-            using var setup = new CalibreSetupService(proxyAddress: TranslationGoogleProxyBox.Text);
+            using var setup = new CalibreSetupService(proxyAddress: NetworkProxyBox.Text);
             var executable = setup.LocateCalibre(CalibrePathBox.Text);
             if (executable is null)
                 executable = (await setup.InstallCalibreAsync(progress, _lifetimeCancellation.Token)).ExecutablePath;

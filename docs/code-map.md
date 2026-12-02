@@ -117,6 +117,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.Stage3ReaderAiSettings.cs` | Reader AI settings. |
 | `MainWindow.Stage3SettingsS3*.cs` | S3 settings, connection profiles, local change tracking, sync runs. |
 | `MainWindow.Stage3SettingsApp.cs` | Language, Calibre detection, autosave. |
+| `MainWindow.Settings.Proxy.cs`, `Libzora.Infrastructure/ProxyConnectivityService.cs` | Desktop `NetworkProxyBox` auto-check 3 seconds after typing stops, settings-save boundary, cancellable HTTPS probe, progress/result capsules and stale-result guards. Keep the existing persisted `Translation.GoogleProxyAddress` key compatible with old settings. |
 | `MainWindow.Stage3SettingsResources.cs` | Local font/dictionary management; About opens the built-in legal viewer. |
 | `MainWindow.Stage3SettingsPersist.cs` | Settings read/save and data-root migration. |
 | `MainWindow.Stage3Backup.cs` | Encrypted backup export/import. |

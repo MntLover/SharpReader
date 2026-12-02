@@ -28,7 +28,7 @@ public partial class MainWindow
             };
             SelectLanguageItem(UiLanguageBox, _appSettings.UiLanguage);
             CalibrePathBox.Text = _appSettings.CalibrePath;
-            TranslationGoogleProxyBox.Text = _appSettings.Translation.GoogleProxyAddress;
+            NetworkProxyBox.Text = _appSettings.Translation.GoogleProxyAddress;
             UpdateCalibreDetectionStatus();
             AiEnabledCheck.IsChecked = _appSettings.AiEnabled;
             DeleteBookAnnotationsCheck.IsChecked = _appSettings.DeleteAnnotationsWhenDeletingBook;

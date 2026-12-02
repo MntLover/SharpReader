@@ -249,7 +249,7 @@ public partial class MainWindow
         var setupFailed = false;
         try
         {
-            using var setup = new CalibreSetupService(proxyAddress: TranslationGoogleProxyBox.Text);
+            using var setup = new CalibreSetupService(proxyAddress: NetworkProxyBox.Text);
             if (installPlugin)
             {
                 var executable = await setup.InstallKfxInputAsync(

@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">AI翻訳RPM（1分あたりのリクエスト数）</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0は無制限を意味します。最大65,536。AI翻訳にのみ適用されます。</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">ネットワークプロキシアドレス</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">ピンインモデル、TTS音声モデル、Calibreのダウンロード、ソフトウェア更新に使用されます。カスタムプロキシを使用しない場合は空欄にしてください（例: http://127.0.0.1:7890）</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">ピンインモデル、TTS音声モデル、Calibreのダウンロード、ソフトウェア更新に使用されます。空欄の場合はシステムプロキシを使用します。入力を止めてから3秒後に接続を自動確認します（例: http://127.0.0.1:7890）。</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">対象言語</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">原文</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">翻訳</x:String>
@@ -3703,4 +3703,9 @@
     <x:String x:Key="Ui.Auto.4B7DD93A3F084292">削除可能なキャッシュ</x:String>
     <x:String x:Key="Ui.Auto.B2FD2E2A883CD7A2">キャッシュを削除</x:String>
     <x:String x:Key="Ui.Auto.B9E735C3181D1304">組版キャッシュとログを削除します。書籍・注釈・辞書・表紙には影響しません。</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">接続を確認</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">プロキシ接続を確認中…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">プロキシ接続を確認しました。設定が完了しました。</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">プロキシ接続を確認できませんでした。プロキシのアドレスとサービスを確認してください。</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">プロキシ接続の確認がタイムアウトしました。プロキシサービスを確認して再試行してください。</x:String>
 </ResourceDictionary>

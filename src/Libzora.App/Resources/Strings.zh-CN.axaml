@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">AI 翻译 RPM（每分钟请求数）</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0 表示不限制，最大 65536。仅 AI 翻译生效。</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">网络代理地址</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">用于拼音模型、语音模型、Calibre 下载和软件更新；留空则不使用自定义代理，例如 http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">用于拼音模型、语音模型、Calibre 下载和软件更新。留空使用系统代理；修改后停止输入 3 秒自动检查连通性，例如 http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">目标语言</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">原文</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">译文</x:String>
@@ -3697,4 +3697,9 @@
     <x:String x:Key="Ui.Auto.4B7DD93A3F084292">可清理缓存</x:String>
     <x:String x:Key="Ui.Auto.B2FD2E2A883CD7A2">清理缓存</x:String>
     <x:String x:Key="Ui.Auto.B9E735C3181D1304">清理阅读排版缓存与日志，不会影响书籍、批注、词典和封面。</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">检查连通性</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">正在检测代理连通性…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">代理连通性检测成功，设置完成。</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">代理连通性检测失败，请检查代理地址和代理服务。</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">代理连通性检测超时，请检查代理服务后重试。</x:String>
 </ResourceDictionary>

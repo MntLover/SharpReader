@@ -176,7 +176,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">RPM de tradução AI (solicitações por minuto)</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0 significa ilimitado; máximo 65.536. Aplica-se apenas à tradução AI.</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">Endereço do proxy de rede</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Usado para modelos de pinyin, modelos de voz TTS, downloads do Calibre e atualizações de software. Deixe vazio para não usar um proxy personalizado, ex. http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Usado para modelos de pinyin, modelos de voz TTS, downloads do Calibre e atualizações de software. Deixe vazio para usar o proxy do sistema. A conexão é verificada automaticamente 3 segundos após parar de digitar, ex. http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">Idioma de destino</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">Texto original</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">Tradução</x:String>
@@ -3703,4 +3703,9 @@ Instalar agora?</x:String>
     <x:String x:Key="Ui.Auto.4B7DD93A3F084292">Cache limpável</x:String>
     <x:String x:Key="Ui.Auto.B2FD2E2A883CD7A2">Limpar cache</x:String>
     <x:String x:Key="Ui.Auto.B9E735C3181D1304">Limpa o cache de diagramação e registros sem afetar livros, anotações, dicionários ou capas.</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">Verificar conexão</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">Verificando a conexão do proxy…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">Conexão do proxy verificada. Configuração concluída.</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">Falha na conexão do proxy. Verifique o endereço e o serviço do proxy.</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">A verificação do proxy excedeu o tempo limite. Verifique o serviço do proxy e tente novamente.</x:String>
 </ResourceDictionary>

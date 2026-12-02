@@ -177,7 +177,7 @@
     <x:String x:Key="Ui.Auto.2C97F5ECD0B7DBC0">AI translation RPM (requests per minute)</x:String>
     <x:String x:Key="Ui.Auto.2A33E57EC21CE3BA">0 means unlimited; maximum 65,536. Applies only to AI translation.</x:String>
     <x:String x:Key="Ui.Auto.4D6C4A7B0E6E3A11">Network proxy address</x:String>
-    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Used for pinyin models, TTS voice models, Calibre downloads, and software updates. Leave empty to use no custom proxy, e.g. http://127.0.0.1:7890</x:String>
+    <x:String x:Key="Ui.Auto.8B7B5D7E5F3A1C20">Used for pinyin models, TTS voice models, Calibre downloads, and software updates. Leave empty to use the system proxy. Connectivity is checked automatically after you stop typing for 3 seconds, e.g. http://127.0.0.1:7890</x:String>
     <x:String x:Key="Ui.Auto.966A23E84AEDEEA5">Target language</x:String>
     <x:String x:Key="Ui.Auto.354B28C853334568">Original</x:String>
     <x:String x:Key="Ui.Auto.80461C2DECC549DC">Translation</x:String>
@@ -3708,4 +3708,9 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.4B7DD93A3F084292">Clearable Cache</x:String>
     <x:String x:Key="Ui.Auto.B2FD2E2A883CD7A2">Clear Cache</x:String>
     <x:String x:Key="Ui.Auto.B9E735C3181D1304">Clears layout cache and logs without affecting books, annotations, dictionaries, or covers.</x:String>
+    <x:String x:Key="Ui.Auto.9BF3A5074622EFBE">Check connectivity</x:String>
+    <x:String x:Key="Ui.Auto.9EBD158F97171B9E">Checking proxy connectivity…</x:String>
+    <x:String x:Key="Ui.Auto.FF647813F491258C">Proxy connectivity verified. Setup complete.</x:String>
+    <x:String x:Key="Ui.Auto.1A86DA43069BE82F">Proxy connectivity check failed. Check the proxy address and service.</x:String>
+    <x:String x:Key="Ui.Auto.B0B5B5182DA87CA6">Proxy connectivity check timed out. Check the proxy service and try again.</x:String>
 </ResourceDictionary>

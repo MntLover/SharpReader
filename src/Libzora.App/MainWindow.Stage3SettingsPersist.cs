@@ -68,7 +68,7 @@ public partial class MainWindow
             ReadingMaterialsMergeSources = true,
             Translation = BookTranslationSettings.Normalize(_appSettings.Translation with
             {
-                GoogleProxyAddress = TranslationGoogleProxyBox.Text ?? string.Empty
+                GoogleProxyAddress = NetworkProxyBox.Text ?? string.Empty
             }),
             // Reader layout preferences are edited from the reader layout
             // popup; keep the saved global defaults untouched here.

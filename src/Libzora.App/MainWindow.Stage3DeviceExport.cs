@@ -77,7 +77,7 @@ public partial class MainWindow
 
         if (pending.Any(card => BookFormatConversionPolicy.Normalize(card.Book.Format) == "kfx"))
         {
-            using var calibreSetup = new CalibreSetupService(proxyAddress: TranslationGoogleProxyBox.Text);
+            using var calibreSetup = new CalibreSetupService(proxyAddress: NetworkProxyBox.Text);
             if (string.IsNullOrWhiteSpace(calibreSetup.LocateCalibre(_appSettings.CalibrePath)))
             {
                 var message = T("未安装 Calibre，无法完成此导出。请先安装 Calibre，或在设置中指定 ebook-convert.exe 后重试。");

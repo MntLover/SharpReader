@@ -2855,5 +2855,11 @@
   "确定清理阅读缓存和日志吗？书籍、批注、词典、封面和导入暂存文件不会删除。": "Limpar o cache de leitura e os registros? Livros, anotações, dicionários, capas e arquivos temporários de importação serão mantidos.",
   "正在清理缓存…": "Limpando cache…",
   "部分缓存无法清理或统计，请稍后重试。": "Alguns arquivos de cache não puderam ser limpos ou contados. Tente novamente mais tarde.",
-  "清理缓存失败：{0}": "Não foi possível limpar o cache: {0}"
+  "清理缓存失败：{0}": "Não foi possível limpar o cache: {0}",
+  "检查连通性": "Verificar conexão",
+  "正在检测代理连通性…": "Verificando a conexão do proxy…",
+  "代理连通性检测成功，设置完成。": "Conexão do proxy verificada. Configuração concluída.",
+  "代理连通性检测失败，请检查代理地址和代理服务。": "Falha na conexão do proxy. Verifique o endereço e o serviço do proxy.",
+  "代理连通性检测超时，请检查代理服务后重试。": "A verificação do proxy excedeu o tempo limite. Verifique o serviço do proxy e tente novamente.",
+  "用于拼音模型、语音模型、Calibre 下载和软件更新。留空使用系统代理；修改后停止输入 3 秒自动检查连通性，例如 http://127.0.0.1:7890": "Usado para modelos de pinyin, modelos de voz TTS, downloads do Calibre e atualizações de software. Deixe vazio para usar o proxy do sistema. A conexão é verificada automaticamente 3 segundos após parar de digitar, ex. http://127.0.0.1:7890"
 }
