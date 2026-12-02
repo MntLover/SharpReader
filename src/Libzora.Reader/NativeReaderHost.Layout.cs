@@ -356,7 +356,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
 
         if (_bitmapDirty)
         {
-            PaintPageIntoBitmap(pixelWidth, pixelHeight, scaling);
+            PaintCurrentPageBitmap(pixelWidth, pixelHeight, scaling);
             _bitmapDirty = false;
         }
 
@@ -366,6 +366,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         {
             context.DrawImage(_bitmap, new Rect(0, 0, width, height));
             NotifyPresentationFrameDrawn();
+            QueuePaginatedPixelPrewarm();
         }
     }
 }

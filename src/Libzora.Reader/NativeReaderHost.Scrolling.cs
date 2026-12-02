@@ -245,8 +245,10 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         }
 
         _bitmapDirty = true;
+        _pagePixelPrewarmDirection = Math.Sign(direction);
+        _pagePixelPrewarmTimer?.Stop();
         InvalidateVisual();
-        if (_settings.MangaMode) PrefetchVisibleImages();
+        PrefetchVisibleImages();
         EmitScroll();
         return true;
     }

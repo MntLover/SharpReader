@@ -12,7 +12,7 @@ public sealed class DesktopReaderHostFactory : IReaderHostFactory
 
     public IReaderHost Create(ReaderHostFormat format) => format switch
     {
-        ReaderHostFormat.Epub => new NativeReaderHost(),
+        ReaderHostFormat.Epub => new NativeReaderHost { UseCachedPaginatedRendering = true },
         ReaderHostFormat.Pdf => new NativePdfReaderHost(_pdfDocuments),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };

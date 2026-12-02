@@ -122,6 +122,9 @@ public partial class MainWindow
                 await turn;
                 await log.WriteLineAsync($"PASS {name} turn completed");
                 await Task.Delay(300);
+                // The native surface PNG is transparent. Also capture the whole
+                // window so the settled ink can be checked on its actual paper.
+                await SaveAnimationProbeFrameAsync(name + "-ready-window", 0, this);
             }
 
             await log.WriteLineAsync("probe completed");
