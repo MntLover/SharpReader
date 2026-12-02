@@ -33,6 +33,7 @@ public sealed partial class SettingsTests
         cards[1].SetSyncStatus(BookSyncStatus.NotDownloaded);
         cards[^1].SetSyncStatus(BookSyncStatus.NotDownloaded);
         foreach (var card in cards) scope.Window.ViewModel.Books.Add(card);
+        scope.Window.ViewModel.ShelfBooks.ReplaceAll(cards);
         await Render();
         await Until(() => cards[1].CoverImage is not null);
 
@@ -136,6 +137,8 @@ public sealed partial class SettingsTests
         {
             foreach (var card in cards)
                 scope.Window.ViewModel.Books.Add(card);
+            // The grid binds to the shelf projection, not the full book collection.
+            scope.Window.ViewModel.ShelfBooks.ReplaceAll(cards);
             await Render();
 
             await Until(() => cards.Any(card => card.CoverImage is not null));

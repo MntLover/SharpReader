@@ -79,12 +79,12 @@ public sealed partial class SettingsTests
         scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
         var center = scope.Field<Libzora.Infrastructure.BackgroundTaskCenterService>("_backgroundTasks");
         Func<CancellationToken, Task> success = _ => Task.CompletedTask;
-        await scope.Call<Task>("RecordResourceActionAsync", "导入设备字体", "思源宋体", success, CancellationToken.None);
+        await scope.Call<Task>("RecordResourceActionAsync", "导入设备字体", "思源宋体", success, CancellationToken.None, null);
         Func<CancellationToken, Task> failure = _ => Task.FromException(new IOException("设备已断开"));
-        await Assert.ThrowsAsync<IOException>(() => scope.Call<Task>("RecordResourceActionAsync", "删除设备词典", "英汉词典", failure, CancellationToken.None));
+        await Assert.ThrowsAsync<IOException>(() => scope.Call<Task>("RecordResourceActionAsync", "删除设备词典", "英汉词典", failure, CancellationToken.None, null));
         using var cancellation = new CancellationTokenSource();
         Func<CancellationToken, Task> cancel = token => { cancellation.Cancel(); return Task.FromCanceled(token); };
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scope.Call<Task>("RecordResourceActionAsync", "发送书籍到设备", "三体", cancel, cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scope.Call<Task>("RecordResourceActionAsync", "发送书籍到设备", "三体", cancel, cancellation.Token, null));
         var tasks = center.GetSnapshot();
         Assert.Contains(tasks, task => task.Status == BackgroundTaskStatus.Succeeded && task.BookTitles!.Contains("思源宋体"));
         Assert.Contains(tasks, task => task.Status == BackgroundTaskStatus.Failed && task.Error == "设备已断开" && task.BookTitles!.Contains("英汉词典") && !task.CanRetry);

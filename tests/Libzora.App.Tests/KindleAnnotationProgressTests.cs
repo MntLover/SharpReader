@@ -403,7 +403,8 @@ public sealed partial class SettingsTests
                     return true;
                 }),
                 CancellationToken.None,
-                false
+                false,
+                null
             ])!;
         await Until(() => scope.Get<TextBlock>("KindleSyncProgressPercentText").Text == "25%");
         Assert.Contains("3/10", scope.Get<TextBlock>("KindleSyncProgressStageText").Text);
