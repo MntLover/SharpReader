@@ -40,6 +40,8 @@ public partial class MainWindow
                 await RefreshPlatformDiagnosticsAsync();
             else if (ReferenceEquals(sender, SettingsLocalResourcesExpander))
                 await RefreshManagedResourcesAsync(_lifetimeCancellation.Token);
+            else if (ReferenceEquals(sender, SettingsStorageUsageExpander))
+                await RefreshStorageUsageAsync();
             else if (ReferenceEquals(sender, SettingsMcpExpander))
                 RefreshMcpExecutableStatus();
         }

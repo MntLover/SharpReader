@@ -3313,6 +3313,29 @@
                                         </StackPanel>
                                     </Border>
                                 </Expander>
+                                <Expander x:Name="SettingsStorageUsageExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Storage.Title}" Tag="{DynamicResource Ui.Storage.Description}" AutomationProperties.Name="{DynamicResource Ui.Storage.Title}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
+                                    <StackPanel Spacing="12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <TextBlock Text="{DynamicResource Ui.Storage.Total}" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="StorageUsageTotalText" Grid.Column="1" FontSize="18" FontWeight="SemiBold" Text="—" />
+                                        </Grid>
+                                        <Grid x:Name="StorageUsageBar" Height="12" ClipToBounds="True" Background="{DynamicResource PressedBrush}" />
+                                        <TextBlock Text="{DynamicResource Ui.Storage.Breakdown}" FontWeight="SemiBold" />
+                                        <StackPanel x:Name="StorageUsageRows" Spacing="7" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="{DynamicResource Ui.Storage.Clearable}" />
+                                                <TextBlock x:Name="StorageUsageClearableText" Text="—" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" />
+                                            </StackPanel>
+                                            <Button x:Name="StorageUsageClearButton" Grid.Column="1" Content="{DynamicResource Ui.Storage.Clear}" AutomationProperties.Name="{DynamicResource Ui.Storage.Clear}" Click="StorageUsageClearButton_Click" IsEnabled="False" />
+                                        </Grid>
+                                        <TextBlock Text="{DynamicResource Ui.Storage.ClearHelp}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button x:Name="StorageUsageRefreshButton" Classes="quiet" Content="{DynamicResource Ui.Storage.Refresh}" AutomationProperties.Name="{DynamicResource Ui.Storage.Refresh}" Click="StorageUsageRefreshButton_Click" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="StorageUsageStatusText" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Expander>
                                 <Expander x:Name="SettingsDataDirectoryExpander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.95AD5BF35F521BC6}" Tag="{DynamicResource Ui.Auto.42B74722A4C077FE}" AutomationProperties.Name="{DynamicResource Ui.Auto.95AD5BF35F521BC6}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border>
                                         <StackPanel Spacing="8">

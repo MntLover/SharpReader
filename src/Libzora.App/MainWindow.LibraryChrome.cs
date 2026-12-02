@@ -182,6 +182,7 @@ public partial class MainWindow
         }
 
         RefreshLanguageSelectors();
+        RenderStorageUsage();
         RefreshLocalizedStatusTexts();
         RefreshInteractiveControlToolTips();
         UpdateReaderNavigationLabels();
