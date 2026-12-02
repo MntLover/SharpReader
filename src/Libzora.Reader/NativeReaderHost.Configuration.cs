@@ -93,6 +93,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             anchorPageStart = readingAnchor is { TextOffset: >= 0, ImageIndex: null };
         }
         var modeChanged = settings.MangaMode != _settings.MangaMode || settings.FlowMode != _settings.FlowMode;
+        if (_settings != settings || _showVerticalDebugBoxes != showVerticalDebugBoxes)
+            InvalidatePaginatedPreload();
         _presentation = DerivePresentation(settings);
         _settings = settings;
         _showVerticalDebugBoxes = showVerticalDebugBoxes;

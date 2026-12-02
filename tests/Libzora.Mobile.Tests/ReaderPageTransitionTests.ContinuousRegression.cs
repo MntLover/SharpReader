@@ -278,7 +278,8 @@ public sealed partial class ReaderPageTransitionTests
         public double NextStart => (double)typeof(NativeReaderHost)
             .GetProperty("ContinuousNextChapterStartY", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Host)!;
 
-        public static async Task<ScrollFixture> Create(int[] paragraphs, int flow = 0)
+        public static async Task<ScrollFixture> Create(int[] paragraphs, int flow = 0,
+            Action<NativeReaderHost>? configureHost = null)
         {
             var root = Path.Combine(Path.GetTempPath(), "libzora-scroll-regression-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
@@ -306,6 +307,7 @@ public sealed partial class ReaderPageTransitionTests
             }
             SetField(reader, "_epubDocument", new EpubReaderDocument(root, chapters, [], ["第一章", "第二章", "第三章"]));
             var host = new NativeReaderHost { Focusable = false, UseCachedScrollRendering = true };
+            configureHost?.Invoke(host);
             SetField(reader, "_readerHost", host);
             reader.FindControl<ContentControl>("ReaderHostSlot")!.Content = host;
             var window = new Window { Width = 390, Height = 844, Content = reader };
@@ -322,11 +324,18 @@ public sealed partial class ReaderPageTransitionTests
             return fixture;
         }
 
-        public async Task Navigate(int chapter, bool partial = false, string? fragment = null)
+        public async Task Navigate(int chapter, bool partial = false, string? fragment = null,
+            IEnumerable<string>? navigationFragments = null)
         {
             SetField(Reader, "_chapterIndex", chapter);
             Host.SetScrollNextChapterPath(chapter + 1 < Chapters.Length ? Chapters[chapter + 1] : null);
             Host.SetScrollPreviousChapterPath(chapter > 0 ? Chapters[chapter - 1] : null);
+            if (Host.PaginatedChapterPreloadEnabled)
+            {
+                Host.SetNavigationFragments(navigationFragments ?? []);
+                Host.SetPaginatedChapterNeighbors(Chapters[chapter], chapter > 0 ? Chapters[chapter - 1] : null,
+                    [], chapter + 1 < Chapters.Length ? Chapters[chapter + 1] : null, []);
+            }
             var target = new Uri(Chapters[chapter] + (fragment is null ? "" : "#" + fragment));
             var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             void Completed(object? sender, ReaderNavigationCompletedEventArgs args)
@@ -347,6 +356,8 @@ public sealed partial class ReaderPageTransitionTests
         {
             Host.WebMessageReceived -= _handler;
             Host.Stop();
+            try { await Host.PaginatedPreloadIdleTask; }
+            catch (OperationCanceledException) { }
             await Reader.PauseAsync();
             Window.Close();
             await Render();

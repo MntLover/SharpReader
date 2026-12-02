@@ -40,6 +40,8 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
         }
 
         ++_configurationVersion;
+        if (_settings != settings || _showVerticalDebugBoxes != showVerticalDebugBoxes)
+            InvalidatePaginatedPreload();
         // Apply the book's settings before the background layout. Configuring
         // only after NavigationCompleted would compose the first chapter twice,
         // with the second (potentially large) pass blocking the UI thread.

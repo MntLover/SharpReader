@@ -98,6 +98,7 @@ public partial class ReaderPage
         if (_turning) return;
         var turnId = ++_activeTurnId;
         _turning = true;
+        var turnStarted = Stopwatch.GetTimestamp();
         CancellationTokenSource? transitionCts = null;
         Task? transitionTask = null;
         try
@@ -106,9 +107,11 @@ public partial class ReaderPage
             await CancelAndAwaitActiveTransitionAsync();
             MarkNativeNavigation();
             _tts?.NotifyManualNavigation();
-            // A destination already in the composed prefix can turn immediately;
-            // only crossing its edge needs the rest of a long chapter.
-            if (_readerHost is not NativeReaderHost cached || !cached.CanTurn(direction))
+            // A page inside the prefix, or a backward handoff from its actual
+            // first page, does not require the outgoing chapter's full layout.
+            if (_readerHost is not NativeReaderHost cached || (!cached.CanTurn(direction)
+                && !(direction < 0 && cached.PaginatedChapterPreloadEnabled && cached.IsPaginated
+                    && !_layout.MangaMode && cached.CurrentPage == 0 && !cached.IsNavigationPending)))
                 await EnsureLayoutCompleteAsync();
             if (_isPdf && (_pdfPage + direction < 1 || _pdfPage + direction > _pdfPageCount))
             {
@@ -145,7 +148,10 @@ public partial class ReaderPage
                 }
                 if (_readerHost is not NativeReaderHost host) return false;
                 if (!host.TurnPage(direction))
+                {
                     await GoToChapterAsync(host, _chapterIndex + direction, fromEnd: direction < 0, direction);
+                    TraceChapterTurnStage("animation_ready", direction, turnStarted);
+                }
                 contentSwitched = true;
                 return true;
             }, transitionToken, durationScale: MobileReaderPagingPolicy.PageAnimationDurationScale(
@@ -192,15 +198,28 @@ public partial class ReaderPage
             host.PrepareContinuousScrollHandoff(handoffDown: true, carryDownOffset: carryOffset);
         else if (continuousHandoffUp)
             host.PrepareContinuousScrollHandoff(carryUpDelta: carryUpDelta);
+        var chapterStarted = Stopwatch.GetTimestamp();
+        // The last page requires exact full pagination. Do not compose a prefix
+        // first just to throw it away immediately on an opted-in cache miss.
+        var paginatedFromEnd = host.PaginatedChapterPreloadEnabled && host.IsPaginated && !_layout.MangaMode && fromEnd;
         if (!await NavigateToChapterAsync(host, chapter, new Uri(_epubDocument.Chapters[chapter]),
-                allowPartialCompose: !continuousHandoffUp)) return;
+                allowPartialCompose: !continuousHandoffUp && !paginatedFromEnd)) return;
+        TraceChapterTurnStage("chapter_ready", direction, chapterStarted);
         if (fromEnd && !continuousHandoffUp)
         {
             await EnsureLayoutCompleteAsync();
             host.SeekToBoundary(toEnd: true);
         }
+        TraceChapterTurnStage("target_positioned", direction, chapterStarted);
         UpdateEpubLabels();
         _ = SaveProgressSoonAsync(force: true);
+    }
+
+    [Conditional("DEBUG")]
+    private static void TraceChapterTurnStage(string stage, int direction, long started)
+    {
+        if (Environment.GetEnvironmentVariable("LIBZORA_READER_PAGE_METRICS") != "1") return;
+        Console.WriteLine($"[Libzora.PageTurn] stage={stage} direction={direction} elapsed_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F2}");
     }
 
     private void ShowEdgeNotice(int direction) =>

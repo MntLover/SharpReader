@@ -603,6 +603,7 @@ public sealed partial class NativeReaderHost : Control, IReaderHost, IReaderPage
             return;
         }
 
+        InvalidatePaginatedPreload();
         PreservePositionForViewportChange();
         _relayoutTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(70), DispatcherPriority.Background, async (_, _) =>
         {
