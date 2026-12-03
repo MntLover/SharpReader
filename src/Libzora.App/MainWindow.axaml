@@ -637,7 +637,6 @@
                                     <Button x:Name="AllBooksButton"
                                             Classes="sidebarItem active"
                                             AutomationProperties.Name="{DynamicResource Ui.Auto.FAFE70E30BE14271}"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.AA12555D73B23489}"
                                             Click="ShowAllBooksButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
                                             <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.FAFE70E30BE14271}" />
@@ -655,7 +654,6 @@
                                     <Button x:Name="KindleBooksButton"
                                             Classes="sidebarItem"
                                             AutomationProperties.Name="{DynamicResource Ui.Auto.EC63017A628AB5D9}"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.4897495CB792933E}"
                                             Click="KindleBooksButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
                                             <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.EC63017A628AB5D9}" />
@@ -692,7 +690,6 @@
                                     <Button x:Name="FontManagementButton"
                                             Classes="sidebarItem"
                                             AutomationProperties.Name="{DynamicResource Ui.Auto.A654447A8C906AB1}"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.2E572B6D78B5FE75}"
                                             Click="FontManagementButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
                                             <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.A654447A8C906AB1}" />
@@ -701,7 +698,6 @@
                                     <Button x:Name="DictionaryManagementButton"
                                             Classes="sidebarItem"
                                             AutomationProperties.Name="{DynamicResource Ui.Auto.8B62411F753D8465}"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.27D8F6DDB26F435B}"
                                             Click="DictionaryManagementButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
                                             <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.8B62411F753D8465}" />
@@ -729,7 +725,6 @@
                                     <Button x:Name="ReaderNotesNavigationButton"
                                             Classes="sidebarItem"
                                             AutomationProperties.Name="{DynamicResource Ui.Auto.8A7525B1492FB848}"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.477A9BD5C415C9E7}"
                                             Click="ReaderNotesNavigationButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
                                             <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.8A7525B1492FB848}" />
@@ -738,7 +733,6 @@
                                     <Button x:Name="ReadingDashboardButton"
                                             Classes="sidebarItem"
                                             AutomationProperties.Name="{DynamicResource Ui.Auto.440C143379A34160}"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.A6F23A1728A8C25E}"
                                             Click="ReadingDashboardButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
                                             <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.440C143379A34160}" />
