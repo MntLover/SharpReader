@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">《{0}》將移入回收站，書籍檔案可恢復。</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">將永久刪除批註 {0} 條、筆記（含讀後思考）{1} 條、書籤 {2} 條、閱讀進度 {3} 條，共 {4} 條；閱讀時長、閱讀設定和其他關聯資料也會清除。這些資料刪除後無法恢復。</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">僅刪除這本本機書籍，裝置上的書籍和記錄不受影響。</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">刪除書籍及閱讀資料</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">返回書庫</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">返回筆記</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">返回閱讀資料</x:String>

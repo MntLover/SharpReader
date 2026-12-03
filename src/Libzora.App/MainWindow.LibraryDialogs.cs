@@ -31,9 +31,15 @@ public partial class MainWindow
 {
     private Action? _confirmationDetailAction;
 
-    private async Task<bool> ConfirmAsync(string title, string message, string? primaryText = null,
+    private Task<bool> ConfirmAsync(string title, string message, string? primaryText = null,
         CancellationToken cancellationToken = default, bool allowDiagnosticAutoConfirm = true,
-        string? cancelText = null, Action? onViewDetails = null, string? detailText = null)
+        string? cancelText = null, Action? onViewDetails = null, string? detailText = null) =>
+        ConfirmCoreAsync(title, message, primaryText, cancellationToken, allowDiagnosticAutoConfirm,
+            cancelText, onViewDetails, detailText);
+
+    private async Task<bool> ConfirmCoreAsync(string title, string message, string? primaryText = null,
+        CancellationToken cancellationToken = default, bool allowDiagnosticAutoConfirm = true,
+        string? cancelText = null, Action? onViewDetails = null, string? detailText = null, bool destructive = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (allowDiagnosticAutoConfirm && Environment.GetEnvironmentVariable("LIBZORA_SEND_DIAG") == "1") return true;
@@ -45,6 +51,8 @@ public partial class MainWindow
         PdfAnnotTrace.Write($"ConfirmAsync open title={title}");
         ConfirmationTitleText.Text = title;
         ConfirmationMessageText.Text = message;
+        ConfirmationWarningIcon.IsVisible = destructive;
+        ConfirmationOkButton.Classes.Set("destructive", destructive);
         var previousCancelText = ConfirmationCancelButton.Content;
         if (cancelText is not null) ConfirmationCancelButton.Content = cancelText;
         ConfirmationOkButton.Content = primaryText
@@ -74,6 +82,8 @@ public partial class MainWindow
                 if (KindleSyncDiffDetailsOverlay is not null) KindleSyncDiffDetailsOverlay.IsVisible = false;
                 ConfirmationOverlay.IsVisible = false;
                 ConfirmationCancelButton.Content = previousCancelText;
+                ConfirmationWarningIcon.IsVisible = false;
+                ConfirmationOkButton.Classes.Remove("destructive");
             }
         }
     }

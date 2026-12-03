@@ -1,4 +1,8 @@
 {
+  "《{0}》将移入回收站，书籍文件可恢复。": "«{0}» verrà spostato nel cestino. I file del libro potranno essere ripristinati.",
+  "将永久删除批注 {0} 条、笔记（含读后思考）{1} 条、书签 {2} 条、阅读进度 {3} 条，共 {4} 条；阅读时长、阅读设置和其他关联数据也会清除。这些数据删除后不可恢复。": "Verranno eliminati definitivamente {0} annotazioni, {1} note (incluse le riflessioni sul libro), {2} segnalibri e {3} posizioni di lettura: {4} record in totale. Verranno cancellati anche il tempo di lettura, le impostazioni di lettura e gli altri dati associati. Questi dati non potranno essere ripristinati.",
+  "仅删除这本本地书籍，设备上的书籍和记录不受影响。": "Verrà eliminato solo questo libro locale. I libri e i record sul dispositivo non saranno interessati.",
+  "删除书籍及阅读数据": "Elimina libro e dati di lettura",
   "高级排版设置": "Impostazioni tipografiche avanzate",
   "阅读辅助": "Ausili alla lettura",
   "{0} 个书签": "{0} segnalibri",

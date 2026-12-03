@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">《{0}》将移入回收站，书籍文件可恢复。</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">将永久删除批注 {0} 条、笔记（含读后思考）{1} 条、书签 {2} 条、阅读进度 {3} 条，共 {4} 条；阅读时长、阅读设置和其他关联数据也会清除。这些数据删除后不可恢复。</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">仅删除这本本地书籍，设备上的书籍和记录不受影响。</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">删除书籍及阅读数据</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">返回书库</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">返回笔记</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">返回阅读数据</x:String>

@@ -26,6 +26,7 @@ namespace Libzora;
 public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDisposable
 {
     private bool _isExpanded;
+    private bool _isRowSelected;
     private bool _suppressSelectionNotification;
     private readonly string _bookTitleSource;
 
@@ -67,6 +68,28 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
         }
     }
 
+    // Titles can merge several editions or local/device sources. Never infer a
+    // deletion target from the title, or delete more than one local book.
+    public Guid? LocalBookId
+    {
+        get
+        {
+            var ids = Items.SelectMany(item => item.SourceItems)
+                .Select(item => item.LocalAnnotation?.BookId ?? item.LocalBookmark?.BookId ?? item.LocalReflection?.BookId)
+                .OfType<Guid>().Distinct().Take(2).ToArray();
+            return ids.Length == 1 ? ids[0] : null;
+        }
+    }
+    public bool CanDeleteBook => LocalBookId is not null;
+    public bool IsRowSelected
+    {
+        get => _isRowSelected;
+        set
+        {
+            if (SetProperty(ref _isRowSelected, value)) OnPropertyChanged(nameof(IsHeaderSelected));
+        }
+    }
+    public bool IsHeaderSelected => IsRowSelected || IsSelected;
     public ReadingMaterialSource Source { get; }
     public bool IsMixedSource { get; }
     public bool HasDeletedBook => Items.Any(item => item.IsDeletedBook);
@@ -102,6 +125,7 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
                 _suppressSelectionNotification = false;
             }
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsHeaderSelected));
         }
     }
     public bool IsExpanded
@@ -130,7 +154,10 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
     {
         if (!_suppressSelectionNotification
             && (e.PropertyName is null || e.PropertyName == nameof(Stage3ReadingMaterialViewModel.IsSelected)))
+        {
             OnPropertyChanged(nameof(IsSelected));
+            OnPropertyChanged(nameof(IsHeaderSelected));
+        }
     }
 
     public void Dispose()

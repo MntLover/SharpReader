@@ -112,7 +112,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.KindleAnnotationSync.cs` | Kindle USB highlights, notes and bookmarks sync UI. |
 | `MainWindow.KindleFullSync.cs` | Unified Kindle USB two-way sync, rechecking bookmarks/highlights/notes for newly shared books after transfer. |
 | `MainWindow.KindleDiffDetails.cs` | Per-book Kindle sync difference details overlay shown from annotation and two-way sync confirmation prompts. |
-| `MainWindow.Stage3ReadingMaterials.cs`, `.Actions.cs`, `.Kindle.cs`, `.Projection.cs` | Collected highlights, bookmarks and notes; source/type filtering, proven dual-source display merging with selectable underlying records and distinct source badges, delete/export actions, coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. |
+| `MainWindow.Stage3ReadingMaterials.cs`, `.Actions.cs`, `.Kindle.cs`, `.Projection.cs`, `.BookDeletion.cs` | Collected highlights, bookmarks and notes; source/type filtering, proven dual-source display merging with selectable underlying records and distinct source badges, delete/export actions, coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. |
 | `MainWindow.Stage3DeviceResources.cs` | Device fonts and dictionaries. |
 | `MainWindow.Stage3Dashboard.cs` | Reading dashboard, diagnostics, library trash. |
 | `MainWindow.Stage3ReaderAiSettings.cs` | Reader AI settings. |

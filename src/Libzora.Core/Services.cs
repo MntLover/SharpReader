@@ -85,6 +85,12 @@ public interface IBookLibraryService
     Task<string?> EnsurePdfCoverAsync(Guid bookId, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     Task DeleteFileAsync(Guid bookId, Guid bookFileId, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid bookId, CancellationToken cancellationToken = default);
+    Task<BookDeletionSummary> GetDeletionSummaryAsync(Guid bookId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("Book deletion summaries are not supported by this library.");
+    Task DeleteAsync(Guid bookId, BookDeletionMode mode, CancellationToken cancellationToken = default) =>
+        mode == BookDeletionMode.PreserveReadingMaterials
+            ? DeleteAsync(bookId, cancellationToken)
+            : throw new NotSupportedException("Complete reading data deletion is not supported by this library.");
     Task<BookBatchDeleteResult> DeleteBatchAsync(
         IReadOnlyList<Guid> bookIds,
         CancellationToken cancellationToken = default);

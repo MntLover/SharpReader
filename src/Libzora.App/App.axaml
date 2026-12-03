@@ -3474,6 +3474,21 @@
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
         </Style>
+        <!-- The notes book header owns the whole row fill, including the cover.
+             Suppress the nested toggle's partial Fluent/quiet hover rectangle. -->
+        <Style Selector="Button.readingMaterialBookToggle:pointerover, Button.readingMaterialBookToggle:pressed">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.destructive">
+            <Setter Property="Background" Value="{DynamicResource PaperBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+        </Style>
+        <Style Selector="Button.destructive:pointerover, Button.destructive:pressed">
+            <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PaperBrush}" />
+        </Style>
         <StyleInclude Source="avares://Libzora.App/ReaderAppearanceStyles.axaml" />
         <Style Selector="Button:focus-visible">
             <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />

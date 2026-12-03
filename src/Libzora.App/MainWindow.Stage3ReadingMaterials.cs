@@ -444,7 +444,10 @@ public partial class MainWindow
     private void ReadingMaterialGroupToggleButton_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: Stage3ReadingMaterialGroupViewModel group })
+        {
+            SelectReadingMaterialBookRow(group);
             group.IsExpanded = !group.IsExpanded;
+        }
     }
 
     private void MarkReadingMaterialsDirty()

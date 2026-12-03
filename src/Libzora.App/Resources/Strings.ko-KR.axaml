@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">‘{0}’이(가) 휴지통으로 이동합니다. 책 파일은 복원할 수 있습니다.</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">주석 {0}개, 메모(독후 감상 포함) {1}개, 북마크 {2}개, 읽기 위치 {3}개, 총 {4}개 기록을 영구 삭제합니다. 읽기 시간, 읽기 설정 및 기타 관련 데이터도 삭제됩니다. 이 데이터는 복원할 수 없습니다.</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">이 로컬 책만 삭제합니다. 기기의 책과 기록에는 영향을 주지 않습니다.</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">책과 읽기 데이터 삭제</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">라이브러리로 돌아가기</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">노트로 돌아가기</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">독서 활동으로 돌아가기</x:String>
