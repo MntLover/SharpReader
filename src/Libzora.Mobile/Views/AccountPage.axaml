@@ -11,24 +11,32 @@
       <TextBlock Grid.Column="1" Classes="title" Text="用户账号" VerticalAlignment="Center" Margin="2,0,0,0" />
     </Grid>
     <ScrollViewer Grid.Row="1" Name="FormScroller">
-      <StackPanel Margin="24,24,24,20" Spacing="14">
+      <StackPanel Margin="24,20,24,20" Spacing="16">
         <TextBlock Name="RestartText" Classes="muted" FontSize="12" Text="区域已切换，请重新打开应用后使用该区域的独立书库和同步。"
                    TextWrapping="Wrap" IsVisible="False" />
-        <StackPanel Name="AccountPanel" IsVisible="False" Spacing="10">
-          <TextBlock Classes="muted" Text="已登录" />
-          <TextBlock Name="UsernameText" Classes="title" />
-          <TextBlock Name="ServerText" Classes="muted" TextWrapping="Wrap" />
-          <TextBlock Name="ExpiryText" Classes="muted" />
-          <StackPanel Spacing="6">
-            <TextBlock Name="EmailVerifiedText" Classes="muted" FontSize="12" TextWrapping="Wrap" />
-            <Button Name="SendEmailCodeButton" Classes="secondary" Content="发送验证码" Click="OnSendEmailCodeClick" IsVisible="False" />
-            <StackPanel Name="EmailCodePanel" IsVisible="False" Spacing="6">
-              <TextBox Name="EmailCodeBox" MaxLength="8" PlaceholderText="邮箱验证码"
-                       TextInputOptions.ContentType="Digits" TextInputOptions.AutoCapitalization="False"
-                       TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
-              <Button Name="ConfirmEmailCodeButton" Classes="secondary" Content="确认验证" Click="OnConfirmEmailCodeClick" />
+        <StackPanel Name="AccountPanel" IsVisible="False">
+          <Border Background="{DynamicResource SunkBrush}" CornerRadius="16" Padding="14">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Name="UsernameText" Classes="title" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="已登录" VerticalAlignment="Center" />
+              </Grid>
+              <TextBlock Name="ServerText" Classes="muted" TextWrapping="Wrap" />
+              <TextBlock Name="ExpiryText" Classes="muted" FontSize="12" />
+              <TextBlock Name="AccountMembershipStateText" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+              <Border Height="1" Background="{DynamicResource DividerBrush}" />
+              <StackPanel Spacing="6">
+                <TextBlock Name="EmailVerifiedText" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                <Button Name="SendEmailCodeButton" Classes="secondary" Content="发送验证码" Click="OnSendEmailCodeClick" IsVisible="False" />
+                <StackPanel Name="EmailCodePanel" IsVisible="False" Spacing="6">
+                  <TextBox Name="EmailCodeBox" MaxLength="8" PlaceholderText="邮箱验证码"
+                           TextInputOptions.ContentType="Digits" TextInputOptions.AutoCapitalization="False"
+                           TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
+                  <Button Name="ConfirmEmailCodeButton" Classes="secondary" Content="确认验证" Click="OnConfirmEmailCodeClick" />
+                </StackPanel>
+              </StackPanel>
             </StackPanel>
-          </StackPanel>
+          </Border>
         </StackPanel>
         <StackPanel Name="SignInPanel" Spacing="14">
           <c:NativeSegmentGroup>
@@ -106,47 +114,69 @@
             <Button Name="ResetCancelButton" Classes="secondary" Content="返回登录" Click="OnResetCancelClick" />
           </StackPanel>
         </StackPanel>
-        <StackPanel Name="MembershipPanel" IsVisible="False" Spacing="12">
-          <TextBlock Classes="title" Text="会员与设备" />
-          <TextBlock Name="MembershipSummary" TextWrapping="Wrap" />
-          <TextBlock Name="MembershipStatus" Classes="muted" TextWrapping="Wrap" />
-          <TextBlock Classes="muted" FontSize="12" Text="Free 保留完整本地阅读。7 天试用订阅与买断订阅解锁相同的自备 S3 / WebDAV 多端同步功能；买断永久有效。所有方案均不提供官方云存储或官方云同步。试用到期不删除本地书库或自备存储数据，每个账号最多登录 6 台设备。" TextWrapping="Wrap" />
-          <Border Name="TrialCard" IsVisible="False" Background="{DynamicResource SunkBrush}" CornerRadius="18" Padding="16">
-            <StackPanel Spacing="7">
-              <TextBlock Classes="label" FontSize="16" Text="7 天试用订阅" />
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="每账号仅可主动领取一次。试用与买断同步功能相同；试用到期只停用同步，不删除本地或自备存储数据。" />
-              <ToggleSwitch Name="TrialClaimSwitch" OnContent="试用已领取" OffContent="领取 7 天免费试用" IsCheckedChanged="OnTrialClaimChanged" />
-              <TextBlock Name="TrialStatusText" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+        <StackPanel Name="MembershipPanel" IsVisible="False" Spacing="14">
+          <ProgressBar Name="MembershipLoadingBar" Height="2" IsIndeterminate="True" IsVisible="False" />
+          <Border Name="DevicesSection" Background="{DynamicResource SunkBrush}" CornerRadius="16" Padding="14">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Name="DevicesHeaderText" Classes="title" Text="已登录设备" VerticalAlignment="Center" />
+                <Button Name="DevicesRetryButton" Grid.Column="1" Classes="secondary" Content="重试"
+                        Click="OnMembershipRefreshClick" IsVisible="False" />
+              </Grid>
+              <TextBlock Name="DevicesStatusText" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+              <StackPanel Name="DeviceListPanel" Spacing="10" />
             </StackPanel>
           </Border>
-          <Button Classes="secondary" Content="刷新会员与设备" Click="OnMembershipRefreshClick" />
-          <StackPanel Name="DeviceListPanel" Spacing="10" />
-          <TextBlock Name="PlansRegionText" Classes="muted" FontSize="12" />
-          <StackPanel Name="ActivationPanel" Spacing="12">
-            <TextBlock Classes="label" Text="买断订阅 · ¥88 永久" />
-            <TextBlock Name="NoRefundPolicyText" Classes="muted" FontSize="12" Text="买断订阅为一次性购买，无自动续费。购买与退款适用购买渠道规则及当地法律。" TextWrapping="Wrap" />
-            <TextBlock Classes="muted" FontSize="12" Text="买断权益直接绑定账号，开通后刷新即可使用。服务端仅验证功能权益，不处理支付或订单。" TextWrapping="Wrap" />
-            <Button Name="LifetimeRightsButton" Classes="secondary" Content="刷新权益" Click="OnMembershipRefreshClick" />
-          </StackPanel>
-        </StackPanel>
-        <StackPanel Name="CloseAccountSection" IsVisible="False" Spacing="10">
-          <TextBlock Classes="label" Text="账号安全" />
-          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                     Text="注销后当前账号不可再使用，所有已登录设备将下线，此操作不可撤销；本机已保存的书籍不会被删除。" />
-          <Button Name="OpenCloseAccountButton" Classes="secondary" Content="注销账号" Click="OnOpenCloseAccountClick" />
-          <Border Name="CloseAccountFormBorder" IsVisible="False" Background="{DynamicResource SunkBrush}" CornerRadius="16" Padding="14">
-            <StackPanel Spacing="10">
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="请输入当前密码并输入“注销账号”以确认注销。" />
-              <TextBox Name="ClosePasswordBox" PasswordChar="•" MaxLength="128" PlaceholderText="当前登录密码"
-                       TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
-                       TextInputOptions.AutoCapitalization="False" TextInputOptions.ShowSuggestions="False" />
-              <TextBox Name="CloseConfirmationBox" MaxLength="32" PlaceholderText="输入“注销账号”确认"
-                       TextInputOptions.AutoCapitalization="False" TextInputOptions.ShowSuggestions="False" />
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                <Button Name="CancelCloseAccountButton" Classes="secondary" Content="取消" Click="OnCancelCloseAccountClick" />
-                <Button Grid.Column="1" Name="ConfirmCloseAccountButton" Classes="primary" Content="确认注销账号" Click="OnConfirmCloseAccountClick" />
+          <Border Background="{DynamicResource SunkBrush}" CornerRadius="16" Padding="14">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Name="PlansRegionText" Classes="title" VerticalAlignment="Center" />
+                <Button Name="MembershipRetryButton" Grid.Column="1" Classes="secondary" Content="重试"
+                        Click="OnMembershipRefreshClick" IsVisible="False" />
               </Grid>
+              <TextBlock Name="MembershipSummary" TextWrapping="Wrap" />
+              <TextBlock Name="MembershipStatus" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+              <TextBlock Classes="muted" FontSize="12" Text="Free 保留完整本地阅读。7 天试用订阅与买断订阅解锁相同的自备 S3 / WebDAV 多端同步功能；买断永久有效。所有方案均不提供官方云存储或官方云同步。试用到期不删除本地书库或自备存储数据，每个账号最多登录 6 台设备。" TextWrapping="Wrap" />
+              <Border Name="TrialCard" IsVisible="False" Background="{DynamicResource SurfaceBrush}" CornerRadius="14" Padding="12">
+                <StackPanel Spacing="7">
+                  <TextBlock Classes="label" FontSize="16" Text="7 天试用订阅" />
+                  <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="每账号仅可主动领取一次。试用与买断同步功能相同；试用到期只停用同步，不删除本地或自备存储数据。" />
+                  <ToggleSwitch Name="TrialClaimSwitch" OnContent="试用已领取" OffContent="领取 7 天免费试用" IsCheckedChanged="OnTrialClaimChanged" />
+                  <TextBlock Name="TrialStatusText" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+                </StackPanel>
+              </Border>
+              <StackPanel Name="ActivationPanel" Spacing="10">
+                <TextBlock Classes="label" Text="买断订阅 · ¥88 永久" />
+                <TextBlock Name="NoRefundPolicyText" Classes="muted" FontSize="12" Text="买断订阅为一次性购买，无自动续费。购买与退款适用购买渠道规则及当地法律。" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" FontSize="12" Text="买断权益直接绑定账号，开通后刷新即可使用。服务端仅验证功能权益，不处理支付或订单。" TextWrapping="Wrap" />
+                <Button Name="LifetimeRightsButton" Classes="secondary" Content="刷新权益" Click="OnMembershipRefreshClick" />
+              </StackPanel>
+              <Button Name="MembershipSectionRefreshButton" Classes="secondary" Content="刷新会员与设备" Click="OnMembershipRefreshClick" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel Name="CloseAccountSection" IsVisible="False">
+          <Border Background="{DynamicResource SunkBrush}" CornerRadius="16" Padding="14">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="label" Text="账号安全" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="注销后当前账号不可再使用，所有已登录设备将下线，此操作不可撤销；本机已保存的书籍不会被删除。" />
+              <Button Name="OpenCloseAccountButton" Classes="secondary" Content="注销账号" Click="OnOpenCloseAccountClick" />
+              <Border Name="CloseAccountFormBorder" IsVisible="False" Background="{DynamicResource SurfaceBrush}" CornerRadius="14" Padding="12">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                             Text="请输入当前密码并输入“注销账号”以确认注销。" />
+                  <TextBox Name="ClosePasswordBox" PasswordChar="•" MaxLength="128" PlaceholderText="当前登录密码"
+                           TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"
+                           TextInputOptions.AutoCapitalization="False" TextInputOptions.ShowSuggestions="False" />
+                  <TextBox Name="CloseConfirmationBox" MaxLength="32" PlaceholderText="输入“注销账号”确认"
+                           TextInputOptions.AutoCapitalization="False" TextInputOptions.ShowSuggestions="False" />
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Name="CancelCloseAccountButton" Classes="secondary" Content="取消" Click="OnCancelCloseAccountClick" />
+                    <Button Grid.Column="1" Name="ConfirmCloseAccountButton" Classes="primary" Content="确认注销账号" Click="OnConfirmCloseAccountClick" />
+                  </Grid>
+                </StackPanel>
+              </Border>
             </StackPanel>
           </Border>
         </StackPanel>

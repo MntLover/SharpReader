@@ -1268,5 +1268,20 @@
   "此网络待验证的注册过多，请稍后再试。": "Demasiados registros pendientes en esta red. Inténtalo más tarde.",
   "注册已完成，请返回登录。": "El registro ya se ha completado. Vuelve al inicio de sesión.",
   "请先退出当前账号后再注册。": "Cierra la sesión de la cuenta actual antes de registrarte.",
-  "请先完成邮箱验证码验证后再登录。": "Verifica el código de tu correo antes de iniciar sesión."
+  "请先完成邮箱验证码验证后再登录。": "Verifica el código de tu correo antes de iniciar sesión.",
+  "会员信息暂不可用": "Datos de membresía no disponibles",
+  "会员信息读取超时": "Tiempo agotado al cargar la membresía",
+  "读取会员信息超时，请重试。": "Se agotó el tiempo al cargar la membresía. Inténtalo de nuevo.",
+  "设备信息暂不可用": "Datos de dispositivos no disponibles",
+  "设备信息读取超时": "Tiempo agotado al cargar los dispositivos",
+  "正在读取设备信息…": "Cargando dispositivos…",
+  "已登录设备 · {0} 台": "Dispositivos conectados · {0}",
+  "{0} / {1} 台 · {2}": "{0} / {1} · {2}",
+  "设备名额已满": "Límite de dispositivos alcanzado",
+  "试用剩余 {0} 天": "Prueba · quedan {0} días",
+  "试用不足 1 天": "Prueba · menos de 1 día",
+  "永久买断": "Compra de por vida",
+  "重试读取会员信息": "Reintentar carga de membresía",
+  "重试读取设备信息": "Reintentar carga de dispositivos",
+  "注销后所有设备将退出登录，本地书库不受影响。": "Se cerrará sesión en todos los dispositivos. Tu biblioteca local se conservará."
 }

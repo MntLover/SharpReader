@@ -6,17 +6,21 @@ struct NativeMembershipSections: View {
     var signingOut = false
     var accountStatus = ""
     @State private var details: DeviceFeatureStatus?
+    @State private var loadState: NativeMembershipLoadState = .idle
     @State private var status = ""
     @State private var busy = false
+    @State private var loadGeneration = 0
     @State private var task: Task<Void, Never>?
     @State private var kickTarget: AccountDevice?
+
+    private static let refreshTimeoutNanoseconds: UInt64 = 10_000_000_000
 
     var body: some View {
         Group {
             Section {
                 NativeAccountHeader(account: store.account, membership: details?.membership,
-                                    busy: busy, signingOut: signingOut,
-                                    status: status, accountStatus: accountStatus,
+                                    loadState: loadState, busy: busy, signingOut: signingOut,
+                                    accountStatus: accountStatus,
                                     refresh: { perform { await refresh() } }, signOut: onSignOut,
                                     syncEntitlementsEnforced: store.syncEntitlementsEnforced)
             }
@@ -51,42 +55,103 @@ struct NativeMembershipSections: View {
                 }
             }
             if let details { NativeSyncEntitlements(status: details, enforced: store.syncEntitlementsEnforced) }
-            Section(L("已登录设备")) {
-                HStack(alignment: .center, spacing: 12) {
-                    Text(deviceCapacity).font(NativeTheme.font(12, relativeTo: .caption)).foregroundStyle(NativeTheme.secondary)
-                        .accessibilityIdentifier("membership.devices.capacity")
-                    Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 5) {
-                        Text(L("{0} / {1} 台", details?.membership.loggedInDeviceCount ?? 0, details?.membership.deviceLimit ?? 6))
-                            .font(NativeTheme.font(15, relativeTo: .subheadline)).monospacedDigit()
-                        HStack(spacing: 4) {
-                            ForEach(0..<max(0, details?.membership.deviceLimit ?? 6), id: \.self) { index in
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(index < (details?.membership.loggedInDeviceCount ?? 0) ? NativeTheme.success : NativeTheme.strong)
-                                    .frame(width: 16, height: 4)
-                            }
-                        }.accessibilityHidden(true)
+            Section(devicesSectionHeader) {
+                if let details {
+                    HStack(alignment: .center, spacing: 12) {
+                        Text(deviceCapacity).font(NativeTheme.font(12, relativeTo: .caption)).foregroundStyle(NativeTheme.secondary)
+                            .accessibilityIdentifier("membership.devices.capacity")
+                        Spacer(minLength: 8)
+                        VStack(alignment: .trailing, spacing: 5) {
+                            Text(L("{0} / {1} 台", details.membership.loggedInDeviceCount, details.membership.deviceLimit))
+                                .font(NativeTheme.font(15, relativeTo: .subheadline)).monospacedDigit()
+                            HStack(spacing: 4) {
+                                ForEach(0..<max(0, details.membership.deviceLimit), id: \.self) { index in
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(index < details.membership.loggedInDeviceCount ? NativeTheme.success : NativeTheme.strong)
+                                        .frame(width: 16, height: 4)
+                                }
+                            }.accessibilityHidden(true)
+                        }
                     }
-                }
-                ForEach(activeDevices) { device in
-                    NativeDeviceRow(device: device, current: device.deviceId == details?.currentDeviceId) {
-                        kickTarget = device
+                    if isMembershipFailed, !status.isEmpty {
+                        membershipErrorRow(title: loadState == .timedOut ? L("设备信息读取超时") : L("设备信息暂不可用"),
+                                           detail: status, includeIdentifier: false)
+                    }
+                    ForEach(activeDevices) { device in
+                        NativeDeviceRow(device: device, current: device.deviceId == details.currentDeviceId) {
+                            kickTarget = device
+                        }
+                    }
+                } else if isMembershipFailed {
+                    membershipErrorRow(title: loadState == .timedOut ? L("设备信息读取超时") : L("设备信息暂不可用"),
+                                       detail: status, includeIdentifier: !store.syncEntitlementsEnforced)
+                } else {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text(L("正在读取设备信息…"))
+                            .font(NativeTheme.font(13))
+                            .foregroundStyle(NativeTheme.secondary)
                     }
                 }
             }
             if store.syncEntitlementsEnforced {
                 NativeMembershipPlans(membership: details?.membership, account: store.account,
+                                      loadState: loadState, errorMessage: status,
+                                      onRetry: { perform { await refresh() } },
                                       claimTrial: { claimTrial() }) { perform { await refresh() } }
             }
-        }.disabled(busy)
-            .task(id: store.account?.user?.id) { busy = true; defer { busy = false }; await refresh() }
-            .confirmationDialog(L("踢出设备？"), isPresented: Binding(get: { kickTarget != nil }, set: { if !$0 { kickTarget = nil } }), titleVisibility: .visible) {
-                if let device = kickTarget {
-                    Button(L("踢出 {0}", device.name), role: .destructive) { kick(device) }
+        }
+        .task(id: store.account?.user?.id) {
+            details = nil
+            status = ""
+            loadState = .loading
+            busy = true
+            defer { busy = false }
+            await refresh()
+        }
+        .confirmationDialog(L("踢出设备？"), isPresented: Binding(get: { kickTarget != nil }, set: { if !$0 { kickTarget = nil } }), titleVisibility: .visible) {
+            if let device = kickTarget {
+                Button(L("踢出 {0}", device.name), role: .destructive) { kick(device) }
+            }
+            Button(L("取消"), role: .cancel) { kickTarget = nil }
+        } message: { Text(L("此设备会退出登录并释放名额。")) }
+        .onDisappear { task?.cancel() }
+    }
+
+    private var isMembershipFailed: Bool {
+        loadState == .unavailable || loadState == .timedOut
+    }
+
+    private var devicesSectionHeader: String {
+        guard let details else { return L("已登录设备") }
+        return L("已登录设备 · {0} 台", details.membership.loggedInDeviceCount)
+    }
+
+    @ViewBuilder
+    private func membershipErrorRow(title: String, detail: String, includeIdentifier: Bool) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(NativeTheme.font(13, relativeTo: .subheadline))
+                    .foregroundStyle(NativeTheme.warning)
+                if !detail.isEmpty {
+                    let message = Text(detail)
+                        .font(NativeTheme.font(12, relativeTo: .caption))
+                        .foregroundStyle(NativeTheme.secondary)
+                    if includeIdentifier {
+                        message.accessibilityIdentifier("membership.status")
+                    } else {
+                        message
+                    }
                 }
-                Button(L("取消"), role: .cancel) { kickTarget = nil }
-            } message: { Text(L("此设备会退出登录并释放名额。")) }
-            .onDisappear { task?.cancel() }
+            }
+            Spacer(minLength: 8)
+            Button(L("重试")) { perform { await refresh() } }
+                .font(NativeTheme.font(12, relativeTo: .caption).weight(.medium))
+                .foregroundStyle(NativeTheme.ink)
+                .disabled(busy)
+                .accessibilityIdentifier("membership.retry")
+        }
     }
 
     private var deviceCapacity: String {
@@ -106,11 +171,28 @@ struct NativeMembershipSections: View {
     }
 
     private func refresh() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        loadState = .loading
         do {
-            let value: DeviceFeatureStatus = try await store.request("settings.membership.get")
-            guard !Task.isCancelled else { return }
-            details = value; status = ""
-        } catch { if !Task.isCancelled { status = error.localizedDescription } }
+            let value: DeviceFeatureStatus = try await store.request(
+                "settings.membership.get",
+                timeoutNanoseconds: Self.refreshTimeoutNanoseconds
+            )
+            guard !Task.isCancelled, generation == loadGeneration else { return }
+            details = value
+            status = ""
+            loadState = .loaded
+        } catch {
+            guard !Task.isCancelled, generation == loadGeneration else { return }
+            if error.localizedDescription == L("书库加载超时，请重试。") {
+                loadState = .timedOut
+                status = L("读取会员信息超时，请重试。")
+            } else {
+                loadState = .unavailable
+                status = error.localizedDescription
+            }
+        }
     }
 
     private func perform(_ operation: @escaping () async throws -> Void) {
@@ -119,7 +201,12 @@ struct NativeMembershipSections: View {
         task = Task {
             defer { busy = false }
             do { try await operation() }
-            catch { if !Task.isCancelled { status = error.localizedDescription } }
+            catch {
+                if !Task.isCancelled {
+                    loadState = .unavailable
+                    status = error.localizedDescription
+                }
+            }
         }
     }
 
@@ -147,6 +234,9 @@ struct NativeMembershipPlans: View {
     static let anchor = "membership.plans"
     let membership: AccountMembership?
     let account: AccountStatus?
+    let loadState: NativeMembershipLoadState
+    let errorMessage: String
+    let onRetry: () -> Void
     let claimTrial: () -> Void
     let refreshRights: () -> Void
     @State private var selection = 2
@@ -155,6 +245,7 @@ struct NativeMembershipPlans: View {
     private var plan: String { membership?.plan ?? "" }
     private var hasLifetime: Bool { membership?.tier == "lifetime" }
     private var regionName: String { account?.regionName ?? L("国际区") }
+    private var isFailed: Bool { loadState == .unavailable || loadState == .timedOut }
     private var hint: String {
         signedIn ? L("买断权益直接绑定账号，开通后刷新即可使用。服务端仅验证功能权益，不处理支付或订单。")
             : L("登录后可领取试用或刷新账号的买断权益。")
@@ -166,13 +257,42 @@ struct NativeMembershipPlans: View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(L("功能方案")).font(NativeTheme.font(17, relativeTo: .headline).weight(.semibold))
+                    Text(L("会员方案")).font(NativeTheme.font(17, relativeTo: .headline).weight(.semibold))
                     Text(regionName)
                         .font(NativeTheme.font(11, relativeTo: .caption2))
                         .foregroundStyle(NativeTheme.secondary)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(NativeTheme.strong, in: RoundedRectangle(cornerRadius: 6))
                         .accessibilityIdentifier("membership.plans.region")
+                    if let membership {
+                        Text(membership.planSummary)
+                            .font(NativeTheme.font(11, relativeTo: .caption2))
+                            .foregroundStyle(NativeTheme.planAccent(membership.plan))
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(NativeTheme.planAccent(membership.plan).opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    Spacer(minLength: 0)
+                    if isFailed {
+                        Button(L("重试")) { onRetry() }
+                            .font(NativeTheme.font(12, relativeTo: .caption).weight(.medium))
+                            .foregroundStyle(NativeTheme.ink)
+                    }
+                }
+                if isFailed {
+                    Text(loadState == .timedOut ? L("会员信息读取超时") : L("会员信息暂不可用"))
+                        .font(NativeTheme.font(12, relativeTo: .caption))
+                        .foregroundStyle(NativeTheme.warning)
+                    if !errorMessage.isEmpty {
+                        Text(errorMessage)
+                            .font(NativeTheme.font(12, relativeTo: .caption))
+                            .foregroundStyle(NativeTheme.secondary)
+                            .accessibilityIdentifier("membership.status")
+                    }
+                } else if !errorMessage.isEmpty {
+                    Text(errorMessage)
+                        .font(NativeTheme.font(12, relativeTo: .caption))
+                        .foregroundStyle(NativeTheme.secondary)
+                        .accessibilityIdentifier("membership.status")
                 }
                 Text(L("Free 免费本地阅读；试用与买断解锁相同的自备存储同步功能。"))
                     .font(NativeTheme.font(13, relativeTo: .caption)).foregroundStyle(NativeTheme.secondary)

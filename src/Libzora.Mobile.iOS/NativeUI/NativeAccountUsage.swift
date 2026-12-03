@@ -1,13 +1,21 @@
 import SwiftUI
 
+enum NativeMembershipLoadState: Equatable {
+    case idle
+    case loading
+    case loaded
+    case unavailable
+    case timedOut
+}
+
 /// The account summary shares the same Free / Trial / Lifetime feature state.
 struct NativeAccountHeader: View {
     @Environment(\.locale) private var uiLocale
     let account: AccountStatus?
     let membership: AccountMembership?
+    let loadState: NativeMembershipLoadState
     let busy: Bool
     let signingOut: Bool
-    let status: String
     let accountStatus: String
     let refresh: () -> Void
     let signOut: (() -> Void)?
@@ -17,11 +25,17 @@ struct NativeAccountHeader: View {
     private var accent: Color { NativeTheme.planAccent(plan) }
     private var summary: String {
         if !syncEntitlementsEnforced { return L("S3 / WebDAV 多端同步免费使用，无需注册。") }
-        guard let membership else { return L("正在读取会员信息…") }
-        switch membership.plan {
-        case "trial": return L("试用中 · 自备存储同步已解锁")
-        case "lifetime": return L("永久买断 · 自备存储同步已解锁")
-        default: return L("Free · 畅享本地阅读")
+        if let membership {
+            switch membership.plan {
+            case "trial": return L("试用中 · 自备存储同步已解锁")
+            case "lifetime": return L("永久买断 · 自备存储同步已解锁")
+            default: return L("Free · 畅享本地阅读")
+            }
+        }
+        switch loadState {
+        case .timedOut: return L("会员信息读取超时")
+        case .unavailable: return L("会员信息暂不可用")
+        case .idle, .loading, .loaded: return L("正在读取会员信息…")
         }
     }
     private var symbol: String {
@@ -67,8 +81,14 @@ struct NativeAccountHeader: View {
                             .accessibilityIdentifier("membership.tier")
                         Text(membership.planExpiryText).font(NativeTheme.font(11, relativeTo: .caption2))
                             .foregroundStyle(NativeTheme.muted).multilineTextAlignment(.trailing)
-                    } else {
+                    } else if loadState == .loading {
                         ProgressView().controlSize(.small)
+                    } else {
+                        Text(L("已登录"))
+                            .font(NativeTheme.font(12, relativeTo: .caption).weight(.semibold))
+                            .foregroundStyle(NativeTheme.secondary)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(NativeTheme.strong, in: RoundedRectangle(cornerRadius: 6))
                     }
                 }
             }
@@ -88,13 +108,9 @@ struct NativeAccountHeader: View {
                 if let signOut {
                     Button(L("退出登录")) { signOut() }.buttonStyle(.plain)
                         .font(NativeTheme.font(13)).foregroundStyle(NativeTheme.secondary)
-                        .disabled(busy || signingOut)
+                        .disabled(signingOut)
                         .accessibilityIdentifier("account.logout")
                 }
-            }
-            if !status.isEmpty {
-                Text(status).font(NativeTheme.font(12)).foregroundStyle(NativeTheme.secondary)
-                    .accessibilityIdentifier("membership.status")
             }
             if !accountStatus.isEmpty {
                 Text(accountStatus).font(NativeTheme.font(12)).foregroundStyle(NativeTheme.secondary)

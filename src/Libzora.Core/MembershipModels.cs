@@ -51,6 +51,15 @@ public static class MemberEntitlements
     public static string TrialExpiryMessage(DateTimeOffset expiry, DateTimeOffset now) =>
         UiText.Get("试用订阅已于 {0:yyyy/MM/dd} 到期，S3 / WebDAV 多端同步已停用。本地书库及自备存储中的数据不会删除；购买买断订阅可永久恢复同步功能。", expiry.LocalDateTime);
 
+    /// <summary>Whole days remaining on a time-limited trial, or null when expired/absent.</summary>
+    public static int? TrialRemainingDays(DateTimeOffset? expiry, DateTimeOffset now)
+    {
+        if (expiry is not { } until) return null;
+        var remaining = until.ToUniversalTime() - now.ToUniversalTime();
+        if (remaining <= TimeSpan.Zero) return null;
+        return Math.Max(1, (int)Math.Ceiling(remaining.TotalDays));
+    }
+
     // Fail-closed compatibility for callers querying a retired annual product.
     public static bool CanExtendPlus(AccountMembership membership, int days, DateTimeOffset now) => false;
 }

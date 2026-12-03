@@ -3759,4 +3759,19 @@
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">註冊已完成，請返回登入。</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">請先登出目前帳號後再註冊。</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">請先完成電子郵件驗證碼驗證後再登入。</x:String>
+    <x:String x:Key="Ui.Account.Retry">重試</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">重試讀取會員資訊</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">重試讀取設備資訊</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">註銷後所有設備將登出，本地書庫不受影響。</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">會員資訊暫不可用</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">會員資訊讀取逾時</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">讀取會員資訊逾時，請重試。</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">設備資訊暫不可用</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">設備資訊讀取逾時</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">正在讀取設備資訊…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">已登入設備 · {0} 台</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} 台 · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">設備名額已滿</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">試用剩餘 {0} 天</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">試用不足 1 天</x:String>
 </ResourceDictionary>

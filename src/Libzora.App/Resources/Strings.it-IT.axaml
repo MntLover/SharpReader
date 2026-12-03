@@ -3759,4 +3759,19 @@ Installare ora?</x:String>
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">La registrazione è già completata. Torna all’accesso.</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Esci dall’account attuale prima di registrarti.</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">Verifica il codice e-mail prima di accedere.</x:String>
+    <x:String x:Key="Ui.Account.Retry">Riprova</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">Riprova caricamento piano</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">Riprova caricamento dispositivi</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">Tutti i dispositivi verranno disconnessi. La libreria locale verrà mantenuta.</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">Dettagli del piano non disponibili</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">Timeout caricamento dettagli del piano</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">Timeout durante il caricamento del piano. Riprova.</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">Dettagli dispositivi non disponibili</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">Timeout caricamento dispositivi</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">Caricamento dispositivi…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">Dispositivi connessi · {0}</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">Limite dispositivi raggiunto</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">Prova · {0} giorni rimasti</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">Prova · meno di 1 giorno</x:String>
 </ResourceDictionary>

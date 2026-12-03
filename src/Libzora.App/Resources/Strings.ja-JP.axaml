@@ -3759,4 +3759,19 @@
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">登録は完了しています。ログインに戻ってください。</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">登録する前に現在のアカウントからログアウトしてください。</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">ログインする前にメールの認証コードを確認してください。</x:String>
+    <x:String x:Key="Ui.Account.Retry">再試行</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">会員情報の再読み込み</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">端末情報の再読み込み</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">削除するとすべての端末からサインアウトされますが、ローカルのライブラリは保持されます。</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">会員情報を取得できません</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">会員情報の読み込みがタイムアウトしました</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">会員情報の読み込みがタイムアウトしました。再試行してください。</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">端末情報を取得できません</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">端末情報の読み込みがタイムアウトしました</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">端末情報を読み込み中…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">サインイン中の端末 · {0} 台</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} 台 · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">端末数の上限に達しました</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">トライアル残り {0} 日</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">トライアル残り 1 日未満</x:String>
 </ResourceDictionary>

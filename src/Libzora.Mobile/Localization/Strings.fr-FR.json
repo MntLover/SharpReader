@@ -1268,5 +1268,20 @@
   "此网络待验证的注册过多，请稍后再试。": "Trop d’inscriptions en attente sur ce réseau. Réessayez plus tard.",
   "注册已完成，请返回登录。": "L’inscription est déjà terminée. Revenez à la connexion.",
   "请先退出当前账号后再注册。": "Déconnectez-vous du compte actuel avant de vous inscrire.",
-  "请先完成邮箱验证码验证后再登录。": "Vérifiez votre code reçu par e-mail avant de vous connecter."
+  "请先完成邮箱验证码验证后再登录。": "Vérifiez votre code reçu par e-mail avant de vous connecter.",
+  "会员信息暂不可用": "Informations d’offre indisponibles",
+  "会员信息读取超时": "Délai dépassé lors du chargement de l’offre",
+  "读取会员信息超时，请重试。": "Délai dépassé lors du chargement de l’offre. Veuillez réessayer.",
+  "设备信息暂不可用": "Informations d’appareil indisponibles",
+  "设备信息读取超时": "Délai dépassé lors du chargement des appareils",
+  "正在读取设备信息…": "Chargement des appareils…",
+  "已登录设备 · {0} 台": "Appareils connectés · {0}",
+  "{0} / {1} 台 · {2}": "{0} / {1} · {2}",
+  "设备名额已满": "Limite d’appareils atteinte",
+  "试用剩余 {0} 天": "Essai · {0} j restants",
+  "试用不足 1 天": "Essai · < 1 jour",
+  "永久买断": "Achat à vie",
+  "重试读取会员信息": "Recharger l’offre",
+  "重试读取设备信息": "Recharger les appareils",
+  "注销后所有设备将退出登录，本地书库不受影响。": "Tous les appareils seront déconnectés. Votre bibliothèque locale est conservée."
 }
