@@ -34,7 +34,7 @@ public sealed partial class SettingsTests
         scope.Window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
         await Until(() => row.ContextMenu!.IsOpen);
         Assert.True(group.IsRowSelected);
-        Assert.Contains("selected", row.Classes);
+        Assert.Contains("selected", ReadingMaterialBookGroup(row).Classes);
         var delete = Assert.Single(row.ContextMenu!.Items.OfType<MenuItem>());
         Assert.True(delete.IsEnabled);
         Assert.Equal("删除", delete.Header);
@@ -78,7 +78,7 @@ public sealed partial class SettingsTests
     });
 
     [Fact]
-    public Task ReadingMaterialBookHeaderUsesWholeRowShelfHoverSelectionAndContextFill() => Run(async () =>
+    public Task ReadingMaterialBookHeaderDarkensOnlyBottomRuleOnHoverSelectionAndContext() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
         await LoadBookDeletionNotes(scope);
@@ -90,20 +90,34 @@ public sealed partial class SettingsTests
         var point = row.TranslatePoint(new Point(10, row.Bounds.Height / 2), scope.Window)!.Value;
         scope.Window.MouseMove(point, RawInputModifiers.None);
         await Render();
-        Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), row.Background);
+        Assert.Equal(Brushes.Transparent, row.Background);
+        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), ReadingMaterialBookGroup(row).BorderBrush);
+        Assert.Equal(new Thickness(0, 0, 0, 1), ReadingMaterialBookGroup(row).BorderThickness);
+        // Check the rendered template, not just Button.Background: Fluent has
+        // its own presenter fill, which caused a second, darker partial rectangle.
+        var toggleChrome = Assert.IsType<Border>(Assert.Single(toggle.GetVisualChildren()));
+        Assert.Equal(Brushes.Transparent, toggleChrome.Background);
+        Assert.Equal(Brushes.Transparent, ReadingMaterialBookGroup(row).Background);
         Capture(scope.Window, "notes-book-hover");
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppAppearanceResources.GetBrush("HairlineBrush"), ReadingMaterialBookGroup(row).BorderBrush);
         toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
         await Render();
-        Assert.Contains("selected", row.Classes);
-        Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), row.Background);
+        Assert.Contains("selected", ReadingMaterialBookGroup(row).Classes);
+        Assert.Equal(Brushes.Transparent, row.Background);
+        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), ReadingMaterialBookGroup(row).BorderBrush);
+        Assert.Equal(new Thickness(0, 0, 0, 1), ReadingMaterialBookGroup(row).BorderThickness);
         Capture(scope.Window, "notes-book-selected");
         scope.Window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
         scope.Window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
         await Until(() => row.ContextMenu!.IsOpen);
         scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
         await Render();
-        Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), row.Background);
+        Assert.Equal(Brushes.Transparent, row.Background);
+        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), ReadingMaterialBookGroup(row).BorderBrush);
+        Assert.Equal(new Thickness(0, 0, 0, 1), ReadingMaterialBookGroup(row).BorderThickness);
         Capture(scope.Window, "notes-book-context-menu");
         row.ContextMenu!.Close();
     });
@@ -144,6 +158,48 @@ public sealed partial class SettingsTests
         Assert.NotNull(await library.GetBookAsync(book));
         Assert.NotNull(await library.GetBookAsync(other));
     });
+
+    [Fact]
+    public Task ReadingMaterialBookTitleReusesShelfEllipsisToolTipAndTracksResize() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var (book, other) = await LoadBookDeletionNotes(scope);
+        var title = "LMX2594\t15-GHz Wideband PLLATINUM RF Synthesizer\r\nWith Phase Synchronization and JESD204B Support datasheet (Rev. C)";
+        await scope.Field<IBookLibraryService>("_library").RenameBookAsync(book, title);
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+        scope.Window.Width = 1024;
+        await Render();
+        var group = Assert.Single(scope.Window.ReadingMaterialGroups, candidate => candidate.LocalBookId == book);
+        var row = ReadingMaterialBookRow(scope, group);
+        var block = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), candidate => candidate.Tag is string);
+        Assert.Equal(TextWrapping.NoWrap, block.TextWrapping);
+        Assert.Equal(1, block.MaxLines);
+        Assert.Equal(TextTrimming.CharacterEllipsis, block.TextTrimming);
+        Assert.Single(block.TextLayout.TextLines);
+        Assert.DoesNotContain('\n', block.Text!);
+        Assert.DoesNotContain('\t', block.Text!);
+        Assert.True(block.TextLayout.TextLines[0].HasCollapsed);
+        AssertFullTip(block, group.DisplayBookTitle);
+        ToolTip.SetShowDelay(block, 0);
+        ToolTip.SetBetweenShowDelay(block, 0);
+        var point = block.TranslatePoint(new Point(block.Bounds.Width / 2, block.Bounds.Height / 2), scope.Window)!.Value;
+        scope.Window.MouseMove(point);
+        await Until(() => ToolTip.GetIsOpen(block));
+        await Render();
+        Capture(scope.Window, "notes-long-title-full-tooltip");
+        scope.Window.Width = 1920;
+        await Render();
+        Assert.False(block.TextLayout.TextLines[0].HasCollapsed);
+        Assert.Null(ToolTip.GetTip(block));
+        Assert.False(ToolTip.GetIsOpen(block));
+        var shortGroup = Assert.Single(scope.Window.ReadingMaterialGroups, candidate => candidate.LocalBookId == other);
+        var shortTitle = Assert.Single(ReadingMaterialBookRow(scope, shortGroup).GetVisualDescendants().OfType<TextBlock>(), candidate => candidate.Tag is string);
+        Assert.Null(ToolTip.GetTip(shortTitle));
+        Assert.False(shortTitle.TextLayout.TextLines[0].HasCollapsed);
+    });
+
+    private static Border ReadingMaterialBookGroup(Border row) =>
+        row.GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("readingMaterialBookGroup"));
 
     private static Border ReadingMaterialBookRow(TestWindow scope, Stage3ReadingMaterialGroupViewModel group) =>
         Assert.Single(scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>(),

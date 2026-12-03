@@ -25,6 +25,16 @@ public partial class MainWindow
         // still need their normal pointer gestures.
     }
 
+    private void ReadingMaterialBookRow_PointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Control { DataContext: Stage3ReadingMaterialGroupViewModel group }) group.IsRowHovered = true;
+    }
+
+    private void ReadingMaterialBookRow_PointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Control { DataContext: Stage3ReadingMaterialGroupViewModel group }) group.IsRowHovered = false;
+    }
+
     private async void ReadingMaterialBookDelete_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Control { DataContext: Stage3ReadingMaterialGroupViewModel group })

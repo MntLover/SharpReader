@@ -2403,10 +2403,13 @@
                         <ItemsControl ItemsSource="{Binding ReadingMaterialGroups}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="local:Stage3ReadingMaterialGroupViewModel">
-                                    <Border Classes="flatRow" Margin="0,0,0,4">
+                                    <Border Classes="flatRow readingMaterialBookGroup" Margin="0,0,0,4"
+                                            Classes.selected="{Binding IsHeaderSelected}" Classes.hovered="{Binding IsRowHovered}">
                                         <StackPanel>
-                                            <Border Classes="bookRow flatRow readingMaterialBookRow" Classes.selected="{Binding IsHeaderSelected}"
-                                                    Padding="0,10" PointerPressed="ReadingMaterialBookRow_PointerPressed">
+                                            <Border Classes="readingMaterialBookRow" Background="Transparent"
+                                                    Padding="0,10" PointerPressed="ReadingMaterialBookRow_PointerPressed"
+                                                    PointerEntered="ReadingMaterialBookRow_PointerEntered"
+                                                    PointerExited="ReadingMaterialBookRow_PointerExited">
                                                 <Border.ContextMenu>
                                                     <ContextMenu Classes="shelfViewMenu">
                                                         <MenuItem Header="{DynamicResource Ui.Auto.2F9DAA828907B93F}"
@@ -2431,7 +2434,10 @@
                                                 </Border>
                                                 <Button Grid.Column="2" Classes="quiet readingMaterialBookToggle" BorderThickness="0" Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,4" Tag="{Binding}" Click="ReadingMaterialGroupToggleButton_Click" AutomationProperties.Name="{Binding ExpandLabel}">
                                                 <StackPanel Spacing="5" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding DisplayBookTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding DisplayBookTitle, Converter={x:Static local:MainWindow.LibrarySingleLineTextConverter}}"
+                                                               Tag="{Binding DisplayBookTitle}" FontSize="15" FontWeight="SemiBold"
+                                                               TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                               LayoutUpdated="LibraryRowText_LayoutUpdated" />
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                         <TextBlock Text="{Binding SourceLabel}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
                                                         <TextBlock Text="·" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />

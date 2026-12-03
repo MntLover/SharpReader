@@ -27,6 +27,7 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
 {
     private bool _isExpanded;
     private bool _isRowSelected;
+    private bool _isRowHovered;
     private bool _suppressSelectionNotification;
     private readonly string _bookTitleSource;
 
@@ -88,6 +89,11 @@ public sealed class Stage3ReadingMaterialGroupViewModel : ObservableObject, IDis
         {
             if (SetProperty(ref _isRowSelected, value)) OnPropertyChanged(nameof(IsHeaderSelected));
         }
+    }
+    public bool IsRowHovered
+    {
+        get => _isRowHovered;
+        set => SetProperty(ref _isRowHovered, value);
     }
     public bool IsHeaderSelected => IsRowSelected || IsSelected;
     public ReadingMaterialSource Source { get; }
