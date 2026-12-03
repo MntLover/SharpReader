@@ -35,16 +35,18 @@ Point = tuple[float, float]
 Projection = tuple[float, ...]
 
 # Rectangular page coordinates -> the four unrounded screen-space corners,
-# ordered top-left, top-right, bottom-right, bottom-left.
+# ordered top-left, top-right, bottom-right, bottom-left. The front's top and
+# bottom edges meet at approximately (-7966.33, 3357); horizontal letter edges
+# share this vanishing point through FRONT_PROJECTION.
 FRONT_SIZE = (386, 524)
 FRONT_CORNERS = ((397, 367), (783, 229), (783, 705), (397, 822))
 BACK_SIZE = (200, 530)
 BACK_CORNERS = ((235, 294), (435, 211), (435, 808), (235, 738))
 # Centre the asymmetric L's ink mass rather than its bounding box, so the
 # vertical stroke does not crowd the fold. All dimensions are page-local.
-LETTER_ORIGIN = (130, 94)
-LETTER_SIZE = (210, 304)
-STROKE = 56
+LETTER_ORIGIN = (133, 94)
+LETTER_SIZE = (200, 304)
+STROKE = 58
 LETTER_OUTLINE = (
     (0, 0), (STROKE, 0), (STROKE, LETTER_SIZE[1] - STROKE),
     (LETTER_SIZE[0], LETTER_SIZE[1] - STROKE),
