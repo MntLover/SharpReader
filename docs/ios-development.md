@@ -182,7 +182,7 @@ xcrun devicectl device info apps --device "$DEVICE_ID" \
 APP="src/Libzora.Mobile.iOS/bin/Debug/net10.0-ios/ios-arm64/Libzora.Mobile.iOS.app"
 plutil -p "$APP/Info.plist" | rg 'CFBundleIcon|CFBundleDisplayName' -C 1
 find "$APP" -maxdepth 1 \( -iname 'Libzora*png' -o -name 'Assets.car' \) -print
-xcrun assetutil --info "$APP/Assets.car" | rg 'IconImageStack|IconGroup|Libzora_Assets/Mark'
+xcrun assetutil --info "$APP/Assets.car" | rg 'IconImageStack|IconGroup|Libzora_Assets/(Page|Spine)'
 ```
 
 如果本机安装了 `pymobiledevice3`，还可以确认 SpringBoard 已登记图标：
@@ -192,9 +192,11 @@ pymobiledevice3 springboard state get --userspace \
   | rg -n -C 3 "$BUNDLE_ID"
 ```
 
-当前图标与 macOS 共用 `scripts/macos/Libzora.icon` 的书页线稿图标。
+当前图标与 macOS 共用 `scripts/macos/Libzora.icon` 的分层书页图标。
 `CFBundleIconName` 应为 `Libzora`，`Assets.car` 应包含 `IconImageStack`、`IconGroup`
-及 `Mark` 图层；只检查 PNG 存在不能证明 iOS 26 的液态玻璃图标已经接入。
+及 Page/Spine 图层；只检查 PNG 存在不能证明 iOS 26 的液态玻璃图标已经接入。
+Icon Composer 的图层列表按前景到背景排列：`Page.png` 必须在 `Spine.png`
+之前，否则灰色后书页会遮住白色前书页，与静态图标的遮挡关系相反。
 
 可直接获取真机实际渲染的图标，检查遮挡关系，而不只验证包内资源：
 
