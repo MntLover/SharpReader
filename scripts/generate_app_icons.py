@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Generate Libzora's matte book icon and continuous L from one geometry model.
+"""Generate Libzora's vector book-linework icon and all platform exports.
 
-The front page and the single L outline share the same projective transform.
-Its vertical and horizontal strokes have equal width in page coordinates;
-rounded page corners are also projected, not rounded in screen coordinates.
-The L's ink mass is centred with generous whitespace next to the page fold.
-
-Icon Composer receives separate grey/white layers with transparent letter
-cutouts. Flat exports use opaque ink, while the tray keeps a black alpha
-stencil. No existing PNG is used as a template, so every export is reproducible.
+One canonical vector geometry model drives both the master SVG source
+(``scripts/icons/libzora.svg``) and every supersampled PNG/ICO/Icon Composer
+export so proportions, corner radii, round caps, and spacing match across
+Desktop, iOS, Android, and Website.
 
 Requires Pillow 11.3.0 for reproducible raster output.
 Install: python3 -m pip install Pillow==11.3.0
@@ -26,181 +22,288 @@ import json
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 CANVAS = 1024
 SUPERSAMPLE = 4
 Point = tuple[float, float]
-Projection = tuple[float, ...]
 
-# Rectangular page coordinates -> the four unrounded screen-space corners,
-# ordered top-left, top-right, bottom-right, bottom-left.
-FRONT_SIZE = (386, 524)
-FRONT_CORNERS = ((397, 367), (783, 229), (783, 705), (397, 822))
-BACK_SIZE = (200, 530)
-BACK_CORNERS = ((235, 294), (435, 211), (435, 808), (235, 738))
-# Centre the asymmetric L's ink mass rather than its bounding box, so the
-# vertical stroke does not crowd the fold. All dimensions are page-local.
-LETTER_ORIGIN = (130, 94)
-LETTER_SIZE = (210, 304)
-STROKE = 56
-LETTER_OUTLINE = (
-    (0, 0), (STROKE, 0), (STROKE, LETTER_SIZE[1] - STROKE),
-    (LETTER_SIZE[0], LETTER_SIZE[1] - STROKE),
-    (LETTER_SIZE[0], LETTER_SIZE[1]), (0, LETTER_SIZE[1]),
-)
-INK = (15, 17, 19)
+# Rounded-square white plate bounds inside the 1024x1024 desktop canvas.
+PLATE_ORIGIN = 38.0
+PLATE_SIZE = 948.0
+PLATE_RADIUS = 246.0
+FULLBLEED_SCALE = CANVAS / PLATE_SIZE
 
+# Neutral dark ink and pure white plate matching the reference artwork.
+INK = (28, 25, 25)
+INK_HEX = "#1C1919"
+PLATE_RGB = (255, 255, 255)
+PLATE_HEX = "#FFFFFF"
 
-def homography(size: tuple[int, int], corners: tuple[Point, ...]) -> Projection:
-    """Solve the eight coefficients of a rectangle-to-quadrilateral mapping."""
-    width, height = size
-    rows = []
-    for (u, v), (x, y) in zip(((0, 0), (width, 0), (width, height), (0, height)), corners):
-        rows.extend((
-            [u, v, 1, 0, 0, 0, -x * u, -x * v, x],
-            [0, 0, 0, u, v, 1, -y * u, -y * v, y],
-        ))
-    for column in range(8):
-        pivot = max(range(column, 8), key=lambda row: abs(rows[row][column]))
-        rows[column], rows[pivot] = rows[pivot], rows[column]
-        divisor = rows[column][column]
-        if abs(divisor) < 1e-12:
-            raise ValueError("Degenerate page projection")
-        rows[column] = [value / divisor for value in rows[column]]
-        for row in range(8):
-            if row != column:
-                factor = rows[row][column]
-                rows[row] = [a - factor * b for a, b in zip(rows[row], rows[column])]
-    return tuple(row[8] for row in rows)
+# Canonical glyph geometry in 1024x1024 desktop canvas coordinates.
+X_LEFT = 254.2
+X_RIGHT = 405.7
+Y_TOP = 270.3
+Y_TOP_EDGE = 555.4
+Y_PAGE_1 = 666.3
+Y_PAGE_2 = 717.4
+Y_BOTTOM = 772.9
 
+TR_TIP: Point = (786.0, Y_TOP_EDGE)
+MR_TIP: Point = (784.2, 618.9)
+BR_TIP: Point = (783.8, 677.5)
 
-FRONT_PROJECTION = homography(FRONT_SIZE, FRONT_CORNERS)
-BACK_PROJECTION = homography(BACK_SIZE, BACK_CORNERS)
+V1: Point = (683.7, Y_PAGE_1)
+V2: Point = (691.0, Y_PAGE_2)
+V3: Point = (694.3, Y_BOTTOM)
+
+P1_END: Point = (378.4, Y_PAGE_1)
+P2_END: Point = (336.6, Y_PAGE_2)
+
+R_BL = 42.7
+R_B1 = 68.2
+R_B2 = 77.3
+R_B3 = 73.9
+
+# Optical stroke weights in 1024x1024 desktop canvas coordinates: outer cover
+# and spines sit slightly fuller while stacked inner page lines stay crisp and open.
+W_OUTER = 27.6
+W_INNER = 23.4
 
 
-def project(point: Point, matrix: Projection = FRONT_PROJECTION) -> Point:
-    u, v = point
-    a, b, c, d, e, f, g, h = matrix
-    divisor = g * u + h * v + 1
-    return ((a * u + b * v + c) / divisor, (d * u + e * v + f) / divisor)
+@dataclass(frozen=True)
+class FilletGeometry:
+    tangent1: Point
+    tangent2: Point
+    center: Point
+    radius: float
+    start_angle: float
+    sweep_angle: float
+    sweep_flag: int
 
 
-def letter_points() -> list[Point]:
-    left, top = LETTER_ORIGIN
-    return [project((left + x, top + y)) for x, y in LETTER_OUTLINE]
+def compute_fillet(p0: Point, vertex: Point, p2: Point, radius: float) -> FilletGeometry:
+    """Compute exact circular arc tangent points and sweep for corner p0 -> vertex -> p2."""
+    ux1, uy1 = p0[0] - vertex[0], p0[1] - vertex[1]
+    ux2, uy2 = p2[0] - vertex[0], p2[1] - vertex[1]
+    len1 = math.hypot(ux1, uy1)
+    len2 = math.hypot(ux2, uy2)
+    u1 = (ux1 / len1, uy1 / len1)
+    u2 = (ux2 / len2, uy2 / len2)
+    dot = max(-1.0, min(1.0, u1[0] * u2[0] + u1[1] * u2[1]))
+    half_angle = math.acos(dot) / 2.0
+    t_dist = radius / math.tan(half_angle)
+    c_dist = radius / math.sin(half_angle)
+    bx, by = u1[0] + u2[0], u1[1] + u2[1]
+    b_len = math.hypot(bx, by)
+    center = (vertex[0] + bx / b_len * c_dist, vertex[1] + by / b_len * c_dist)
+    t1 = (vertex[0] + u1[0] * t_dist, vertex[1] + u1[1] * t_dist)
+    t2 = (vertex[0] + u2[0] * t_dist, vertex[1] + u2[1] * t_dist)
+    a1 = math.atan2(t1[1] - center[1], t1[0] - center[0])
+    a2 = math.atan2(t2[1] - center[1], t2[0] - center[0])
+    da = (a2 - a1 + math.pi) % (2.0 * math.pi) - math.pi
+    d1 = (t1[0] - center[0], t1[1] - center[1])
+    d2 = (t2[0] - center[0], t2[1] - center[1])
+    sweep_flag = 1 if (d1[0] * d2[1] - d1[1] * d2[0]) > 0 else 0
+    return FilletGeometry(t1, t2, center, radius, a1, da, sweep_flag)
 
 
-def rounded_outline(size: tuple[int, int], radii: tuple[int, ...], matrix: Projection) -> list[Point]:
-    width, height = size
-    tl, tr, br, bl = radii
-    arcs = (
-        (width - tr, tr, tr, -90), (width - br, height - br, br, 0),
-        (bl, height - bl, bl, 90), (tl, tl, tl, 180),
+def sample_fillet(fillet: FilletGeometry, steps: int = 64) -> list[Point]:
+    """Sample points along a circular fillet arc."""
+    cx, cy = fillet.center
+    r = fillet.radius
+    return [
+        (
+            cx + r * math.cos(fillet.start_angle + fillet.sweep_angle * i / steps),
+            cy + r * math.sin(fillet.start_angle + fillet.sweep_angle * i / steps),
+        )
+        for i in range(steps + 1)
+    ]
+
+
+def scale_point(point: Point, scale: float, center: float = CANVAS / 2.0) -> Point:
+    return (
+        center + (point[0] - center) * scale,
+        center + (point[1] - center) * scale,
     )
-    points = []
-    for cx, cy, radius, start in arcs:
-        for step in range(33):
-            angle = math.radians(start + step * 90 / 32)
-            points.append(project((cx + radius * math.cos(angle), cy + radius * math.sin(angle)), matrix))
-    return points
 
 
-def polygon_mask(points: list[Point] | tuple[Point, ...], size: int) -> Image.Image:
-    mask = Image.new("L", (size, size))
+@dataclass(frozen=True)
+class VectorStroke:
+    polyline: tuple[Point, ...]
+    svg_d: str
+    width: float
+
+
+def build_strokes(scale: float = 1.0) -> tuple[VectorStroke, ...]:
+    """Build all 5 round-capped strokes as both sampled polylines and SVG paths."""
+    def pt(p: Point) -> Point:
+        return scale_point(p, scale)
+
+    def fmt(p: Point) -> str:
+        return f"{p[0]:.2f},{p[1]:.2f}"
+
+    def arc_svg(fillet: FilletGeometry) -> str:
+        return f"A {fillet.radius:.2f},{fillet.radius:.2f} 0 0 {fillet.sweep_flag} {fmt(fillet.tangent2)}"
+
+    x_left = pt((X_LEFT, 0))[0]
+    x_right = pt((X_RIGHT, 0))[0]
+    y_top = pt((0, Y_TOP))[1]
+    y_j = pt((0, Y_TOP_EDGE))[1]
+    y_p1 = pt((0, Y_PAGE_1))[1]
+    y_p2 = pt((0, Y_PAGE_2))[1]
+    y_bot = pt((0, Y_BOTTOM))[1]
+    tr = pt(TR_TIP)
+    mr = pt(MR_TIP)
+    br = pt(BR_TIP)
+    v1 = pt(V1)
+    v2 = pt(V2)
+    v3 = pt(V3)
+    p1_end = pt(P1_END)
+    p2_end = pt(P2_END)
+    r_bl = R_BL * scale
+    r_b1 = R_B1 * scale
+    r_b2 = R_B2 * scale
+    r_b3 = R_B3 * scale
+    w_outer = W_OUTER * scale
+    w_inner = W_INNER * scale
+
+    # 1. Outer cover: left vertical band -> bottom-left bend -> bottom spine -> right bend -> bottom-right edge
+    bl_fillet = compute_fillet((x_left, y_top), (x_left, y_bot), v3, r_bl)
+    br_fillet = compute_fillet((x_left, y_bot), v3, br, r_b3)
+    s1_pts = (
+        (x_left, y_top),
+        *sample_fillet(bl_fillet),
+        *sample_fillet(br_fillet),
+        br,
+    )
+    s1_svg = (
+        f"M {fmt((x_left, y_top))} "
+        f"L {fmt(bl_fillet.tangent1)} {arc_svg(bl_fillet)} "
+        f"L {fmt(br_fillet.tangent1)} {arc_svg(br_fillet)} "
+        f"L {fmt(br)}"
+    )
+
+    # 2. Inner bookmark band -> fold junction -> diagonal crease into bottom-left tangent
+    crease_end = (x_left, y_bot - r_bl)
+    crease_top = (x_right, y_j + 2.0 * scale)
+    s2_pts = ((x_right, y_top), crease_top, crease_end)
+    s2_svg = f"M {fmt((x_right, y_top))} L {fmt(crease_top)} L {fmt(crease_end)}"
+
+    # 3. Top cover horizontal edge
+    s3_pts = ((x_right, y_j), tr)
+    s3_svg = f"M {fmt((x_right, y_j))} L {fmt(tr)}"
+
+    # 4. Top stacked page fold
+    b1_fillet = compute_fillet(tr, v1, p1_end, r_b1)
+    s4_pts = (tr, *sample_fillet(b1_fillet), p1_end)
+    s4_svg = f"M {fmt(tr)} L {fmt(b1_fillet.tangent1)} {arc_svg(b1_fillet)} L {fmt(p1_end)}"
+
+    # 5. Middle stacked page fold
+    b2_fillet = compute_fillet(mr, v2, p2_end, r_b2)
+    s5_pts = (mr, *sample_fillet(b2_fillet), p2_end)
+    s5_svg = f"M {fmt(mr)} L {fmt(b2_fillet.tangent1)} {arc_svg(b2_fillet)} L {fmt(p2_end)}"
+
+    return (
+        VectorStroke(s1_pts, s1_svg, w_outer),
+        VectorStroke(s2_pts, s2_svg, w_outer),
+        VectorStroke(s3_pts, s3_svg, w_outer),
+        VectorStroke(s4_pts, s4_svg, w_inner),
+        VectorStroke(s5_pts, s5_svg, w_inner),
+    )
+
+
+def svg_document() -> str:
+    """Return the canonical 1024x1024 SVG source document."""
+    strokes = build_strokes(scale=1.0)
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {CANVAS} {CANVAS}" width="{CANVAS}" height="{CANVAS}">',
+        f'  <rect x="{PLATE_ORIGIN:.0f}" y="{PLATE_ORIGIN:.0f}" '
+        f'width="{PLATE_SIZE:.0f}" height="{PLATE_SIZE:.0f}" '
+        f'rx="{PLATE_RADIUS:.0f}" ry="{PLATE_RADIUS:.0f}" '
+        f'fill="{PLATE_HEX}" stroke="#000000" stroke-opacity="0.06" stroke-width="2" />',
+        f'  <g fill="none" stroke="{INK_HEX}" stroke-linecap="round" stroke-linejoin="round">',
+    ]
+    for stroke in strokes:
+        lines.append(f'    <path d="{stroke.svg_d}" stroke-width="{stroke.width:.2f}" />')
+    lines.extend(("  </g>", "</svg>", ""))
+    return "\n".join(lines)
+
+
+def rasterize_strokes(strokes: tuple[VectorStroke, ...], size: int) -> Image.Image:
+    """Rasterize round-capped strokes cleanly into an L-mode alpha mask at `size`."""
+    mask = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(mask)
     scale = size / CANVAS
-    ImageDraw.Draw(mask).polygon([(x * scale, y * scale) for x, y in points], fill=255)
+    for stroke in strokes:
+        radius = stroke.width * scale / 2.0
+        scaled_pts = [(x * scale, y * scale) for x, y in stroke.polyline]
+        for (x0, y0), (x1, y1) in zip(scaled_pts, scaled_pts[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            length = math.hypot(dx, dy)
+            if length > 1e-6:
+                nx, ny = -dy / length * radius, dx / length * radius
+                draw.polygon(
+                    [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)],
+                    fill=255,
+                )
+        for x, y in scaled_pts:
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=255)
     return mask
 
 
-def gradient(colors: tuple[tuple[int, ...], tuple[int, ...]], mask: Image.Image) -> Image.Image:
-    channels = [
-        mask.point(lambda value, a=a, b=b: round(a + (b - a) * value / 255))
-        for a, b in zip(*colors)
-    ]
-    return Image.merge("RGB", channels).convert("RGBA")
-
-
-def clamp(value: float) -> int:
-    return max(0, min(255, round(value)))
-
-
-def surface_edge(image: Image.Image, mask: Image.Image, outline: list[Point], size: int, opacity: int) -> Image.Image:
-    edge = Image.new("RGBA", (size, size))
-    scale = size / CANVAS
-    points = [(x * scale, y * scale) for x, y in outline]
-    ImageDraw.Draw(edge).line(points + points[:1], fill=(255, 255, 255, opacity), width=max(1, round(1.5 * scale)))
-    edge.putalpha(ImageChops.multiply(edge.getchannel("A"), mask))
-    return Image.alpha_composite(image, edge)
-
-
-def shadow(mask: Image.Image, size: int, offset: Point, blur: float, opacity: float) -> Image.Image:
-    alpha = mask.filter(ImageFilter.GaussianBlur(blur * size / CANVAS)).point(lambda value: round(value * opacity))
-    result = Image.new("RGBA", (size, size))
-    shade = Image.new("RGBA", (size, size))
-    shade.putalpha(alpha)
-    result.alpha_composite(shade, (round(offset[0] * size / CANVAS), round(offset[1] * size / CANVAS)))
-    return result
+def mask_to_colored_rgba(mask: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
+    """Apply `rgb` only where `mask` > 0 and keep zero RGB where fully transparent."""
+    image = Image.new("RGBA", mask.size, (*rgb, 255))
+    image.putalpha(mask)
+    image.paste((0, 0, 0, 0), (0, 0, mask.width, mask.height), mask.point(lambda v: 255 if v == 0 else 0))
+    return image
 
 
 @lru_cache(maxsize=1)
 def masters() -> dict[str, Image.Image]:
-    """Rasterize once at 4x; resize/pad these shared masters for each platform."""
+    """Rasterize shared 4x masters once; resize/pad these for each platform."""
     size = CANVAS * SUPERSAMPLE
-    vertical = Image.linear_gradient("L").resize((size, size))
-    horizontal = vertical.transpose(Image.Transpose.TRANSPOSE)
-    back_outline = rounded_outline(BACK_SIZE, (36, 26, 24, 36), BACK_PROJECTION)
-    front_outline = rounded_outline(FRONT_SIZE, (40, 48, 48, 32), FRONT_PROJECTION)
-    back_mask = polygon_mask(back_outline, size)
-    front_mask = polygon_mask(front_outline, size)
-    letter = polygon_mask(letter_points(), size)
 
-    back_y = vertical.point(lambda value: clamp((value / 255 * CANVAS - 205) / 650 * 255))
-    back_x = horizontal.point(lambda value: clamp((value / 255 * CANVAS - 235) / 200 * 255))
-    back_shade = ImageChops.add(
-        back_y.point(lambda value: round(value * 0.78)), back_x.point(lambda value: round(value * 0.22)),
-    )
-    back = gradient(((221, 223, 228), (145, 148, 153)), back_shade)
-    back.putalpha(back_mask)
-    back = surface_edge(back, back_mask, back_outline, size, 145)
-
-    front_y = vertical.point(lambda value: clamp((value / 255 * CANVAS - 230) / 610 * 255))
-    front_x = horizontal.point(lambda value: clamp((783 - value / 255 * CANVAS) / 386 * 255))
-    front_shade = ImageChops.add(
-        front_y.point(lambda value: round(value * 0.4)), front_x.point(lambda value: round(value * 0.6)),
-    )
-    front = gradient(((254, 254, 255), (231, 233, 237)), front_shade)
-    front.putalpha(front_mask)
-    front = surface_edge(front, front_mask, front_outline, size, 125)
-    flat_page = front.copy()
-    flat_page.paste((*INK, 255), (0, 0, size, size), letter)
-    cutout_page = front.copy()
-    cutout_page.putalpha(ImageChops.multiply(front_mask, ImageOps.invert(letter)))
-    # Retain the page RGB even inside holes until export. Resampling RGB and
-    # alpha separately avoids 8-bit premultiplication darkening faint edges.
-
-    plate_mask = Image.new("L", (size, size))
+    plate_mask = Image.new("L", (size, size), 0)
     ImageDraw.Draw(plate_mask).rounded_rectangle(
-        (38 * SUPERSAMPLE, 38 * SUPERSAMPLE, 986 * SUPERSAMPLE, 986 * SUPERSAMPLE),
-        radius=232 * SUPERSAMPLE, fill=255,
+        (
+            PLATE_ORIGIN * SUPERSAMPLE,
+            PLATE_ORIGIN * SUPERSAMPLE,
+            (PLATE_ORIGIN + PLATE_SIZE) * SUPERSAMPLE - 1,
+            (PLATE_ORIGIN + PLATE_SIZE) * SUPERSAMPLE - 1,
+        ),
+        radius=PLATE_RADIUS * SUPERSAMPLE,
+        fill=255,
     )
-    plate = gradient(((20, 22, 24), (11, 13, 15)), vertical)
+    plate = Image.new("RGBA", (size, size), (*PLATE_RGB, 255))
     plate.putalpha(plate_mask)
-    # A soft edge light, not a hard outline or a glossy reflection.
-    rim = Image.new("RGBA", (size, size), (76, 81, 87, 0))
-    rim_alpha = ImageChops.subtract(plate_mask, plate_mask.filter(ImageFilter.GaussianBlur(10 * SUPERSAMPLE)))
-    rim_alpha = ImageChops.multiply(rim_alpha, vertical.point(lambda value: round(150 - value * 0.35)))
+
+    # Whisper-subtle inset rim strictly inside the plate perimeter so the white
+    # icon stays crisp on light surfaces without bleeding into transparent margins.
+    rim_alpha = ImageChops.subtract(
+        plate_mask,
+        plate_mask.filter(ImageFilter.GaussianBlur(3.5 * SUPERSAMPLE)),
+    )
+    rim_alpha = ImageChops.multiply(rim_alpha, plate_mask).point(lambda v: min(255, round(v * 0.22)))
+    rim = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     rim.putalpha(rim_alpha)
     plate = Image.alpha_composite(plate, rim)
 
-    foreground = Image.alpha_composite(shadow(back_mask, size, (0, 8), 9, 0.25), back)
-    foreground = Image.alpha_composite(foreground, shadow(front_mask, size, (-6, 8), 12, 0.35))
-    foreground = Image.alpha_composite(foreground, flat_page)
-    flat = Image.alpha_composite(plate, foreground)
-    stencil = Image.new("RGBA", (size, size))
-    stencil.putalpha(ImageChops.subtract(ImageChops.lighter(back_mask, front_mask), letter))
-    return {"flat": flat, "foreground": foreground, "page": cutout_page, "spine": back, "stencil": stencil}
+    desktop_mask = rasterize_strokes(build_strokes(scale=1.0), size)
+    desktop_ink = Image.new("RGBA", (size, size), (*INK, 0))
+    desktop_ink.putalpha(desktop_mask)
+    flat = Image.alpha_composite(plate, desktop_ink)
+
+    fullbleed_mask = rasterize_strokes(build_strokes(scale=FULLBLEED_SCALE), size)
+    mark = Image.new("RGBA", (size, size), (*INK, 255))
+    mark.putalpha(fullbleed_mask)
+    stencil = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+    stencil.putalpha(fullbleed_mask)
+
+    return {"flat": flat, "mark": mark, "stencil": stencil}
 
 
 @dataclass(frozen=True)
@@ -208,10 +311,11 @@ class IconTemplate:
     path: str
     size: int
     kind: str = "flat"
-    scale: float = 1
+    scale: float = 1.0
     opaque: bool = False
 
 
+SVG_SOURCE = "scripts/icons/libzora.svg"
 DESKTOP_ICON = "src/Libzora.App/Assets/Icons/libzora.png"
 WEBSITE_ICON = "website/assets/libzora.png"
 TOUCH_ICON = "website/assets/apple-touch-icon.png"
@@ -220,13 +324,12 @@ TEMPLATES = (
     IconTemplate(DESKTOP_ICON, 256),
     IconTemplate("src/Libzora.App/Assets/Icons/libzora-dock.png", 1024, scale=0.865),
     IconTemplate("src/Libzora.App/Assets/Icons/tray.png", 128, "stencil"),
-    IconTemplate("scripts/macos/Libzora.icon/Assets/Page.png", 1024, "page"),
-    IconTemplate("scripts/macos/Libzora.icon/Assets/Spine.png", 1024, "spine"),
-    IconTemplate("src/Libzora.Mobile.iOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png", 1024, opaque=True),
+    IconTemplate("scripts/macos/Libzora.icon/Assets/Mark.png", 1024, "mark"),
+    IconTemplate("src/Libzora.Mobile.iOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png", 1024, "mark", opaque=True),
     IconTemplate("src/Libzora.Mobile.Android/Resources/drawable-nodpi/app_icon.png", 256),
-    IconTemplate("src/Libzora.Mobile.Android/Resources/drawable-nodpi/app_icon_foreground.png", 256, "foreground", 0.9),
+    IconTemplate("src/Libzora.Mobile.Android/Resources/drawable-nodpi/app_icon_foreground.png", 432, "mark", 72.0 / 108.0),
     IconTemplate(WEBSITE_ICON, 256),
-    IconTemplate(TOUCH_ICON, 180),
+    IconTemplate(TOUCH_ICON, 180, "mark", opaque=True),
 )
 ICO_VARIANTS = (
     ("src/Libzora.App/Assets/Icons/Libzora.ico", DESKTOP_ICON, (16, 20, 24, 32, 40, 48, 64, 128, 256)),
@@ -237,24 +340,23 @@ ICO_VARIANTS = (
 def render_icon(template: IconTemplate) -> Image.Image:
     original = masters()[template.kind]
     length = round(template.size * template.scale)
-    if template.kind == "page":
-        image = original.convert("RGB").resize((length, length), Image.Resampling.LANCZOS).convert("RGBA")
+    if template.kind in ("mark", "stencil"):
+        # Resample alpha separately so constant RGB edges never pick up dark halos.
         alpha = original.getchannel("A").resize((length, length), Image.Resampling.LANCZOS)
-        image.putalpha(alpha)
-        image.paste((0, 0, 0, 0), (0, 0, length, length), alpha.point(lambda value: 255 if value == 0 else 0))
-    elif template.kind == "stencil":
-        image = Image.new("RGBA", (length, length))
-        alpha = original.getchannel("A").resize((length, length), Image.Resampling.LANCZOS)
-        # Remove very faint (up to 3/255) ringing in empty/full template areas.
-        image.putalpha(alpha.point(lambda value: 0 if value <= 3 else 255 if value >= 252 else value))
+        if template.kind == "stencil":
+            # Remove very faint (up to 3/255) ringing in empty/full template areas.
+            alpha = alpha.point(lambda value: 0 if value <= 3 else 255 if value >= 252 else value)
+        rgb = (0, 0, 0) if template.kind == "stencil" else INK
+        image = mask_to_colored_rgba(alpha, rgb)
     else:
         image = original.resize((length, length), Image.Resampling.LANCZOS)
-    if template.scale != 1:
-        padded = Image.new("RGBA", (template.size, template.size))
-        padded.alpha_composite(image, ((template.size - length) // 2, (template.size - length) // 2))
+    if template.scale != 1.0:
+        padded = Image.new("RGBA", (template.size, template.size), (0, 0, 0, 0))
+        offset = (template.size - length) // 2
+        padded.alpha_composite(image, (offset, offset))
         image = padded
     if template.opaque:
-        base = Image.new("RGBA", image.size, (*INK, 255))
+        base = Image.new("RGBA", image.size, (*PLATE_RGB, 255))
         base.alpha_composite(image)
         image = base.convert("RGB")
     return image
@@ -271,17 +373,16 @@ def encode_ico(image: Image.Image, sizes: tuple[int, ...]) -> bytes:
 
 
 def composer_config() -> dict:
-    """Keep Apple's native masks, but share the flat icon's colour and geometry."""
-    colour = ",".join(f"{value / 255:.6f}" for value in INK)
+    """Use Apple's native Icon Composer white plate with a single crisp ink mark."""
+    colour = ",".join(f"{value / 255:.6f}" for value in PLATE_RGB)
     return {
         "fill": {"solid": f"srgb:{colour},1.0"},
         "groups": [{
-            # Icon Composer lists the frontmost layer first.
             "layers": [{
-                "image-name": f"{name}.png",
-                "name": name,
+                "image-name": "Mark.png",
+                "name": "Mark",
                 "position": {"scale": 1, "translation-in-points": [0, 0]},
-            } for name in ("Page", "Spine")],
+            }],
             "translucency": {"enabled": False, "value": 0.0},
         }],
         "supported-platforms": {"squares": "shared"},
@@ -290,7 +391,6 @@ def composer_config() -> dict:
 
 def generate(root: Path, check: bool = False) -> list[str]:
     images = {template.path: render_icon(template) for template in TEMPLATES}
-    images[TOUCH_ICON] = images[WEBSITE_ICON].resize((180, 180), Image.Resampling.LANCZOS)
     stale = []
     for path, image in images.items():
         target = root / path
@@ -319,8 +419,20 @@ def generate(root: Path, check: bool = False) -> list[str]:
                 ):
                     stale.append(path)
         else:
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
             print(f"Updated {path}")
+
+    svg_text = svg_document()
+    svg_target = root / SVG_SOURCE
+    if check:
+        if not svg_target.exists() or svg_target.read_text(encoding="utf-8") != svg_text:
+            stale.append(SVG_SOURCE)
+    else:
+        svg_target.parent.mkdir(parents=True, exist_ok=True)
+        svg_target.write_text(svg_text, encoding="utf-8", newline="\n")
+        print(f"Updated {SVG_SOURCE}")
+
     target = root / COMPOSER_CONFIG
     config = composer_config()
     if check:
@@ -332,7 +444,7 @@ def generate(root: Path, check: bool = False) -> list[str]:
             stale.append(COMPOSER_CONFIG)
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        target.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"Updated {COMPOSER_CONFIG}")
     return stale
 
@@ -348,7 +460,7 @@ def main() -> None:
             print(f"Out-of-date icon: {path}")
         raise SystemExit(1)
     if args.check:
-        print("All icon exports match the shared page-space L.")
+        print("All icon exports match the canonical vector book-linework model.")
 
 
 if __name__ == "__main__":
