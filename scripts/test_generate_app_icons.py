@@ -122,6 +122,25 @@ class AppIconGenerationTests(unittest.TestCase):
                 self.assertAlmostEqual(cross, 0, places=6)
             self.assertLess(b[1], a[1])
 
+    def test_letter_horizontal_edges_share_cover_vanishing_point(self):
+        def line(a, b):
+            return (a[1] - b[1], b[0] - a[0], a[0] * b[1] - b[0] * a[1])
+
+        def intersection(a, b):
+            return (a[1] * b[2] - a[2] * b[1],
+                    a[2] * b[0] - a[0] * b[2],
+                    a[0] * b[1] - a[1] * b[0])
+
+        corners = API["FRONT_CORNERS"]
+        vanishing = intersection(line(corners[0], corners[1]), line(corners[3], corners[2]))
+        self.assertNotEqual(vanishing[2], 0)
+        vx, vy = vanishing[0] / vanishing[2], vanishing[1] / vanishing[2]
+        points = API["letter_points"]()
+        for start, end in ((0, 1), (2, 3), (5, 4)):
+            a, b, c = line(points[start], points[end])
+            distance = abs(a * vx + b * vy + c) / math.hypot(a, b)
+            self.assertLess(distance, 1e-7)
+
     def test_composer_letter_is_transparent_and_surrounding_paper_opaque(self):
         result = API["render_icon"](PAGE)
         self.assertEqual(result.mode, "RGBA")
