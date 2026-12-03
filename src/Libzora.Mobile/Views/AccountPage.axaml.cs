@@ -252,11 +252,9 @@ public partial class AccountPage : UserControl, IShellPage
         if (_busy || _accounts is null) return;
         var currentPassword = ClosePasswordBox.Text ?? "";
         var confirmation = (CloseConfirmationBox.Text ?? "").Trim();
-        if (string.Equals(confirmation, "DELETE", StringComparison.OrdinalIgnoreCase))
-            confirmation = "停用账号";
-        if (confirmation != "停用账号")
+        if (confirmation != "注销账号" && !string.Equals(confirmation, "DELETE", StringComparison.OrdinalIgnoreCase))
         {
-            ShowStatus("请输入“停用账号”确认文字。");
+            ShowStatus("请输入“注销账号”确认文字。");
             return;
         }
         if (!AccountValidation.IsPassword(currentPassword))
@@ -268,7 +266,7 @@ public partial class AccountPage : UserControl, IShellPage
         ShowStatus("正在注销账号…");
         try
         {
-            await _accounts.CloseAccountAsync(currentPassword, confirmation, _lifetime.Token);
+            await _accounts.CloseAccountAsync(currentPassword, "停用账号", _lifetime.Token);
             CloseAccountFormBorder.IsVisible = false;
             ClosePasswordBox.Text = "";
             CloseConfirmationBox.Text = "";

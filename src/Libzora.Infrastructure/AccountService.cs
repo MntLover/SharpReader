@@ -133,7 +133,7 @@ public sealed partial class AccountService : IDisposable
         "invalid_email_code" => "邮箱验证码无效或已过期，请重新获取。",
         "email_unavailable" => "邮件服务暂不可用，请稍后再试。",
         "email_not_set" => "此账号未设置注册邮箱，无法验证或找回密码。",
-        "confirmation_required" => "请输入“停用账号”确认文字。",
+        "confirmation_required" => "请输入“注销账号”确认文字。",
         "apple_token_invalid" => "Apple 身份验证无效或已过期，请重试。",
         "apple_already_bound" => "此 Apple 账号已绑定其他 Libzora 账号。",
         "apple_not_bound" => "当前账号尚未绑定 Apple ID。",
@@ -515,7 +515,7 @@ public sealed partial class AccountService : IDisposable
 
     public async Task CloseAccountAsync(string currentPassword, string confirmation, CancellationToken token = default)
     {
-        if (confirmation != "停用账号") throw new ArgumentException("请输入“停用账号”确认文字。");
+        if (confirmation != "停用账号") throw new ArgumentException("请输入“注销账号”确认文字。");
         if (!AccountValidation.IsPassword(currentPassword)) throw new ArgumentException("请输入当前密码。");
         await _gate.WaitAsync(token);
         try

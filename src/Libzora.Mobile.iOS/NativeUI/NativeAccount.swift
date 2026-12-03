@@ -576,13 +576,13 @@ struct NativeAccountPage: View {
         } header: {
             Text(L("账号安全"))
         } footer: {
-            accountFooterText(L("注销后将停用当前账号并下线所有已登录设备，此操作不可撤销；本机已保存的书籍不会被删除。"))
+            accountFooterText(L("注销后当前账号不可再使用，所有已登录设备将下线，此操作不可撤销；本机已保存的书籍不会被删除。"))
         }
     }
 
     private var closeConfirmationMatches: Bool {
         let trimmed = closeConfirmation.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed == L("停用账号")
+        return trimmed == (NativeLocalization.language == "zh-CN" ? L("注销账号") : L("注销确认文字"))
     }
 
     private var canSubmitCloseAccount: Bool {
@@ -593,7 +593,7 @@ struct NativeAccountPage: View {
         NavigationView {
             NativeForm {
                 Section {
-                    Text(L("注销后将停用此账号，所有已登录设备会立即退出且无法恢复。本机书库中的本地书籍会保留。"))
+                    Text(L("注销后此账号不可再使用，所有已登录设备会立即退出且无法恢复。本机书库中的本地书籍会保留。"))
                         .font(NativeTheme.font(13))
                         .foregroundStyle(NativeTheme.secondary)
                 }
@@ -601,13 +601,13 @@ struct NativeAccountPage: View {
                     accountField(L("当前登录密码"), text: $closePassword, secure: true,
                                  identifier: "account.close.password")
                         .textContentType(.password)
-                    accountField(L("输入“停用账号”确认"), text: $closeConfirmation,
+                    accountField(L("输入“注销账号”确认"), text: $closeConfirmation,
                                  identifier: "account.close.confirmation")
                 } header: {
                     Text(L("安全验证"))
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        accountFooterText(L("请输入当前密码并输入“停用账号”以确认注销。"))
+                        accountFooterText(L("请输入当前密码并输入“注销账号”以确认注销。"))
                         if !closeError.isEmpty {
                             Text(closeError)
                                 .font(NativeTheme.font(12, relativeTo: .caption))

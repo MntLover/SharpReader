@@ -78,7 +78,7 @@ internal sealed partial class IOSNativeFrontend
                 return Data(("message", revoked ? UiText.Get("已退出登录。") : UiText.Get("已在本机退出；服务器暂时不可用，远端会话将在到期后失效。")));
             case "settings.account.close":
                 var confirmation = Text(args, "confirmation").Trim();
-                if (string.Equals(confirmation, "DELETE", StringComparison.OrdinalIgnoreCase))
+                if (confirmation == "注销账号" || string.Equals(confirmation, "DELETE", StringComparison.OrdinalIgnoreCase))
                     confirmation = "停用账号";
                 await modules.Accounts.Service.CloseAccountAsync(
                     Text(args, "currentPassword"),

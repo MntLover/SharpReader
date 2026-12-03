@@ -295,14 +295,19 @@
               <TextBlock Name="DeviceEmptyText" Text="{DynamicResource Ui.Account.NoDevices}" Classes="accountMuted" IsVisible="False" />
             </StackPanel>
           </Border>
-          <StackPanel Name="MembershipPlansPanel" Spacing="14">
+          <TextBlock Name="PlansTitleText" Text="{DynamicResource Ui.Account.Plans}" IsVisible="False" />
+          <TextBlock Name="PlansRegionText" IsVisible="False" />
+          <Expander Name="MembershipPlansExpander" Classes="settingsExpander" IsExpanded="False"
+                    AutomationProperties.Name="{DynamicResource Ui.Account.Plans}">
+            <Expander.Header>
+              <MultiBinding StringFormat="{}{0} · {1}">
+                <Binding ElementName="PlansTitleText" Path="Text" />
+                <Binding ElementName="PlansRegionText" Path="Text" />
+              </MultiBinding>
+            </Expander.Header>
+            <StackPanel Name="MembershipPlansPanel" Spacing="14" Margin="0,12,0,0"
+                        IsVisible="{Binding IsExpanded, ElementName=MembershipPlansExpander}">
             <StackPanel Spacing="5">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{DynamicResource Ui.Account.Plans}" Classes="settingsSectionTitle" />
-                <Border Background="{DynamicResource SoftHoverBrush}" Padding="6,2" VerticalAlignment="Center">
-                  <TextBlock Name="PlansRegionText" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
-                </Border>
-              </StackPanel>
               <TextBlock Name="PlansSubtitleText" Classes="accountMuted" />
               <TextBlock Name="PurchaseTermsText" Text="{DynamicResource Ui.Account.NoRefundPolicy}" Classes="accountMuted" FontSize="12" />
             </StackPanel>
@@ -378,7 +383,8 @@
               </Border>
             </Grid>
             <TextBlock Name="PlanEntitlementHintText" Classes="accountMuted" FontSize="11" />
-          </StackPanel>
+            </StackPanel>
+          </Expander>
         </StackPanel>
         <Border Name="AccountSettingsCard" Classes="flatMetric accountCard" IsVisible="False">
           <StackPanel Spacing="8">
