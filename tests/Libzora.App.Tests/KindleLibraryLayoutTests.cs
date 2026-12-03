@@ -607,11 +607,11 @@ public sealed partial class SettingsTests
                 scope.Window.MouseMove(hoverPoint);
                 await Until(() => row.Classes.Contains(":pointerover"));
                 await Render();
-                Assert.Equal(Avalonia.Media.Brushes.Transparent, row.Background);
+                Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), row.Background);
                 var title = row.GetVisualDescendants().OfType<TextBlock>()
                     .Single(text => text.Text == ((KindleBookCardViewModel)row.DataContext!).DisplayTitle);
-                Assert.Equal(Avalonia.Media.TextDecorations.Underline, title.TextDecorations);
-                Assert.Equal(0.86, title.Opacity);
+                Assert.Null(title.TextDecorations);
+                Assert.Equal(1, title.Opacity);
                 foreach (var other in rows.Where(candidate => !ReferenceEquals(candidate, row)))
                 {
                     Assert.DoesNotContain(":pointerover", other.Classes);

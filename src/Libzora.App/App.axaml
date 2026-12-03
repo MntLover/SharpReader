@@ -3456,9 +3456,8 @@
         <Style Selector="ListBox.bookGrid ListBoxItem:pointerover Border.bookOutline, Grid.deviceBookCard:pointerover Border.bookOutline, Grid.contextOpen Border.bookOutline">
             <Setter Property="BoxShadow" Value="{DynamicResource CardHoverShadow}" />
         </Style>
-        <!-- Both computer and device lists share bookRow/flatRow. Hover only
-             underlines and gently lifts the text toward the paper color;
-             the row fill is reserved for selection or an open context menu. -->
+        <!-- Computer and device lists share a rectangular row fill for hover,
+             selection and an open context menu; text styling stays unchanged. -->
         <Style Selector="Border.bookRow">
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
             <Setter Property="CornerRadius" Value="0" />
@@ -3468,9 +3467,8 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.bookRow:pointerover > Grid > StackPanel TextBlock">
-            <Setter Property="TextDecorations" Value="Underline" />
-            <Setter Property="Opacity" Value="0.86" />
+        <Style Selector="Border.bookRow:pointerover">
+            <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
         </Style>
         <Style Selector="Border.bookRow.selected, Border.bookRow.contextOpen">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />

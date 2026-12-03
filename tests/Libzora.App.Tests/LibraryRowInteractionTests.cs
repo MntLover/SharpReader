@@ -15,7 +15,7 @@ public sealed partial class SettingsTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task ComputerAndDeviceListsShareTextOnlyHoverAndSelectionFill(bool device) => Run(async () =>
+    public Task ComputerAndDeviceListsShareRowHoverAndSelectionFill(bool device) => Run(async () =>
     {
         await using var scope = await TestWindow.Create(new AppSettings
         {
@@ -79,18 +79,18 @@ public sealed partial class SettingsTests
         scope.Window.MouseMove(hoverPoint);
         await Until(() => hoveredRow.Classes.Contains(":pointerover"));
         await Render();
-        Assert.Equal(Brushes.Transparent, hoveredRow.Background);
+        Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), hoveredRow.Background);
         Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), selectedRow.Background);
         Assert.True(IsSelected(selectedRow));
         Assert.False(IsSelected(hoveredRow));
-        Assert.All(text, block => Assert.Equal(TextDecorations.Underline, block.TextDecorations));
-        Assert.All(text, block => Assert.Equal(0.86, block.Opacity));
+        Assert.All(text, block => Assert.Null(block.TextDecorations));
+        Assert.All(text, block => Assert.Equal(1, block.Opacity));
         Assert.Equal(foregrounds, text.Select(block => block.Foreground).ToArray());
         Assert.Equal(textBounds, text.Select(block => block.Bounds).ToArray());
         Assert.Equal(rowBounds, hoveredRow.Bounds);
         Assert.Equal(AppAppearanceResources.GetBrush("HairlineBrush"), hoveredRow.BorderBrush);
         Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
-        Capture(scope.Window, device ? "device-text-only-hover" : "computer-text-only-hover");
+        Capture(scope.Window, device ? "device-row-fill-hover" : "computer-row-fill-hover");
 
         scope.Window.MouseMove(new Point(10, 10));
         await Until(() => !hoveredRow.Classes.Contains(":pointerover"));
