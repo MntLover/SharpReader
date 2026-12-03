@@ -1200,6 +1200,13 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
+                        <Border x:Name="BookListBottomRule"
+                                Height="1"
+                                VerticalAlignment="Bottom"
+                                Background="{DynamicResource StrongBorderBrush}"
+                                IsVisible="{Binding #BookList.IsVisible}"
+                                IsHitTestVisible="False" />
+
                         <ListBox x:Name="CollectionList"
                                  ItemsSource="{Binding FilteredCollectionFolders}"
                                  IsVisible="False"
@@ -2139,6 +2146,13 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                <Border x:Name="DeviceBookListBottomRule"
+                        Grid.Row="3"
+                        Height="1"
+                        VerticalAlignment="Bottom"
+                        Background="{DynamicResource StrongBorderBrush}"
+                        IsVisible="{Binding #DeviceBookListScroll.IsVisible}"
+                        IsHitTestVisible="False" />
                 <Border x:Name="DeviceBookSelectionBar"
                         Grid.Row="3"
                         HorizontalAlignment="Center"

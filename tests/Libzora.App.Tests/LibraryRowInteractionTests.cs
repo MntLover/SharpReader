@@ -15,7 +15,7 @@ public sealed partial class SettingsTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task ComputerAndDeviceListsShareTextOnlyHoverAndSelectionFill(bool device) => Run(async () =>
+    public Task ComputerAndDeviceListsShareRowHoverAndSelectionFill(bool device) => Run(async () =>
     {
         await using var scope = await TestWindow.Create(new AppSettings
         {
@@ -49,6 +49,16 @@ public sealed partial class SettingsTests
             .Where(border => border.Classes.Contains("bookRow"))
             .OrderBy(row => row.TranslatePoint(default, scope.Window)!.Value.Y).ToArray();
         Assert.True(rows.Length >= 2);
+        Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
+        var bottomRule = scope.Get<Border>(device ? "DeviceBookListBottomRule" : "BookListBottomRule");
+        var viewport = device ? (Control)scope.Get<ScrollViewer>("DeviceBookListScroll") : items;
+        Assert.True(bottomRule.IsVisible);
+        Assert.False(bottomRule.IsHitTestVisible);
+        Assert.Equal(1, bottomRule.Bounds.Height);
+        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), bottomRule.Background);
+        var viewportBottom = viewport.TranslatePoint(new Point(0, viewport.Bounds.Height), scope.Window)!.Value.Y;
+        var ruleBottom = bottomRule.TranslatePoint(new Point(0, bottomRule.Bounds.Height), scope.Window)!.Value.Y;
+        Assert.Equal(viewportBottom, ruleBottom, 1);
         var selectedRow = rows[0];
         var hoveredRow = rows[1];
         Assert.Contains("flatRow", hoveredRow.Classes);
@@ -69,17 +79,18 @@ public sealed partial class SettingsTests
         scope.Window.MouseMove(hoverPoint);
         await Until(() => hoveredRow.Classes.Contains(":pointerover"));
         await Render();
-        Assert.Equal(Brushes.Transparent, hoveredRow.Background);
+        Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), hoveredRow.Background);
         Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), selectedRow.Background);
         Assert.True(IsSelected(selectedRow));
         Assert.False(IsSelected(hoveredRow));
-        Assert.All(text, block => Assert.Equal(TextDecorations.Underline, block.TextDecorations));
-        Assert.All(text, block => Assert.Equal(0.86, block.Opacity));
+        Assert.All(text, block => Assert.Null(block.TextDecorations));
+        Assert.All(text, block => Assert.Equal(1, block.Opacity));
         Assert.Equal(foregrounds, text.Select(block => block.Foreground).ToArray());
         Assert.Equal(textBounds, text.Select(block => block.Bounds).ToArray());
         Assert.Equal(rowBounds, hoveredRow.Bounds);
         Assert.Equal(AppAppearanceResources.GetBrush("HairlineBrush"), hoveredRow.BorderBrush);
-        Capture(scope.Window, device ? "device-text-only-hover" : "computer-text-only-hover");
+        Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
+        Capture(scope.Window, device ? "device-row-fill-hover" : "computer-row-fill-hover");
 
         scope.Window.MouseMove(new Point(10, 10));
         await Until(() => !hoveredRow.Classes.Contains(":pointerover"));
@@ -97,6 +108,14 @@ public sealed partial class SettingsTests
         await Render();
         Assert.True(IsSelected(hoveredRow));
         Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), hoveredRow.Background);
+        Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
+
+        // The fixed rule belongs only to list view; gallery chrome is unchanged.
+        if (device) scope.Call("SetDeviceBookView", true, false);
+        else scope.Get<MenuItem>("LibraryGridViewMenuItem")
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Render();
+        Assert.False(bottomRule.IsVisible);
 
         static bool IsSelected(Border row) => row.DataContext switch
         {

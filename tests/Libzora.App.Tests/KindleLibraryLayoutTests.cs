@@ -47,7 +47,7 @@ public sealed partial class SettingsTests
         foreach (var border in rows)
         {
             Assert.Equal(new CornerRadius(0), border.CornerRadius);
-            Assert.Equal(new Thickness(0, 0, 0, 1), border.BorderThickness);
+            Assert.Equal(new Thickness(0), border.BorderThickness);
             var borderRight = border.TranslatePoint(default, scope.Window)!.Value.X + border.Bounds.Width;
             Assert.InRange(Math.Abs(borderRight - toolbarRight), 0, 1);
             var row = Assert.IsType<Grid>(border.Child);
@@ -141,6 +141,23 @@ public sealed partial class SettingsTests
         scope.Window.MouseUp(cardEnd, MouseButton.Left, RawInputModifiers.None);
         await Render();
         Assert.True(scope.Window.DeviceBooks.Count(book => book.IsSelected) >= 2);
+
+        scope.Call("SetDeviceBookView", false, false);
+        await Render();
+        var listViewer = scope.Get<ScrollViewer>("DeviceBookListScroll");
+        var bottomRule = scope.Get<Border>("DeviceBookListBottomRule");
+        Assert.True(listViewer.Extent.Height > listViewer.Viewport.Height);
+        var rulePosition = bottomRule.TranslatePoint(default, scope.Window)!.Value;
+        listViewer.Offset = new Vector(0, 100);
+        await Render();
+        Assert.True(listViewer.Offset.Y > 0);
+        Assert.Equal(rulePosition, bottomRule.TranslatePoint(default, scope.Window)!.Value);
+        Assert.Equal(listViewer.TranslatePoint(new Point(0, listViewer.Bounds.Height), scope.Window)!.Value.Y,
+            rulePosition.Y + bottomRule.Bounds.Height, 1);
+        Assert.All(scope.Get<ItemsControl>("DeviceBookListItems").GetVisualDescendants().OfType<Border>()
+            .Where(border => border.Classes.Contains("bookRow")),
+            row => Assert.Equal(new Thickness(0), row.BorderThickness));
+        Capture(scope.Window, "device-list-fixed-bottom-rule-scrolled");
     });
 
     [Theory]
@@ -590,11 +607,11 @@ public sealed partial class SettingsTests
                 scope.Window.MouseMove(hoverPoint);
                 await Until(() => row.Classes.Contains(":pointerover"));
                 await Render();
-                Assert.Equal(Avalonia.Media.Brushes.Transparent, row.Background);
+                Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), row.Background);
                 var title = row.GetVisualDescendants().OfType<TextBlock>()
                     .Single(text => text.Text == ((KindleBookCardViewModel)row.DataContext!).DisplayTitle);
-                Assert.Equal(Avalonia.Media.TextDecorations.Underline, title.TextDecorations);
-                Assert.Equal(0.86, title.Opacity);
+                Assert.Null(title.TextDecorations);
+                Assert.Equal(1, title.Opacity);
                 foreach (var other in rows.Where(candidate => !ReferenceEquals(candidate, row)))
                 {
                     Assert.DoesNotContain(":pointerover", other.Classes);
