@@ -3759,4 +3759,19 @@
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">가입이 이미 완료되었습니다. 로그인으로 돌아가세요.</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">가입 전에 현재 계정에서 로그아웃해 주세요.</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">로그인 전에 이메일 인증 코드를 확인해 주세요.</x:String>
+    <x:String x:Key="Ui.Account.Retry">다시 시도</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">멤버십 정보 다시 불러오기</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">기기 정보 다시 불러오기</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">탈퇴하면 모든 기기에서 로그아웃되지만 로컬 서재는 유지됩니다.</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">멤버십 정보를 사용할 수 없음</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">멤버십 정보 로드 시간 초과</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">멤버십 정보를 불러오는 데 시간이 초과되었습니다. 다시 시도해 주세요.</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">기기 정보를 사용할 수 없음</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">기기 정보 로드 시간 초과</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">기기 정보 불러오는 중…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">로그인된 기기 · {0}대</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1}대 · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">기기 등록 한도 도달</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">체험 {0}일 남음</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">체험 1일 미만 남음</x:String>
 </ResourceDictionary>

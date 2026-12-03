@@ -1268,5 +1268,20 @@
   "此网络待验证的注册过多，请稍后再试。": "Muitos cadastros pendentes nesta rede. Tente novamente mais tarde.",
   "注册已完成，请返回登录。": "O cadastro já foi concluído. Volte para entrar.",
   "请先退出当前账号后再注册。": "Saia da conta atual antes de se cadastrar.",
-  "请先完成邮箱验证码验证后再登录。": "Verifique seu código de e-mail antes de entrar."
+  "请先完成邮箱验证码验证后再登录。": "Verifique seu código de e-mail antes de entrar.",
+  "会员信息暂不可用": "Detalhes do plano indisponíveis",
+  "会员信息读取超时": "Tempo esgotado ao carregar o plano",
+  "读取会员信息超时，请重试。": "Tempo esgotado ao carregar o plano. Tente novamente.",
+  "设备信息暂不可用": "Detalhes dos dispositivos indisponíveis",
+  "设备信息读取超时": "Tempo esgotado ao carregar dispositivos",
+  "正在读取设备信息…": "Carregando dispositivos…",
+  "已登录设备 · {0} 台": "Dispositivos conectados · {0}",
+  "{0} / {1} 台 · {2}": "{0} / {1} · {2}",
+  "设备名额已满": "Limite de dispositivos atingido",
+  "试用剩余 {0} 天": "Teste · restam {0} dias",
+  "试用不足 1 天": "Teste · menos de 1 dia",
+  "永久买断": "Compra vitalícia",
+  "重试读取会员信息": "Recarregar detalhes do plano",
+  "重试读取设备信息": "Recarregar detalhes dos dispositivos",
+  "注销后所有设备将退出登录，本地书库不受影响。": "Todos os dispositivos serão desconectados. Sua biblioteca local será mantida."
 }

@@ -44,10 +44,10 @@ struct NativeAccountPage: View {
         NativeForm {
             if let account = store.account, account.isLoggedIn {
                 restartNotice
-                emailVerificationSection
-                appleLinkSection
                 NativeMembershipSections(store: store, onSignOut: { signOut() },
                                          signingOut: busy, accountStatus: status)
+                emailVerificationSection
+                appleLinkSection
                 closeAccountSection
             } else if registration.pending != nil {
                 registrationSection

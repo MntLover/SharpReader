@@ -3759,4 +3759,19 @@ Jetzt installieren?</x:String>
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">Die Registrierung ist bereits abgeschlossen. Zurück zur Anmeldung.</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Melden Sie sich vor der Registrierung vom aktuellen Konto ab.</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">Bestätigen Sie Ihren E-Mail-Code vor der Anmeldung.</x:String>
+    <x:String x:Key="Ui.Account.Retry">Erneut versuchen</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">Mitgliedschaft erneut laden</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">Geräte erneut laden</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">Alle Geräte werden abgemeldet. Deine lokale Bibliothek bleibt erhalten.</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">Mitgliedschaftsdaten derzeit nicht verfügbar</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">Zeitüberschreitung beim Laden der Mitgliedschaft</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">Zeitüberschreitung beim Laden der Mitgliedschaft. Bitte erneut versuchen.</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">Geräteinformationen derzeit nicht verfügbar</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">Zeitüberschreitung beim Laden der Geräte</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">Angemeldete Geräte werden geladen…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">Deine Geräte · {0}</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">Gerätelimit erreicht</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">Testphase · noch {0} Tage</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">Testphase · &lt; 1 Tag</x:String>
 </ResourceDictionary>

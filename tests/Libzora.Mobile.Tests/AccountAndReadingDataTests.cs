@@ -383,6 +383,85 @@ public sealed partial class AccountAndReadingDataTests(MobileUiSession session)
         return true;
     }, CancellationToken.None);
 
+    [Fact]
+    public Task MobileAccountPageDegradesMembershipFailureWithoutStatusFalseAlarmAndSupportsTimeoutRetry() => session.Session.Dispatch(async () =>
+    {
+        var root = Path.Combine(Path.GetTempPath(), "libzora-mobile-membership-degrade-" + Guid.NewGuid().ToString("N"));
+        var paths = new AppPaths(root);
+        var protector = new TestProtector();
+        using var membership = new MembershipHttpHandler { LifetimeFeatures = false, ProExpiresAt = DateTimeOffset.UtcNow.AddDays(5) };
+        using var handler = new MissingOrHungMembershipHandler(membership) { ReturnNotFound = true };
+        using var http = new HttpClient(handler);
+        using var accounts = new AccountService(paths, protector, http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, membership.User.Username, MembershipHttpHandler.Password, email: membership.User.Email);
+        var services = Services(paths, protector);
+        using var modules = MobileComposition.Create(services);
+        var shell = new MobileShell(modules, services, new MobilePreferencesStore(paths));
+        var page = new AccountPage(accounts, shell, new DeviceMembershipService(accounts))
+        {
+            MembershipLoadTimeout = TimeSpan.FromMilliseconds(120)
+        };
+        var window = new Window { Width = 411, Height = 880, Content = page };
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            window.Show();
+            await Until(() => Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+            Assert.Equal("会员信息暂不可用", Get<TextBlock>("MembershipSummary").Text);
+            Assert.Equal("设备信息暂不可用", Get<TextBlock>("DevicesStatusText").Text);
+            Assert.True(Get<Button>("DevicesRetryButton").IsVisible);
+
+            handler.ReturnNotFound = false;
+            handler.DeferDevices = true;
+            Click(Get<Button>("MembershipRetryButton"));
+            await handler.DevicesStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.True(Get<Button>("SignOutButton").IsEnabled);
+            await Until(() => Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.Equal("会员信息读取超时", Get<TextBlock>("MembershipSummary").Text);
+            Assert.Equal("设备信息读取超时", Get<TextBlock>("DevicesStatusText").Text);
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+
+            handler.DeferDevices = false;
+            Click(Get<Button>("DevicesRetryButton"));
+            await Until(() => !Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("DeviceListPanel").Children.Count == 2);
+            Assert.Equal("已登录设备 · 2 台", Get<TextBlock>("DevicesHeaderText").Text);
+            Assert.Contains("试用剩余 5 天", Get<TextBlock>("PlansRegionText").Text);
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+        }
+        finally
+        {
+            page.OnClosed();
+            window.Close();
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+        return true;
+    }, CancellationToken.None);
+
+    private sealed class MissingOrHungMembershipHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public bool ReturnNotFound { get; set; }
+        public bool DeferDevices { get; set; }
+        public TaskCompletionSource<bool> DevicesStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            if (request.RequestUri!.AbsolutePath.Contains("/api/accounts/devices/", StringComparison.Ordinal))
+            {
+                if (DeferDevices)
+                {
+                    DevicesStarted.TrySetResult(true);
+                    await Task.Delay(Timeout.Infinite, token);
+                }
+                if (ReturnNotFound)
+                    return new HttpResponseMessage(System.Net.HttpStatusCode.NotFound);
+            }
+            return await base.SendAsync(request, token);
+        }
+    }
+
     private static void AssertNoRetiredMemberControls(AccountPage page)
     {
         foreach (var name in new[] { "ActivationCodeBox", "ActivationRedeemButton", "ActivationStatusText", "ProductsBox", "PurchaseButton", "OrderListPanel" })

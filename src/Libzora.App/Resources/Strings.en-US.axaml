@@ -3764,4 +3764,19 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">Registration is already complete. Return to sign in.</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Sign out of the current account before registering.</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">Verify your email code before signing in.</x:String>
+    <x:String x:Key="Ui.Account.Retry">Retry</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">Retry loading membership details</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">Retry loading device details</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">All devices will be signed out. Your local library is kept.</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">Membership details are unavailable</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">Timed out loading membership details</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">Loading membership details timed out. Please try again.</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">Device details are unavailable</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">Timed out loading device details</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">Loading signed-in devices…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">Signed-in devices · {0}</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">Device limit reached</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">Trial · {0} days left</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">Trial · &lt;1 day left</x:String>
 </ResourceDictionary>

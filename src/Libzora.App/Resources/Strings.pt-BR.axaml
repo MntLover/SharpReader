@@ -3759,4 +3759,19 @@ Instalar agora?</x:String>
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">O cadastro já foi concluído. Volte para entrar.</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Saia da conta atual antes de se cadastrar.</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">Verifique seu código de e-mail antes de entrar.</x:String>
+    <x:String x:Key="Ui.Account.Retry">Tentar novamente</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">Recarregar detalhes do plano</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">Recarregar detalhes dos dispositivos</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">Todos os dispositivos serão desconectados. Sua biblioteca local será mantida.</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">Detalhes do plano indisponíveis</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">Tempo esgotado ao carregar o plano</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">Tempo esgotado ao carregar o plano. Tente novamente.</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">Detalhes dos dispositivos indisponíveis</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">Tempo esgotado ao carregar dispositivos</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">Carregando dispositivos…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">Dispositivos conectados · {0}</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">Limite de dispositivos atingido</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">Teste · restam {0} dias</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">Teste · menos de 1 dia</x:String>
 </ResourceDictionary>

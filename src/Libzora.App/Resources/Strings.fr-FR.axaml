@@ -3759,4 +3759,19 @@ Installer maintenant ?</x:String>
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">L’inscription est déjà terminée. Revenez à la connexion.</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Déconnectez-vous du compte actuel avant de vous inscrire.</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">Vérifiez votre code reçu par e-mail avant de vous connecter.</x:String>
+    <x:String x:Key="Ui.Account.Retry">Réessayer</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">Recharger l’offre</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">Recharger les appareils</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">Tous les appareils seront déconnectés. Votre bibliothèque locale est conservée.</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">Informations d’offre indisponibles</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">Délai dépassé lors du chargement de l’offre</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">Délai dépassé lors du chargement de l’offre. Veuillez réessayer.</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">Informations d’appareil indisponibles</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">Délai dépassé lors du chargement des appareils</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">Chargement des appareils…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">Appareils connectés · {0}</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">Limite d’appareils atteinte</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">Essai · {0} j restants</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">Essai · &lt; 1 jour</x:String>
 </ResourceDictionary>

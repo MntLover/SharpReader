@@ -136,6 +136,20 @@ struct AccountMembership: Decodable {
         return "free"
     }
     var planName: String { plan == "trial" ? L("试用订阅") : plan == "lifetime" ? L("买断订阅") : "Free" }
+    var planSummary: String {
+        if plan == "lifetime" { return L("永久买断") }
+        if plan == "trial" {
+            if let expiry = featureExpiresAtDate {
+                let remaining = expiry.timeIntervalSinceNow
+                if remaining > 0 {
+                    let days = max(1, Int(ceil(remaining / 86_400)))
+                    if days > 1 { return L("试用剩余 {0} 天", days) }
+                }
+            }
+            return L("试用不足 1 天")
+        }
+        return "Free"
+    }
     var isTrialExpired: Bool { plan != "lifetime" && (featureExpiresAtDate.map { $0 <= Date() } ?? false) }
     var trialRenewalMessage: String? {
         guard plan == "trial", let expiry = featureExpiresAtDate else { return nil }

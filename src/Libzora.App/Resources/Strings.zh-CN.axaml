@@ -3753,4 +3753,19 @@
     <x:String x:Key="Ui.Auto.A32A441F4510B8A1">注册已完成，请返回登录。</x:String>
     <x:String x:Key="Ui.Auto.FF7943182A34A3F7">请先退出当前账号后再注册。</x:String>
     <x:String x:Key="Ui.Auto.6D036DD23498769A">请先完成邮箱验证码验证后再登录。</x:String>
+    <x:String x:Key="Ui.Account.Retry">重试</x:String>
+    <x:String x:Key="Ui.Account.RetryMembership">重试读取会员信息</x:String>
+    <x:String x:Key="Ui.Account.RetryDevices">重试读取设备信息</x:String>
+    <x:String x:Key="Ui.Account.CloseAccountSummary">注销后所有设备将退出登录，本地书库不受影响。</x:String>
+    <x:String x:Key="Ui.Auto.7BE99CBDB5B76857">会员信息暂不可用</x:String>
+    <x:String x:Key="Ui.Auto.12799AA3A906BDE0">会员信息读取超时</x:String>
+    <x:String x:Key="Ui.Auto.BC1F7CFE17CBD6A8">读取会员信息超时，请重试。</x:String>
+    <x:String x:Key="Ui.Auto.25C2D9DDA17DFF9E">设备信息暂不可用</x:String>
+    <x:String x:Key="Ui.Auto.9EAB0BB73B556B5D">设备信息读取超时</x:String>
+    <x:String x:Key="Ui.Auto.D80BE8181C41A6D1">正在读取设备信息…</x:String>
+    <x:String x:Key="Ui.Auto.CCA3941F56A3B043">已登录设备 · {0} 台</x:String>
+    <x:String x:Key="Ui.Auto.A8151325FF39E2B2">{0} / {1} 台 · {2}</x:String>
+    <x:String x:Key="Ui.Auto.EE6B136093135AFF">设备名额已满</x:String>
+    <x:String x:Key="Ui.Auto.5929A499EA23AAC7">试用剩余 {0} 天</x:String>
+    <x:String x:Key="Ui.Auto.11C1EF5903380BBF">试用不足 1 天</x:String>
 </ResourceDictionary>

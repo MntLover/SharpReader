@@ -274,6 +274,8 @@ public sealed partial class SettingsTests
             Assert.Equal("2 / 6 台", Get<TextBlock>("DeviceCountText").Text);
             Assert.Equal("¥88", Get<TextBlock>("LifetimePriceText").Text);
             Assert.Contains("直接绑定账号", Get<TextBlock>("PlanEntitlementHintText").Text);
+            Get<Expander>("DevicesExpander").IsExpanded = true;
+            await Render();
             var kick = Get<StackPanel>("DeviceListPanel").GetVisualDescendants().OfType<Button>()
                 .Single(button => button.Tag is Guid id && id == handler.OtherDeviceId);
             kick.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -322,6 +324,8 @@ public sealed partial class SettingsTests
             Assert.Contains(handler.User.Username, ToolTip.GetTip(scope.Get<Button>("AccountNavigationButton"))!.ToString());
             AssertAccountHasNoOfficialCloudControls(dialog);
 
+            Get<Expander>("DevicesExpander").IsExpanded = true;
+            await Render();
             var current = Get<StackPanel>("DeviceListPanel").GetVisualDescendants().OfType<Button>()
                 .Single(button => button.Tag is Guid id && id == handler.CurrentDeviceId);
             current.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -364,7 +368,9 @@ public sealed partial class SettingsTests
             var plansExpander = Get<Expander>("MembershipPlansExpander");
             Assert.False(plansExpander.IsExpanded);
             await Render();
-            Assert.Equal($"{Get<TextBlock>("PlansTitleText").Text} · {Get<TextBlock>("PlansRegionText").Text}", plansExpander.Header);
+            var expectedHeaderPrefix = $"{Get<TextBlock>("PlansTitleText").Text} · {Get<TextBlock>("PlansRegionText").Text} · ";
+            Assert.StartsWith(expectedHeaderPrefix, plansExpander.Header?.ToString());
+            Assert.Contains(language == "en-US" ? "Trial" : "试用", plansExpander.Header?.ToString());
             Assert.False(Get<StackPanel>("MembershipPlansPanel").IsVisible);
             var headerToggle = plansExpander.GetVisualDescendants().OfType<ToggleButton>()
                 .Single(control => control.Name == "PART_HeaderSite");
@@ -760,6 +766,246 @@ public sealed partial class SettingsTests
 
     private static string[] BenefitText(StackPanel panel) => panel.GetVisualDescendants()
         .OfType<TextBlock>().Select(text => text.Text ?? "").ToArray();
+
+    [Fact]
+    public Task MembershipEndpointMissingDegradesLocallyWithoutHeaderErrorAndRetriesSectionOnly() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        using var membership = new MembershipHttpHandler { LifetimeFeatures = false, ProExpiresAt = DateTimeOffset.UtcNow.AddDays(7) };
+        using var handler = new ConfigurableMembershipHandler(membership) { ReturnMembershipNotFound = true };
+        using var http = new HttpClient(handler);
+        using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, membership.User.Username, MembershipHttpHandler.Password, email: membership.User.Email);
+        var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.True(Get<Border>("AccountCard").IsVisible);
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+            Assert.True(string.IsNullOrEmpty(Get<TextBlock>("StatusText").Text));
+            Assert.Equal(UiText.Get("会员信息暂不可用"), Get<TextBlock>("MembershipSummary").Text);
+            Assert.False(Get<Expander>("DevicesExpander").IsExpanded);
+            Assert.Equal(UiText.Get("设备信息暂不可用"), Get<Expander>("DevicesExpander").Tag?.ToString());
+            Assert.True(Get<Button>("DevicesRetryButton").IsVisible);
+            Assert.False(Get<Grid>("DevicesCapacityRow").IsVisible);
+            Assert.Equal("", Get<TextBlock>("DeviceCountText").Text);
+            Assert.False(Get<Expander>("MembershipPlansExpander").IsExpanded);
+            Assert.Equal(UiText.Get("会员信息暂不可用"), Get<Expander>("MembershipPlansExpander").Tag?.ToString());
+            Assert.True(Get<Button>("MembershipRetryButton").IsVisible);
+
+            handler.ReturnMembershipNotFound = false;
+            handler.DeferDevices = true;
+            Get<Button>("MembershipRetryButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await handler.DevicesStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.True(Get<ProgressBar>("MembershipLoadingBar").IsVisible);
+            Assert.False(Get<ProgressBar>("LoadingIndicator").IsVisible);
+            Assert.True(Get<Button>("SignOutButton").IsEnabled);
+            Assert.True(Get<Border>("AccountSettingsCard").IsEnabled);
+            Assert.True(Get<StackPanel>("RegionPanel").IsEnabled);
+
+            handler.ReleaseDevices.TrySetResult(true);
+            await Until(() => Get<StackPanel>("MembershipPanel").IsEnabled && !Get<Button>("MembershipRetryButton").IsVisible);
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+            Assert.Equal(UiText.Get("已登录设备 · {0} 台", 2), Get<Expander>("DevicesExpander").Header);
+            Assert.Contains(UiText.Get("试用剩余 {0} 天", 7), Get<Expander>("MembershipPlansExpander").Header?.ToString());
+            Assert.False(Get<Button>("DevicesRetryButton").IsVisible);
+            Assert.False(Get<Button>("MembershipRetryButton").IsVisible);
+        }
+        finally
+        {
+            handler.ReleaseDevices.TrySetResult(true);
+            UnmountAccountCenter(scope, page);
+        }
+    });
+
+    [Fact]
+    public Task MembershipLoadTimeoutTransitionsToTimedOutStateAndRecoversOnRetry() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        using var membership = new MembershipHttpHandler { LifetimeFeatures = true };
+        using var handler = new ConfigurableMembershipHandler(membership) { HangDevices = true };
+        using var http = new HttpClient(handler);
+        using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, membership.User.Username, MembershipHttpHandler.Password, email: membership.User.Email);
+        var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts))
+        {
+            MembershipLoadTimeout = TimeSpan.FromMilliseconds(120)
+        };
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+            Assert.Equal(UiText.Get("会员信息读取超时"), Get<TextBlock>("MembershipSummary").Text);
+            Assert.Equal(UiText.Get("设备信息读取超时"), Get<Expander>("DevicesExpander").Tag?.ToString());
+            Assert.Equal(UiText.Get("会员信息读取超时"), Get<Expander>("MembershipPlansExpander").Tag?.ToString());
+
+            handler.HangDevices = false;
+            Get<Button>("MembershipRetryButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => !Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("DeviceListPanel").Children.Count == 2);
+            Assert.Equal(UiText.Get("已登录设备 · {0} 台", 2), Get<Expander>("DevicesExpander").Header);
+            Assert.Contains(UiText.Get("永久买断"), Get<Expander>("MembershipPlansExpander").Header?.ToString());
+            Assert.False(Get<TextBlock>("StatusText").IsVisible);
+        }
+        finally { UnmountAccountCenter(scope, page); }
+    });
+
+    [Fact]
+    public Task AccountServiceFailureStillReportsErrorInHeaderWithoutStuckMembershipLoading() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        using var membership = new MembershipHttpHandler();
+        using var http = new HttpClient(membership);
+        using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, membership.User.Username, MembershipHttpHandler.Password, email: membership.User.Email);
+        membership.Offline = true;
+        var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => Get<TextBlock>("StatusText").IsVisible && Get<Button>("MembershipRetryButton").IsVisible);
+            Assert.True(Get<Border>("AccountCard").IsVisible);
+            Assert.Equal(UiText.Get("会员信息暂不可用"), Get<TextBlock>("MembershipSummary").Text);
+            Assert.NotEqual(UiText.Get("正在读取会员信息…"), Get<TextBlock>("MembershipSummary").Text);
+        }
+        finally { UnmountAccountCenter(scope, page); }
+    });
+
+    [Theory]
+    [InlineData("free", 0, "Free")]
+    [InlineData("trial", 120, "试用剩余 5 天")]
+    [InlineData("trial", 12, "试用不足 1 天")]
+    [InlineData("lifetime", 0, "永久买断")]
+    public Task CollapsedHeadersShowDeviceCountAndPlanSummariesForFreeTrialAndLifetime(
+        string tier, int trialHours, string expectedSummary) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        using var handler = new MembershipHttpHandler
+        {
+            LifetimeFeatures = tier == "lifetime",
+            ProExpiresAt = tier == "trial" ? DateTimeOffset.UtcNow.AddHours(trialHours) : null
+        };
+        using var http = new HttpClient(handler);
+        using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password);
+        var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+            Assert.Equal("已登录设备 · 2 台", Get<Expander>("DevicesExpander").Header);
+            Assert.Contains(expectedSummary, Get<Expander>("MembershipPlansExpander").Header?.ToString());
+        }
+        finally { UnmountAccountCenter(scope, page); }
+    });
+
+    [Fact]
+    public Task AccountCenterComparisonScreenshotsNormalAndNarrow() => Run(async () =>
+    {
+        foreach (var (caseName, notFound) in new[] { ("unavailable", true), ("loaded", false) })
+        {
+            await using var scope = await TestWindow.Create();
+            using var membership = new MembershipHttpHandler { LifetimeFeatures = false, ProExpiresAt = DateTimeOffset.UtcNow.AddDays(7) };
+            using var handler = new ConfigurableMembershipHandler(membership) { ReturnMembershipNotFound = notFound };
+            using var http = new HttpClient(handler);
+            using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+            await accounts.SignInAsync(AccountService.DefaultServerUrl, membership.User.Username, MembershipHttpHandler.Password, email: membership.User.Email);
+            var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
+            T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+            try
+            {
+                MountAccountCenter(scope, page);
+                await Until(() => notFound
+                    ? Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled
+                    : Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+
+                scope.Window.Width = 1200;
+                scope.Window.Height = 780;
+                await Render();
+                Assert.Equal(0, Grid.GetRow(Get<StackPanel>("HeaderActionsPanel")));
+                if (!notFound) Assert.Equal(3, Get<Grid>("PlanCardsGrid").ColumnDefinitions.Count);
+                Capture(scope.Window, $"after-normal-{caseName}");
+
+                scope.Window.MinWidth = 680;
+                scope.Window.Width = 760;
+                scope.Window.Height = 720;
+                await Render();
+                Assert.Equal(1, Grid.GetRow(Get<StackPanel>("HeaderActionsPanel")));
+                AssertWithinControl(Get<StackPanel>("HeaderActionsPanel"), Get<Grid>("AccountPageLayout"));
+                AssertHorizontalFit(Get<Button>("CloseAccountButton"), Get<ScrollViewer>("AccountScrollViewer"));
+                if (notFound) AssertWithinAccountViewport(Get<Button>("MembershipRetryButton"), Get<ScrollViewer>("AccountScrollViewer"));
+                Capture(scope.Window, $"after-narrow-{caseName}");
+
+                if (!notFound)
+                {
+                    Get<Expander>("DevicesExpander").IsExpanded = true;
+                    Get<Expander>("MembershipPlansExpander").IsExpanded = true;
+                    await Render();
+                    Assert.Single(Get<Grid>("PlanCardsGrid").ColumnDefinitions);
+                    AssertHorizontalFit(Get<Border>("FreePlanCard"), Get<ScrollViewer>("AccountScrollViewer"));
+                    AssertHorizontalFit(Get<Border>("TrialCard"), Get<ScrollViewer>("AccountScrollViewer"));
+                    AssertHorizontalFit(Get<Border>("LifetimePlanCard"), Get<ScrollViewer>("AccountScrollViewer"));
+                    Capture(scope.Window, "after-narrow-expanded");
+
+                    scope.Window.MinWidth = 1024;
+                    scope.Window.Width = 1200;
+                    scope.Window.Height = 960;
+                    await Render();
+                    Assert.Equal(3, Get<Grid>("PlanCardsGrid").ColumnDefinitions.Count);
+                    Capture(scope.Window, "after-normal-expanded");
+                }
+            }
+            finally { UnmountAccountCenter(scope, page); }
+        }
+
+        static void AssertWithinControl(Control child, Control container)
+        {
+            var pos = child.TranslatePoint(default, container)!.Value;
+            Assert.True(pos.X >= -1 && pos.Y >= -1, $"{child.Name}: {pos}");
+            Assert.True(pos.X + child.Bounds.Width <= container.Bounds.Width + 1, $"{child.Name}: {pos}, {child.Bounds.Size} vs {container.Bounds.Size}");
+        }
+
+        static void AssertHorizontalFit(Control control, ScrollViewer viewport)
+        {
+            var pos = control.TranslatePoint(default, viewport)!.Value;
+            Assert.True(pos.X >= -1 && pos.X + control.Bounds.Width <= viewport.Bounds.Width + 1,
+                $"{control.Name}: {pos}, {control.Bounds.Size} vs {viewport.Bounds.Size}");
+        }
+    });
+
+    private sealed class ConfigurableMembershipHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public bool ReturnMembershipNotFound { get; set; }
+        public bool HangDevices { get; set; }
+        public bool DeferDevices { get; set; }
+        public TaskCompletionSource<bool> DevicesStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<bool> ReleaseDevices { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            if (request.RequestUri!.AbsolutePath.Contains("/api/accounts/devices/", StringComparison.Ordinal))
+            {
+                if (HangDevices)
+                {
+                    await Task.Delay(Timeout.Infinite, token);
+                }
+                if (DeferDevices)
+                {
+                    DevicesStarted.TrySetResult(true);
+                    await ReleaseDevices.Task.WaitAsync(token);
+                }
+                if (ReturnMembershipNotFound)
+                    return new HttpResponseMessage(System.Net.HttpStatusCode.NotFound);
+            }
+            return await base.SendAsync(request, token);
+        }
+    }
 
     private static void AssertAccountHasNoOfficialCloudControls(AccountCenterView page)
     {
