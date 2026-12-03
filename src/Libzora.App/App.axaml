@@ -1570,6 +1570,10 @@
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
+        <!-- Book lists have one viewport-bottom rule, not separators on each row. -->
+        <Style Selector="Grid.libraryShell Border.bookRow.flatRow">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
         <Style Selector="Grid.libraryShell Border.flatSubsection">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />

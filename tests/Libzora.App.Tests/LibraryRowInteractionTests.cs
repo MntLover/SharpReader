@@ -49,6 +49,16 @@ public sealed partial class SettingsTests
             .Where(border => border.Classes.Contains("bookRow"))
             .OrderBy(row => row.TranslatePoint(default, scope.Window)!.Value.Y).ToArray();
         Assert.True(rows.Length >= 2);
+        Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
+        var bottomRule = scope.Get<Border>(device ? "DeviceBookListBottomRule" : "BookListBottomRule");
+        var viewport = device ? (Control)scope.Get<ScrollViewer>("DeviceBookListScroll") : items;
+        Assert.True(bottomRule.IsVisible);
+        Assert.False(bottomRule.IsHitTestVisible);
+        Assert.Equal(1, bottomRule.Bounds.Height);
+        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), bottomRule.Background);
+        var viewportBottom = viewport.TranslatePoint(new Point(0, viewport.Bounds.Height), scope.Window)!.Value.Y;
+        var ruleBottom = bottomRule.TranslatePoint(new Point(0, bottomRule.Bounds.Height), scope.Window)!.Value.Y;
+        Assert.Equal(viewportBottom, ruleBottom, 1);
         var selectedRow = rows[0];
         var hoveredRow = rows[1];
         Assert.Contains("flatRow", hoveredRow.Classes);
@@ -79,6 +89,7 @@ public sealed partial class SettingsTests
         Assert.Equal(textBounds, text.Select(block => block.Bounds).ToArray());
         Assert.Equal(rowBounds, hoveredRow.Bounds);
         Assert.Equal(AppAppearanceResources.GetBrush("HairlineBrush"), hoveredRow.BorderBrush);
+        Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
         Capture(scope.Window, device ? "device-text-only-hover" : "computer-text-only-hover");
 
         scope.Window.MouseMove(new Point(10, 10));
@@ -97,6 +108,14 @@ public sealed partial class SettingsTests
         await Render();
         Assert.True(IsSelected(hoveredRow));
         Assert.Equal(AppAppearanceResources.GetBrush("SoftHoverBrush"), hoveredRow.Background);
+        Assert.All(rows, row => Assert.Equal(new Thickness(0), row.BorderThickness));
+
+        // The fixed rule belongs only to list view; gallery chrome is unchanged.
+        if (device) scope.Call("SetDeviceBookView", true, false);
+        else scope.Get<MenuItem>("LibraryGridViewMenuItem")
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await Render();
+        Assert.False(bottomRule.IsVisible);
 
         static bool IsSelected(Border row) => row.DataContext switch
         {
