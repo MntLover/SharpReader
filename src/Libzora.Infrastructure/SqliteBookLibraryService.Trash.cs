@@ -189,10 +189,12 @@ public sealed partial class SqliteBookLibraryService
     private async Task MoveBookToTrashAsync(
         SqliteConnection connection,
         Book book,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        BookDeletionMode mode = BookDeletionMode.PreserveReadingMaterials)
     {
+        var deleteAllRelatedData = mode == BookDeletionMode.DeleteAllRelatedData;
         var trashId = Guid.NewGuid();
-        var retainedCoverPath = PreserveReadingMaterialCover(book.Id, book.CoverPath);
+        var retainedCoverPath = deleteAllRelatedData ? null : PreserveReadingMaterialCover(book.Id, book.CoverPath);
         var trashDirectory = Path.Combine(_paths.Trash, "books", trashId.ToString("N"));
         var originalDirectory = Path.Combine(_paths.Library, book.Id.ToString("N"));
         var trashPath = Path.GetRelativePath(_paths.Data, trashDirectory);
@@ -265,6 +267,8 @@ public sealed partial class SqliteBookLibraryService
                 retainedCover.Parameters.AddWithValue("$id", book.Id.ToString());
                 retainedCover.Parameters.AddWithValue("$cover", (object?)retainedCoverPath ?? DBNull.Value);
                 await retainedCover.ExecuteNonQueryAsync(cancellationToken);
+                if (deleteAllRelatedData)
+                    await DeleteAllRelatedBookDataAsync(connection, transaction, book.Id, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
             catch

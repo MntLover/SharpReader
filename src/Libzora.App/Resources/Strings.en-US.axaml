@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">“{0}” will move to the recycle bin. Its book files can be restored.</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">Permanently delete {0} annotations, {1} notes (including book reflections), {2} bookmarks and {3} reading positions: {4} records in total. Reading time, reading settings and other related data will also be cleared. This data cannot be restored.</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">Only this local book will be deleted. Books and records on the device are not affected.</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">Delete book and reading data</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">Back to library</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">Back to notes</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">Back to reading activity</x:String>

@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">« {0} » sera déplacé dans la corbeille. Les fichiers du livre pourront être restaurés.</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">Supprimer définitivement {0} annotations, {1} notes (dont les réflexions sur le livre), {2} signets et {3} positions de lecture : {4} éléments au total. Le temps de lecture, les réglages de lecture et les autres données associées seront aussi effacés. Ces données ne pourront pas être restaurées.</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">Seul ce livre local sera supprimé. Les livres et les éléments sur l’appareil ne seront pas affectés.</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">Supprimer le livre et ses données</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">Retour à la bibliothèque</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">Retour aux notes</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">Retour à l'activité de lecture</x:String>

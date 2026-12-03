@@ -2399,13 +2399,26 @@
                     </Grid>
                 </Border>
                 <Grid Grid.Row="3" Margin="6,0,6,0">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" ScrollChanged="ReadingMaterialsScroll_ScrollChanged">
                         <ItemsControl ItemsSource="{Binding ReadingMaterialGroups}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="local:Stage3ReadingMaterialGroupViewModel">
-                                    <Border Classes="flatRow" Margin="0,0,0,4">
+                                    <Border Classes="flatRow readingMaterialBookGroup" Margin="0,0,0,4"
+                                            Classes.selected="{Binding IsHeaderSelected}" Classes.hovered="{Binding IsRowHovered}"
+                                            PointerEntered="ReadingMaterialBookGroup_PointerEntered"
+                                            PointerExited="ReadingMaterialBookGroup_PointerExited">
                                         <StackPanel>
-                                            <Grid ColumnDefinitions="Auto,44,*" ColumnSpacing="0" Margin="0,10,0,10">
+                                            <Border Classes="readingMaterialBookRow" Background="Transparent"
+                                                    Padding="0,10" PointerPressed="ReadingMaterialBookRow_PointerPressed">
+                                                <Border.ContextMenu>
+                                                    <ContextMenu Classes="shelfViewMenu">
+                                                        <MenuItem Header="{DynamicResource Ui.Auto.2F9DAA828907B93F}"
+                                                                  IsEnabled="{Binding CanDeleteBook}"
+                                                                  AutomationProperties.Name="{DynamicResource Ui.Auto.2F9DAA828907B93F}"
+                                                                  Click="ReadingMaterialBookDelete_Click" />
+                                                    </ContextMenu>
+                                                </Border.ContextMenu>
+                                            <Grid ColumnDefinitions="Auto,44,*" ColumnSpacing="0">
                                                 <CheckBox Grid.Column="0"
                                                           IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                           IsVisible="{Binding IsExportMode}"
@@ -2419,9 +2432,12 @@
                                                         <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
                                                     </Grid>
                                                 </Border>
-                                                <Button Grid.Column="2" Classes="quiet" BorderThickness="0" Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,4" Tag="{Binding}" Click="ReadingMaterialGroupToggleButton_Click" AutomationProperties.Name="{Binding ExpandLabel}">
+                                                <Button Grid.Column="2" Classes="quiet readingMaterialBookToggle" BorderThickness="0" Background="Transparent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="12,4" Tag="{Binding}" Click="ReadingMaterialGroupToggleButton_Click" AutomationProperties.Name="{Binding ExpandLabel}">
                                                 <StackPanel Spacing="5" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding DisplayBookTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding DisplayBookTitle, Converter={x:Static local:MainWindow.LibrarySingleLineTextConverter}}"
+                                                               Tag="{Binding DisplayBookTitle}" FontSize="15" FontWeight="SemiBold"
+                                                               TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"
+                                                               LayoutUpdated="LibraryRowText_LayoutUpdated" />
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                         <TextBlock Text="{Binding SourceLabel}" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
                                                         <TextBlock Text="·" FontSize="11" Foreground="{DynamicResource MutedInkBrush}" />
@@ -2430,6 +2446,7 @@
                                                 </StackPanel>
                                                 </Button>
                                             </Grid>
+                                            </Border>
                                             <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="local:Stage3ReadingMaterialViewModel">
@@ -3926,7 +3943,13 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">
                     <StackPanel Spacing="10">
-                        <TextBlock x:Name="ConfirmationTitleText" FontSize="18" FontWeight="Bold" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path x:Name="ConfirmationWarningIcon" IsVisible="False" Width="22" Height="22"
+                                  Stretch="Uniform" Stroke="{DynamicResource DangerBrush}" StrokeThickness="1.8"
+                                  StrokeLineCap="Round" StrokeJoin="Round"
+                                  Data="M12 3 L22 21 H2 Z M12 9 V14 M12 17 V17.1" />
+                            <TextBlock x:Name="ConfirmationTitleText" FontSize="18" FontWeight="Bold" />
+                        </StackPanel>
                         <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
                             <TextBlock x:Name="ConfirmationMessageText" TextWrapping="Wrap" Foreground="{DynamicResource MutedInkBrush}" />
                         </ScrollViewer>

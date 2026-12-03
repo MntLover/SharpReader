@@ -649,6 +649,7 @@ public partial class MainWindow
     {
         if (BlockNavigationWhileTransferring()) return;
         if (_readingMaterialsExportMode) SetReadingMaterialsExportMode(false);
+        ClearReadingMaterialBookRowSelection();
         ClearBookMultiSelection();
         if (DevicePage.IsVisible)
             ClearDeviceBookSelection();
@@ -672,6 +673,8 @@ public partial class MainWindow
         if (BlockNavigationWhileTransferring()) return;
         if (_readingMaterialsExportMode && !ReferenceEquals(page, ReadingMaterialsPage))
             SetReadingMaterialsExportMode(false);
+        if (!ReferenceEquals(page, ReadingMaterialsPage))
+            ClearReadingMaterialBookRowSelection();
         ClearBookMultiSelection();
         if (DevicePage.IsVisible && !ReferenceEquals(page, DevicePage))
             ClearDeviceBookSelection();

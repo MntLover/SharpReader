@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">「{0}」はごみ箱に移動します。本のファイルは復元できます。</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">注釈 {0} 件、ノート（読後の感想を含む）{1} 件、しおり {2} 件、読書位置 {3} 件、合計 {4} 件を完全に削除します。読書時間、読書設定、その他の関連データも消去されます。これらのデータは復元できません。</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">このローカルの本のみを削除します。端末上の本と記録には影響しません。</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">本と読書データを削除</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">ライブラリに戻る</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">ノートに戻る</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">読書アクティビティに戻る</x:String>

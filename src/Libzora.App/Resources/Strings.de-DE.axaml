@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">„{0}“ wird in den Papierkorb verschoben. Die Buchdateien können wiederhergestellt werden.</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">{0} Anmerkungen, {1} Notizen (einschließlich Buchreflexionen), {2} Lesezeichen und {3} Lesepositionen werden endgültig gelöscht: insgesamt {4} Einträge. Lesezeit, Leseeinstellungen und weitere zugehörige Daten werden ebenfalls gelöscht. Diese Daten können nicht wiederhergestellt werden.</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">Nur dieses lokale Buch wird gelöscht. Bücher und Einträge auf dem Gerät bleiben unverändert.</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">Buch und Lesedaten löschen</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">Zurück zur Bibliothek</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">Zurück zu den Notizen</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">Zurück zur Leseaktivität</x:String>

@@ -309,8 +309,12 @@ public sealed partial class SqliteBookLibraryService
         finally { _databaseGate.Release(); }
     }
 
-    public async Task DeleteAsync(Guid bookId, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(Guid bookId, CancellationToken cancellationToken = default) =>
+        DeleteAsync(bookId, BookDeletionMode.PreserveReadingMaterials, cancellationToken);
+
+    public async Task DeleteAsync(Guid bookId, BookDeletionMode mode, CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
         using var processLease = await AppDataProcessLock.AcquireAsync(_paths, cancellationToken);
         await _databaseGate.WaitAsync(cancellationToken);
         try
@@ -318,9 +322,15 @@ public sealed partial class SqliteBookLibraryService
             await using var connection = await OpenConnectionAsync(cancellationToken);
             var book = await ReadBookByIdAsync(connection, bookId, cancellationToken);
             if (book is null)
-                return;
-
-            await MoveBookToTrashAsync(connection, book, cancellationToken);
+            {
+                if (mode != BookDeletionMode.DeleteAllRelatedData) return;
+                // A previously removed book can still have retained notes.
+                await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+                await DeleteAllRelatedBookDataAsync(connection, transaction, bookId, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            else
+                await MoveBookToTrashAsync(connection, book, cancellationToken, mode);
             NotifyDataChanged();
         }
         finally { _databaseGate.Release(); }

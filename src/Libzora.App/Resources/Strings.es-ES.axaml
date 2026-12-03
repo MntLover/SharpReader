@@ -1,4 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Ui.Auto.D6F488318D53D74A">«{0}» se moverá a la papelera. Los archivos del libro se podrán restaurar.</x:String>
+    <x:String x:Key="Ui.Auto.5DA66FAFDE948ABF">Se eliminarán definitivamente {0} anotaciones, {1} notas (incluidas reflexiones sobre el libro), {2} marcadores y {3} posiciones de lectura: {4} registros en total. También se borrarán el tiempo de lectura, los ajustes de lectura y otros datos relacionados. Estos datos no se podrán restaurar.</x:String>
+    <x:String x:Key="Ui.Auto.9BAFDA33A8AE2ABD">Solo se eliminará este libro local. Los libros y registros del dispositivo no se verán afectados.</x:String>
+    <x:String x:Key="Ui.Auto.E953C2CDB7F8203E">Eliminar libro y datos de lectura</x:String>
     <x:String x:Key="Ui.Auto.355AC74E4825F60B">Volver a la biblioteca</x:String>
     <x:String x:Key="Ui.Auto.38461A52924E337E">Volver a las notas</x:String>
     <x:String x:Key="Ui.Auto.5873C6A71E4157A1">Volver a la actividad de lectura</x:String>
