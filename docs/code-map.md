@@ -142,7 +142,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.LibraryDialogs.cs` | Confirmation, message and collection overlays. |
 | `MainWindow.LibraryFiltering.cs` | Search, filters, view mode, pagination. |
 | `MainWindow.LibrarySeries.cs`, `MainWindow.LibrarySeries.Selection.cs`, `MainWindow.LibrarySeries.Scroll.cs` | Series stack expansion, partial multi-select, keyboard navigation, horizontal drag/overscroll bounce, and front-volume promotion on the computer and device shelves. |
-| `MainWindow.BookInteractions*.cs` | Card/grid pointer handling, rubber band, collection drag, detail actions. |
+| `MainWindow.BookInteractions*.cs` | Card/grid pointer handling, rubber band, collection drag, detail actions. Shelf marquee starts include the blank top margin below toolbar/filters, not just row-aligned gutters (`LibraryMarqueeHitAreaTests.cs`). |
 | `MainWindow.WindowChrome.cs` | Title bar, window-state animation, accessibility tooltips. |
 | `MainWindow.Settings*.cs`, `MainWindow.Plugins.cs` | Settings page shell (expanders, search, persistence, Kindle email) and plugin UI. |
 | `LibraryViewModel.cs`, `BookCardViewModel.cs`, `SeriesShelfProjection.cs`, `BulkObservableCollection.cs`, `BookCollectionFolderViewModel.cs` | Library view models and series shelf projection. |
