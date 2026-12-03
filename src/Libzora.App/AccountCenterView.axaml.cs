@@ -58,6 +58,7 @@ public partial class AccountCenterView : UserControl, IDisposable
 
     internal void Deactivate()
     {
+        MembershipPlansExpander.IsExpanded = false;
         ClearPasswords();
         _registrationTimer?.Stop();
     }
@@ -439,7 +440,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         {
             await _accounts.CloseAccountAsync(dialog.CurrentPassword, "停用账号", _lifetime.Token);
             Present(await _accounts.GetStatusAsync(cancellationToken: _lifetime.Token));
-            StatusText.Text = UiText.Get("账号已停用，登录会话已撤销；必要的许可与审计记录、本地书库和自备存储数据保留。");
+            StatusText.Text = UiText.Get("账号已注销，登录会话已撤销；必要的许可与审计记录、本地书库和自备存储数据保留。");
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception error) when (error is not OutOfMemoryException) { StatusText.Text = UiText.Localize(error.Message); }

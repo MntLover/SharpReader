@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -360,6 +361,21 @@ public sealed partial class SettingsTests
             Assert.Equal(language == "en-US" ? "Trial" : MemberEntitlements.TierName("trial"), Get<TextBlock>("TierBadgeText").Text);
             Assert.Equal("¥88", Get<TextBlock>("LifetimePriceText").Text);
             Assert.True(Get<Button>("LifetimeRightsButton").IsEnabled);
+            var plansExpander = Get<Expander>("MembershipPlansExpander");
+            Assert.False(plansExpander.IsExpanded);
+            await Render();
+            Assert.Equal($"{Get<TextBlock>("PlansTitleText").Text} · {Get<TextBlock>("PlansRegionText").Text}", plansExpander.Header);
+            Assert.False(Get<StackPanel>("MembershipPlansPanel").IsVisible);
+            var headerToggle = plansExpander.GetVisualDescendants().OfType<ToggleButton>()
+                .Single(control => control.Name == "PART_HeaderSite");
+            headerToggle.IsChecked = true;
+            await Render();
+            Assert.True(plansExpander.IsExpanded);
+            Assert.True(Get<StackPanel>("MembershipPlansPanel").IsVisible);
+            scope.Call("ShowLibraryPage");
+            Assert.False(plansExpander.IsExpanded);
+            scope.Call("ShowStage3Page", scope.Get<ContentControl>("AccountCenterHost"), scope.Get<Button>("AccountNavigationButton"));
+            headerToggle.IsChecked = true;
             Assert.Equal(UiText.Get("{0} / {1} 台", 2, 6), Get<TextBlock>("DeviceCountText").Text);
             Assert.Equal(6, Get<StackPanel>("DeviceSlotsPanel").Children.Count);
             Assert.Equal(BenefitText(Get<StackPanel>("TrialBenefitsPanel")), BenefitText(Get<StackPanel>("LifetimeBenefitsPanel")));
@@ -546,7 +562,7 @@ public sealed partial class SettingsTests
             await Until(() => scope.Window.OwnedWindows.OfType<AccountClosureWindow>().Any());
             confirmation = scope.Window.OwnedWindows.OfType<AccountClosureWindow>().Single();
             confirmation.FindControl<TextBox>("ClosurePasswordBox")!.Text = "fictional-new-reader-password";
-            confirmation.FindControl<TextBox>("ClosureConfirmationBox")!.Text = "停用账号";
+            confirmation.FindControl<TextBox>("ClosureConfirmationBox")!.Text = "注销账号";
             await Until(() => confirmation.FindControl<Button>("ClosureConfirmButton")!.IsEnabled);
             Assert.True(confirmation.FindControl<Button>("ClosureConfirmButton")!.IsEnabled);
             confirmation.FindControl<Button>("ClosureConfirmButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
