@@ -3734,4 +3734,25 @@ Jetzt installieren?</x:String>
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server ist installiert</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">Im stdio-Modus startet der Client den Server; prüfen Sie die Verbindung im Client.</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">MCP-Verbindungsprüfung fehlgeschlagen</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">Registrierungscode senden</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">Registrierungscode senden</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">Code gesendet. Das Konto wird erst nach der E-Mail-Verifizierung erstellt und angemeldet.</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">Code gesendet. Das Konto wird erst nach der E-Mail-Verifizierung erstellt und angemeldet.</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">E-Mail-Bestätigungscode (8 Ziffern)</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">E-Mail-Bestätigungscode (8 Ziffern)</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">Bestätigen und Registrierung abschließen</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">Bestätigen und Registrierung abschließen</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">Code erneut senden</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">Zurück zu den Registrierungsdaten</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">Zurück zu den Registrierungsdaten</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">Die Registrierungsbestätigung ist abgelaufen. Gehen Sie zurück und registrieren Sie sich erneut.</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">Code läuft ab in {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">Ein neuer Code wurde gesendet. Der vorherige Code ist ungültig.</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">Sie können die Registrierungsdaten ändern und einen neuen Code anfordern.</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">Falscher Registrierungscode. Prüfen Sie den 8-stelligen Code in Ihrer E-Mail.</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">Codes wurden zu häufig angefordert. Warten Sie die Sperrzeit ab und versuchen Sie es erneut.</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">Zu viele ausstehende Registrierungen in diesem Netzwerk. Versuchen Sie es später erneut.</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">Die Registrierung ist bereits abgeschlossen. Zurück zur Anmeldung.</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Melden Sie sich vor der Registrierung vom aktuellen Konto ab.</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">Bestätigen Sie Ihren E-Mail-Code vor der Anmeldung.</x:String>
 </ResourceDictionary>

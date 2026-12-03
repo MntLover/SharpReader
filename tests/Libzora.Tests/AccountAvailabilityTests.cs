@@ -12,6 +12,23 @@ public sealed class AccountAvailabilityTests
     }
 
     [Fact]
+    public void RegistrationPreviewOverrideNeverChangesThePublicDefault()
+    {
+        var previous = Environment.GetEnvironmentVariable("LIBZORA_ENABLE_REGISTRATION");
+        try
+        {
+            Environment.SetEnvironmentVariable("LIBZORA_ENABLE_REGISTRATION", "1");
+            Assert.False(AccountAvailability.RegistrationAvailable);
+#if DEBUG
+            Assert.True(AccountAvailability.RegistrationAvailableForDevelopment);
+#else
+            Assert.False(AccountAvailability.RegistrationAvailableForDevelopment);
+#endif
+        }
+        finally { Environment.SetEnvironmentVariable("LIBZORA_ENABLE_REGISTRATION", previous); }
+    }
+
+    [Fact]
     public async Task FreeSyncAccessAllowsUserProvidedStorageOnly()
     {
         await AllowAllDeviceFeatureAccess.Instance.EnsureFeatureAsync(DeviceFeature.CustomS3);

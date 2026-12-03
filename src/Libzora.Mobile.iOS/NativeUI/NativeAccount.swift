@@ -9,6 +9,10 @@ struct NativeAccountPage: View {
     @State private var email = ""
     @State private var password = ""
     @State private var confirmation = ""
+    @State private var registration = NativeRegistrationPolicy()
+    @State private var registrationCode = ""
+    @State private var registrationNow = Date()
+    private let registrationClock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var register = false
     @State private var resetMode = false
     @State private var resetCode = ""
@@ -29,7 +33,11 @@ struct NativeAccountPage: View {
     /// Mirrors Libzora.Core.AccountAvailability.RegistrationAvailable. UI tests
     /// opt in with --libzora-enable-registration; distributed builds stay closed.
     private var registrationAvailable: Bool {
+#if DEBUG
         ProcessInfo.processInfo.arguments.contains("--libzora-enable-registration")
+#else
+        false
+#endif
     }
 
     var body: some View {
@@ -41,6 +49,8 @@ struct NativeAccountPage: View {
                 NativeMembershipSections(store: store, onSignOut: { signOut() },
                                          signingOut: busy, accountStatus: status)
                 closeAccountSection
+            } else if registration.pending != nil {
+                registrationSection
             } else {
                 Section {
                     Picker(L("账号操作"), selection: $register) { Text(L("登录")).tag(false); Text(L("注册")).tag(true) }
@@ -123,8 +133,9 @@ struct NativeAccountPage: View {
                 closeAccountSheet
             }
             .task { await load() }
-            .onChange(of: register) { _ in resetMode = false; clearPasswords(); status = "" }
-            .onDisappear { actionTask?.cancel(); clearPasswords() }
+            .onReceive(registrationClock) { registrationNow = $0 }
+            .onChange(of: register) { _ in resetMode = false; registration.clear(); registrationCode = ""; clearPasswords(); status = "" }
+            .onDisappear { actionTask?.cancel(); clearPasswords(); registration.clear(); registrationCode = "" }
     }
 
     /// A region switch reloads the region's account automatically, so the
@@ -179,7 +190,7 @@ struct NativeAccountPage: View {
             } else {
                 let disabled = register && !registrationAvailable
                 Button { signIn() } label: {
-                    centeredActionLabel(register ? (registrationAvailable ? L("注册并登录") : L("注册暂未上线")) : L("登录"),
+                    centeredActionLabel(register ? (registrationAvailable ? L("发送注册验证码") : L("注册暂未上线")) : L("登录"),
                                         tint: disabled ? NativeTheme.muted : Color(uiColor: .systemBlue))
                 }
                 .disabled(disabled)
@@ -367,16 +378,23 @@ struct NativeAccountPage: View {
         actionTask = Task {
             defer { busy = false; clearPasswords() }
             do {
-                let account: AccountStatus = try await store.request(command, args)
-                guard !Task.isCancelled else { return }
-                store.account = account; status = ""
+                if register {
+                    let pending: NativeRegistrationPending = try await store.request(command, args)
+                    guard !Task.isCancelled else { return }
+                    registrationNow = Date(); registration.update(pending, now: registrationNow)
+                    registrationCode = ""; status = L("验证码已发送，验证邮箱后才会创建账号并登录。")
+                } else {
+                    let account: AccountStatus = try await store.request(command, args)
+                    guard !Task.isCancelled else { return }
+                    store.account = account; status = ""
+                }
             } catch { if !Task.isCancelled { status = error.localizedDescription } }
         }
     }
 
     private func selectRegion(_ region: Int) {
         guard !loading && !busy && region != store.account?.region else { return }
-        busy = true; clearPasswords(); username = ""; email = ""; status = ""
+        busy = true; registration.clear(); registrationCode = ""; clearPasswords(); username = ""; email = ""; status = ""
         actionTask = Task {
             defer { busy = false }
             do {
@@ -648,6 +666,76 @@ struct NativeAccountPage: View {
             } catch {
                 if !Task.isCancelled { closeError = error.localizedDescription }
             }
+        }
+    }
+
+    @ViewBuilder private var registrationSection: some View {
+        Section {
+            accountField(L("邮箱验证码（8 位）"), text: $registrationCode, identifier: "account.registration.code")
+                .textContentType(.oneTimeCode).keyboardType(.numberPad)
+                .onChange(of: registrationCode) { value in
+                    registrationCode = String(value.filter { $0.isASCII && $0.isNumber }.prefix(8))
+                }
+            Button { confirmRegistration() } label: {
+                centeredActionLabel(L("验证并完成注册"), tint: NativeTheme.ink)
+            }.disabled(!registration.canConfirm(registrationCode, now: registrationNow))
+                .accessibilityIdentifier("account.registration.confirm")
+            Button { resendRegistration() } label: {
+                let seconds = registration.resendSeconds(registrationNow)
+                centeredActionLabel(seconds > 0
+                    ? L("{0} 秒后可重新发送").replacingOccurrences(of: "{0}", with: String(seconds))
+                    : L("重新发送验证码"), tint: NativeTheme.secondary)
+            }.disabled(!registration.canResend(registrationNow))
+                .accessibilityIdentifier("account.registration.resend")
+            Button {
+                registration.clear(); registrationCode = ""; clearPasswords()
+                status = L("可修改注册信息后重新发送验证码。")
+            } label: {
+                centeredActionLabel(L("返回修改注册信息"), tint: NativeTheme.secondary)
+            }.accessibilityIdentifier("account.registration.back")
+        } header: {
+            Text(L("邮箱验证"))
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                accountFooterText(L("验证码已发送，验证邮箱后才会创建账号并登录。"))
+                let remaining = registration.remainingSeconds(registrationNow)
+                accountFooterText(remaining == 0 ? L("注册验证已过期，请返回修改并重新注册。")
+                    : L("验证码剩余 {0:00}:{1:00}")
+                        .replacingOccurrences(of: "{0:00}", with: String(format: "%02d", remaining / 60))
+                        .replacingOccurrences(of: "{1:00}", with: String(format: "%02d", remaining % 60)))
+                    .accessibilityIdentifier("account.registration.countdown")
+                if !status.isEmpty { accountFooterText(status).accessibilityIdentifier("account.status") }
+            }
+        }
+    }
+
+    private func confirmRegistration() {
+        guard !busy, let pending = registration.pending,
+              registration.canConfirm(registrationCode, now: Date()) else { return }
+        busy = true; status = L("正在验证邮箱…")
+        actionTask = Task {
+            defer { busy = false; registrationCode = "" }
+            do {
+                let account: AccountStatus = try await store.request("settings.account.register.confirm",
+                    ["registrationId": pending.registrationId, "code": registrationCode])
+                guard !Task.isCancelled else { return }
+                registration.clear(); clearPasswords(); store.account = account; status = ""
+            } catch { if !Task.isCancelled { status = error.localizedDescription } }
+        }
+    }
+
+    private func resendRegistration() {
+        guard !busy, let pending = registration.pending, registration.canResend(Date()) else { return }
+        busy = true
+        actionTask = Task {
+            defer { busy = false }
+            do {
+                let renewed: NativeRegistrationPending = try await store.request("settings.account.register.resend",
+                    ["registrationId": pending.registrationId])
+                guard !Task.isCancelled else { return }
+                registrationNow = Date(); registration.update(renewed, now: registrationNow)
+                registrationCode = ""; status = L("验证码已重新发送，旧验证码已失效。")
+            } catch { if !Task.isCancelled { status = error.localizedDescription } }
         }
     }
 

@@ -89,7 +89,7 @@ public sealed partial class AccountIntegrationTests
         using (var original = new AccountService(paths, protector, defaultServerUrl: _ => server.Url))
         {
             await original.SelectRegionAsync(region);
-            await original.SignInAsync(server.Url, "endpoint_reader", TestPassword, register: true,
+            await original.RegisterFixtureAsync(server.Url, "endpoint_reader", TestPassword,
                 email: "endpoint_reader@example.invalid", confirmPassword: TestPassword);
         }
         using var handler = new EndpointGuardHandler(new Uri(server.Url));
@@ -126,7 +126,7 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "endpoint-client"));
         var protector = new TestProtector();
         using (var original = new AccountService(paths, protector, clock: clock, defaultServerUrl: _ => server.Url))
-            await original.SignInAsync(server.Url, "endpoint_reader", TestPassword, register: true,
+            await original.RegisterFixtureAsync(server.Url, "endpoint_reader", TestPassword,
                 email: "endpoint_reader@example.invalid", confirmPassword: TestPassword);
         clock.Advance(TimeSpan.FromDays(31));
         using var handler = new EndpointGuardHandler(new Uri(server.Url));
@@ -148,7 +148,7 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "endpoint-client"));
         var protector = new TestProtector();
         using (var original = new AccountService(paths, protector, defaultServerUrl: _ => server.Url))
-            await original.SignInAsync(server.Url, "endpoint_reader", TestPassword, register: true,
+            await original.RegisterFixtureAsync(server.Url, "endpoint_reader", TestPassword,
                 email: "endpoint_reader@example.invalid", confirmPassword: TestPassword);
         using var handler = new EndpointGuardHandler(new Uri(server.Url));
         using var http = new HttpClient(handler);

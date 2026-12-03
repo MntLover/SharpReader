@@ -3734,4 +3734,25 @@
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server はインストール済み</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">stdio モードではクライアントがサーバーを起動します。接続はクライアントで確認してください。</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">MCP 接続の確認に失敗しました</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">登録用コードを送信</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">登録用コードを送信</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">コードを送信しました。メール認証が完了した後にアカウントを作成し、ログインします。</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">コードを送信しました。メール認証が完了した後にアカウントを作成し、ログインします。</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">メール認証コード（8 桁）</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">メール認証コード（8 桁）</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">認証して登録を完了</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">認証して登録を完了</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">コードを再送信</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">登録情報の編集に戻る</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">登録情報の編集に戻る</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">登録の認証期限が切れました。戻って再登録してください。</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">コードの残り時間 {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">新しいコードを送信しました。以前のコードは無効です。</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">登録情報を編集して、新しいコードを送信できます。</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">登録用コードが正しくありません。メール内の 8 桁のコードを確認してください。</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">コードの送信回数が多すぎます。待機時間が終了してから再試行してください。</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">このネットワークの認証待ち登録が多すぎます。後でもう一度お試しください。</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">登録は完了しています。ログインに戻ってください。</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">登録する前に現在のアカウントからログアウトしてください。</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">ログインする前にメールの認証コードを確認してください。</x:String>
 </ResourceDictionary>

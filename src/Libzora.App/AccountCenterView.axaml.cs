@@ -42,6 +42,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         _registrationAvailable = registrationAvailable;
         _accounts = accounts;
         _membership = membership;
+        PresentPlanBenefits();
         accounts.DeviceInvalidated += OnDeviceInvalidated;
         UiText.LanguageChanged += OnLanguageChanged;
         AttachedToVisualTree += async (_, _) => await RefreshAsync();
@@ -58,6 +59,7 @@ public partial class AccountCenterView : UserControl, IDisposable
     internal void Deactivate()
     {
         ClearPasswords();
+        _registrationTimer?.Stop();
     }
 
     public void Dispose()
@@ -124,7 +126,7 @@ public partial class AccountCenterView : UserControl, IDisposable
             PresentFeaturePlans();
         }
         _status = status;
-        if (status.IsLoggedIn) _resetMode = false;
+        if (status.IsLoggedIn) { _resetMode = false; ClearRegistration(); }
         if (status.User is null || status.User.EmailVerified) _emailCodeSent = false;
         _presenting = true;
         try { RegionBox.SelectedIndex = (int)status.Region; }
@@ -156,13 +158,18 @@ public partial class AccountCenterView : UserControl, IDisposable
 
     private void ApplyResetMode()
     {
-        ResetPanel.IsVisible = _resetMode;
-        SubmitButton.IsVisible = !_resetMode && _status?.IsLoggedIn != true;
-        ForgotPasswordButton.IsVisible = !_resetMode;
-        LoginPasswordPanel.IsVisible = !_resetMode;
-        ConfirmPasswordPanel.IsVisible = !_resetMode && Register;
-        RegistrationEmailPanel.IsVisible = !_resetMode && Register;
-        ModeBox.IsEnabled = !_resetMode;
+        var pending = _registration.Pending is not null;
+        ResetPanel.IsVisible = _resetMode && !pending;
+        RegistrationCodePanel.IsVisible = pending;
+        SubmitButton.IsVisible = !_resetMode && !pending && _status?.IsLoggedIn != true;
+        ForgotPasswordButton.IsVisible = !_resetMode && !pending && !Register;
+        LoginIdentifierPanel.IsVisible = !pending;
+        LoginPasswordPanel.IsVisible = !_resetMode && !pending;
+        ConfirmPasswordPanel.IsVisible = !_resetMode && !pending && Register;
+        RegistrationEmailPanel.IsVisible = !_resetMode && !pending && Register;
+        ModeBox.IsEnabled = !_resetMode && !pending;
+        if (pending) _registrationTimer?.Start();
+        UpdateRegistrationCountdown();
     }
 
     private void PresentEmailVerification()
@@ -180,7 +187,7 @@ public partial class AccountCenterView : UserControl, IDisposable
     private void SetBusy(bool value)
     {
         _busy = value;
-        RegionPanel.IsEnabled = !value;
+        RegionPanel.IsEnabled = !value && _registration.Pending is null;
         SignInPanel.IsEnabled = !value;
         SubmitButton.IsEnabled = !value && !(Register && !_registrationAvailable);
         SignOutButton.IsEnabled = !value;
@@ -191,6 +198,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         TrialClaimButton.IsEnabled = false;
         if (_memberStatus is { } status) PresentTrial(status.Membership);
         PresentFeaturePlans();
+        UpdateRegistrationCountdown();
     }
 
     private async void OnRegionChanged(object? sender, SelectionChangedEventArgs e)
@@ -198,6 +206,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         if (_presenting || _busy || RegionPanel is null || _accounts is null || RegionBox.SelectedIndex < 0) return;
         SetBusy(true);
         _resetMode = false;
+        ClearRegistration();
         _emailCodeSent = false;
         ClearPasswords();
         UsernameBox.Text = "";
@@ -216,7 +225,8 @@ public partial class AccountCenterView : UserControl, IDisposable
 
     private void OnModeChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (ConfirmPasswordPanel is null) return;
+        if (ConfirmPasswordPanel is null || _busy) return;
+        ClearRegistration();
         ConfirmPasswordPanel.IsVisible = Register;
         PresentLoginMode();
         ApplyResetMode();
@@ -238,7 +248,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         UsernameHintText.Text = UiText.Get(Register ? "3–32 位字母、数字、点、下划线或连字符" : "使用用户名或邮箱登录同一个账号");
         UsernameBox.MaxLength = Register ? 32 : 254;
         SubmitButton.Content = UiText.Get(Register
-            ? (_registrationAvailable ? "注册并登录" : "注册暂未上线")
+            ? (_registrationAvailable ? "发送注册验证码" : "注册暂未上线")
             : "登录");
         SubmitButton.IsEnabled = !_busy && !(Register && !_registrationAvailable);
     }
@@ -257,8 +267,15 @@ public partial class AccountCenterView : UserControl, IDisposable
         StatusText.Text = UiText.Get(Register ? "正在注册…" : "正在登录…");
         try
         {
-            Present(await _accounts.SignInAsync(_status?.ServerUrl ?? "", UsernameBox.Text ?? "", PasswordBox.Text ?? "", Register, _lifetime.Token,
-                Register ? RegistrationEmailBox.Text : null, Register ? ConfirmPasswordBox.Text : null));
+            if (Register)
+            {
+                var pending = await _accounts.BeginRegistrationAsync(_status?.ServerUrl ?? "", UsernameBox.Text ?? "",
+                    PasswordBox.Text ?? "", RegistrationEmailBox.Text ?? "", ConfirmPasswordBox.Text ?? "", _lifetime.Token);
+                BeginRegistrationVerification(pending);
+                StatusText.Text = UiText.Get("验证码已发送，验证邮箱后才会创建账号并登录。");
+                return;
+            }
+            Present(await _accounts.SignInAsync(_status?.ServerUrl ?? "", UsernameBox.Text ?? "", PasswordBox.Text ?? "", cancellationToken: _lifetime.Token));
             StatusText.Text = UiText.Get("登录成功。");
             await LoadMembershipAsync();
             if (_status?.IsLoggedIn == true && _memberStatus is { } member)

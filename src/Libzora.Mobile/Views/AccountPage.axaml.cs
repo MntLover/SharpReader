@@ -91,20 +91,28 @@ public partial class AccountPage : UserControl, IShellPage
         UsernameText.Text = status.User?.Username;
         ServerText.Text = AccountRegions.DisplayName(status.Region) + " · " + status.ServerUrl;
         ExpiryText.Text = status.ExpiresAt is { } expiry ? $"会话有效至 {expiry.LocalDateTime:yyyy/MM/dd}" : "";
-        if (status.IsLoggedIn) ClearPasswords();
+        if (status.IsLoggedIn) { ClearPasswords(); ClearRegistration(); ApplyResetMode(); }
         PresentEmailVerification();
     }
 
     private void ApplyResetMode()
     {
-        ResetPanel.IsVisible = _resetMode;
-        SubmitButton.IsVisible = _status?.IsLoggedIn != true && !_resetMode;
-        ForgotPasswordButton.IsVisible = _status?.IsLoggedIn != true && !_register && !_resetMode;
-        ConfirmPasswordPanel.IsVisible = _register && !_resetMode;
-        RegistrationEmailPanel.IsVisible = _register && !_resetMode;
+        var pending = _registration.Pending is not null;
+        ResetPanel.IsVisible = _resetMode && !pending;
+        RegistrationCodePanel.IsVisible = pending;
+        ServerAddressPanel.IsVisible = !pending;
+        LoginIdentifierPanel.IsVisible = !pending;
+        LoginPasswordPanel.IsVisible = !pending && !_resetMode;
+        LoginModeButton.IsEnabled = !pending;
+        RegisterModeButton.IsEnabled = !pending;
+        SubmitButton.IsVisible = _status?.IsLoggedIn != true && !_resetMode && !pending;
+        ForgotPasswordButton.IsVisible = _status?.IsLoggedIn != true && !_register && !_resetMode && !pending;
+        ConfirmPasswordPanel.IsVisible = _register && !_resetMode && !pending;
+        RegistrationEmailPanel.IsVisible = _register && !_resetMode && !pending;
+        UpdateRegistrationCountdown();
         RegistrationNoticeBorder.IsVisible = _register && !_registrationAvailable && !_resetMode;
         SubmitButton.Content = _register
-            ? (_registrationAvailable ? "注册并登录" : "注册暂未上线")
+            ? (_registrationAvailable ? "发送注册验证码" : "注册暂未上线")
             : "登录";
         SubmitButton.IsEnabled = !_busy && !(_register && !_registrationAvailable);
     }
@@ -124,12 +132,13 @@ public partial class AccountPage : UserControl, IShellPage
     private void SetBusy(bool value)
     {
         _busy = value;
-        RegionPanel.IsEnabled = !value;
+        RegionPanel.IsEnabled = !value && _registration.Pending is null;
         SignInPanel.IsEnabled = !value;
         SubmitButton.IsEnabled = !value && !(_register && !_registrationAvailable);
         SignOutButton.IsEnabled = !value;
         CloseAccountSection.IsEnabled = !value;
         MembershipPanel.IsEnabled = !value;
+        UpdateRegistrationCountdown();
     }
 
     private async void OnRegionClick(object? sender, RoutedEventArgs e)
@@ -138,6 +147,7 @@ public partial class AccountPage : UserControl, IShellPage
         var region = sender is Button { Name: nameof(InternationalRegionButton) } ? AccountRegion.International : AccountRegion.China;
         SetBusy(true);
         _resetMode = false;
+        ClearRegistration();
         _emailCodeSent = false;
         ClearPasswords();
         UsernameBox.Text = "";
@@ -163,6 +173,7 @@ public partial class AccountPage : UserControl, IShellPage
     private void OnModeClick(object? sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        ClearRegistration();
         _register = sender is Button { Name: nameof(RegisterModeButton) };
         _resetMode = false;
         LoginModeButton.Classes.Set("on", !_register);
@@ -186,8 +197,15 @@ public partial class AccountPage : UserControl, IShellPage
         ShowStatus(_register ? "正在注册…" : "正在登录…");
         try
         {
-            Present(await _accounts.SignInAsync(ServerUrlBox.Text ?? "", UsernameBox.Text ?? "", PasswordBox.Text ?? "",
-                _register, _lifetime.Token, _register ? RegistrationEmailBox.Text : null, _register ? ConfirmPasswordBox.Text : null));
+            if (_register)
+            {
+                var pending = await _accounts.BeginRegistrationAsync(ServerUrlBox.Text ?? "", UsernameBox.Text ?? "",
+                    PasswordBox.Text ?? "", RegistrationEmailBox.Text ?? "", ConfirmPasswordBox.Text ?? "", _lifetime.Token);
+                BeginRegistrationVerification(pending);
+                ShowStatus("验证码已发送，验证邮箱后才会创建账号并登录。");
+                return;
+            }
+            Present(await _accounts.SignInAsync(ServerUrlBox.Text ?? "", UsernameBox.Text ?? "", PasswordBox.Text ?? "", cancellationToken: _lifetime.Token));
             ShowStatus("登录成功。");
             await LoadMembershipAsync();
         }
@@ -356,7 +374,7 @@ public partial class AccountPage : UserControl, IShellPage
         ResetCodeBox.Text = ""; ResetPasswordBox.Text = ""; ResetConfirmPasswordBox.Text = "";
     }
     private void OnBackClick(object? sender, RoutedEventArgs e) => _shell?.GoBack();
-    public void OnClosed() { if (_accounts is not null) _accounts.DeviceInvalidated -= OnDeviceInvalidated; _lifetime.Cancel(); ClearPasswords(); }
+    public void OnClosed() { if (_accounts is not null) _accounts.DeviceInvalidated -= OnDeviceInvalidated; _lifetime.Cancel(); ClearPasswords(); ClearRegistration(); }
 
     private async Task LoadMembershipAsync()
     {

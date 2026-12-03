@@ -3734,4 +3734,25 @@ Instalar agora?</x:String>
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server está instalado</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">No modo stdio, o cliente inicia o servidor; verifique a conexão no cliente.</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">Falha na verificação da conexão MCP</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">Enviar código de cadastro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">Enviar código de cadastro</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">Código enviado. A conta só será criada e conectada após a verificação do e-mail.</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">Código enviado. A conta só será criada e conectada após a verificação do e-mail.</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">Código de verificação por e-mail (8 dígitos)</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">Código de verificação por e-mail (8 dígitos)</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">Verificar e concluir cadastro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">Verificar e concluir cadastro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">Reenviar código</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">Voltar aos dados de cadastro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">Voltar aos dados de cadastro</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">A verificação do cadastro expirou. Volte e cadastre-se novamente.</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">O código expira em {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">Um novo código foi enviado. O código anterior não é mais válido.</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">Você pode editar os dados de cadastro e solicitar um novo código.</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">Código de cadastro incorreto. Confira o código de 8 dígitos no seu e-mail.</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">Os códigos foram solicitados com muita frequência. Aguarde o fim do intervalo e tente novamente.</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">Muitos cadastros pendentes nesta rede. Tente novamente mais tarde.</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">O cadastro já foi concluído. Volte para entrar.</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Saia da conta atual antes de se cadastrar.</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">Verifique seu código de e-mail antes de entrar.</x:String>
 </ResourceDictionary>

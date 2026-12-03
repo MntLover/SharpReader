@@ -11,6 +11,19 @@ public static class AccountAvailability
     /// <summary>Registration is announced as unavailable in distributed builds.</summary>
     public static bool RegistrationAvailable => false;
 
+    /// <summary>Debug-only preview override; release builds ignore the environment.</summary>
+    public static bool RegistrationAvailableForDevelopment
+    {
+        get
+        {
+#if DEBUG
+            return RegistrationAvailable || string.Equals(Environment.GetEnvironmentVariable("LIBZORA_ENABLE_REGISTRATION"), "1", StringComparison.Ordinal);
+#else
+            return RegistrationAvailable;
+#endif
+        }
+    }
+
     /// <summary>Sync entitlement checks only apply once the account service is online.</summary>
     public static bool EnforceSyncEntitlements => false;
 }

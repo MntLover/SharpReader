@@ -60,3 +60,9 @@ xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
   "$root/tests/Libzora.Mobile.iOS.LogicTests/NativeDataSafetyLogicTests.swift" \
   -o "$output/native-data-safety-tests"
 "$output/native-data-safety-tests"
+
+xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
+  "$root/src/Libzora.Mobile.iOS/NativeUI/NativeRegistrationPolicy.swift" \
+  "$root/tests/Libzora.Mobile.iOS.LogicTests/NativeRegistrationLogicTests.swift" \
+  -o "$output/native-registration-tests"
+"$output/native-registration-tests"
