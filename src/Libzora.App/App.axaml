@@ -3452,9 +3452,9 @@
         <Style Selector="ListBox.bookGrid ListBoxItem:pointerover Border.bookOutline, Grid.deviceBookCard:pointerover Border.bookOutline, Grid.contextOpen Border.bookOutline">
             <Setter Property="BoxShadow" Value="{DynamicResource CardHoverShadow}" />
         </Style>
-        <!-- List-view rows use a quiet fill and hairline edge at rest; hover
-             only darkens the edge slightly. Selection no longer draws a
-             black outer rectangle. -->
+        <!-- Both computer and device lists share bookRow/flatRow. Hover only
+             underlines and gently lifts the text toward the paper color;
+             the row fill is reserved for selection or an open context menu. -->
         <Style Selector="Border.bookRow">
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
             <Setter Property="CornerRadius" Value="0" />
@@ -3464,19 +3464,13 @@
                 </Transitions>
             </Setter>
         </Style>
-        <Style Selector="Border.bookRow:pointerover">
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Style Selector="Border.bookRow:pointerover > Grid > StackPanel TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
+            <Setter Property="Opacity" Value="0.86" />
         </Style>
         <Style Selector="Border.bookRow.selected, Border.bookRow.contextOpen">
             <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
-        </Style>
-        <Style Selector="Border.deviceBookRow">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="CornerRadius" Value="0" />
-        </Style>
-        <Style Selector="Border.deviceBookRow:pointerover, Border.deviceBookRow.contextOpen, Border.deviceBookRow.selected">
-            <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
         </Style>
         <StyleInclude Source="avares://Libzora.App/ReaderAppearanceStyles.axaml" />
         <Style Selector="Button:focus-visible">

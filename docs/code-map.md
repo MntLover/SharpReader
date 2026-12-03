@@ -106,7 +106,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | --- | --- |
 | `MainWindow.Stage3.cs` | Page switching, task spinners, toasts. |
 | `MainWindow.Stage3Devices.cs` | Device discovery, connection state, caches. |
-| `MainWindow.Stage3DeviceBooks.cs` | Device book list, selection, filtering, paging. |
+| `MainWindow.Stage3DeviceBooks.cs` | Device book list, selection, filtering, paging. Device list rows reuse the computer library's `bookRow` / `flatRow` styles in `App.axaml`: text-only hover, shared selection fill, and plain-click front-volume selection. Regressions: `LibraryRowInteractionTests.cs`, `KindleLibraryLayoutTests.cs`. |
 | `MainWindow.Stage3DeviceTransfer*.cs` | Send books to Kindle over USB or email. |
 | `MainWindow.Stage3DeviceExport.cs` | Export and delete device books; batch imports keep one aggregate progress/result task rather than per-book history rows (`DeviceBatchImportTaskTests.cs`). |
 | `MainWindow.KindleAnnotationSync.cs` | Kindle USB highlights, notes and bookmarks sync UI. |
