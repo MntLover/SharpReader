@@ -301,7 +301,7 @@ struct NativeProfilePage: View {
 
     private var accountSubtitle: String? {
         guard account?.isLoggedIn == true else { return nil }
-        let region = account?.regionName ?? L("中国区")
+        let region = account?.regionName ?? L("国际区")
         guard let membership else { return region }
         switch membership.plan {
         case "trial": return region + L(" · 试用订阅 · ") + membership.planExpiryText

@@ -3,8 +3,25 @@ using Libzora.Infrastructure;
 
 namespace Libzora.Tests;
 
-public sealed class ApplicationModulesTests
+public sealed class ApplicationModulesTests : IDisposable
 {
+    private readonly List<string> _persistedRoots = [];
+
+    private AppPaths ChinaPaths()
+    {
+        var paths = NewPaths();
+        paths.EnsureDirectories();
+        File.WriteAllText(Path.Combine(paths.Data, "account-session.json"), "{\"activeRegion\":0}");
+        _persistedRoots.Add(paths.Root);
+        return paths;
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        foreach (var root in _persistedRoots) TestHelpers.TryDelete(root);
+    }
+
     [Fact]
     public void ApplicationLayerHasNoUiOrDesktopPlatformReference()
     {
@@ -20,7 +37,7 @@ public sealed class ApplicationModulesTests
     [Fact]
     public void CompositionPreservesInjectedServicesAndDoesNotStartWork()
     {
-        var paths = NewPaths();
+        var paths = ChinaPaths();
         var library = new SqliteBookLibraryService(paths, new BookMetadataService());
         var converter = new TestConverter();
         var protector = new TestProtector();
@@ -40,7 +57,8 @@ public sealed class ApplicationModulesTests
         Assert.Equal("en-US", modules.StartupSettings.UiLanguage);
         Assert.True(modules.HasStartupSettings);
         Assert.Null(modules.Integrations.Updates);
-        Assert.False(Directory.Exists(paths.Root));
+        Assert.False(File.Exists(paths.Database));
+        Assert.False(Directory.Exists(Path.Combine(paths.Root, "audio")));
     }
 
     [Fact]
@@ -74,9 +92,11 @@ public sealed class ApplicationModulesTests
             Assert.Equal("module-test-secret", loaded.ApiKey);
             Assert.Equal(1, protector.ProtectCalls);
             Assert.Equal(1, protector.UnprotectCalls);
-            Assert.True(File.Exists(paths.Database));
+            Assert.Equal(AccountRegion.International, modules.DataRegion);
+            Assert.Equal(Path.Combine(paths.Root, "regions", "international"), modules.Paths.Root);
+            Assert.True(File.Exists(modules.Paths.Database));
             Assert.DoesNotContain("module-test-secret",
-                await File.ReadAllTextAsync(Path.Combine(paths.Data, "ai-settings.json")));
+                await File.ReadAllTextAsync(Path.Combine(modules.Paths.Data, "ai-settings.json")));
         }
         finally
         {
@@ -116,7 +136,7 @@ public sealed class ApplicationModulesTests
         var sync = new TestSyncService();
         using var modules = new ApplicationModules(new ApplicationModuleOptions
         {
-            Paths = NewPaths(), SecretProtector = new TestProtector(), FormatConverter = new TestConverter(),
+            Paths = ChinaPaths(), SecretProtector = new TestProtector(), FormatConverter = new TestConverter(),
             MetadataService = new BookMetadataService(), SyncService = sync
         });
         Assert.Same(sync, modules.Sync.Service);

@@ -88,13 +88,16 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "client"));
         var protector = new TestProtector();
         using var client = new AccountService(paths, protector);
+        await client.SelectRegionAsync(AccountRegion.China);
         var status = await client.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         Assert.True(status.IsLoggedIn);
         var persisted = await File.ReadAllTextAsync(Path.Combine(paths.Data, "account-session.json"));
         Assert.DoesNotContain(TestPassword, persisted);
         Assert.DoesNotContain("test_reader", persisted);
         using var document = JsonDocument.Parse(persisted);
-        var clear = protector.Unprotect(Convert.FromBase64String(document.RootElement.GetProperty("connections")[0].GetProperty("protectedSession").GetString()!));
+        var clear = protector.Unprotect(Convert.FromBase64String(document.RootElement.GetProperty("connections").EnumerateArray()
+            .Single(item => item.GetProperty("region").GetInt32() == (int)AccountRegion.China)
+            .GetProperty("protectedSession").GetString()!));
         var session = JsonSerializer.Deserialize(clear, AccountJsonContext.Default.AccountSessionResponse)!;
         Assert.DoesNotContain(session.Token, persisted);
         using var restored = new AccountService(paths, protector);
@@ -113,6 +116,7 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "client"));
         var protector = new TestProtector();
         using var client = new AccountService(paths, protector);
+        await client.SelectRegionAsync(AccountRegion.China);
         await client.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         var token = await ReadStoredTokenAsync(paths, protector);
         Assert.True(await client.SignOutAsync());
@@ -133,12 +137,13 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "client"));
         var protector = new TestProtector();
         using var client = new AccountService(paths, protector, clock: clock);
+        await client.SelectRegionAsync(AccountRegion.China);
         await client.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         var token = await ReadStoredTokenAsync(paths, protector);
         await server.Application.StopAsync();
         await using var restarted = await AccountServerHost.BuildAsync([
             "--urls", "http://127.0.0.1:0", "--AccountServer:DataDirectory", server.Directory,
-            "--Logging:LogLevel:Default", "None"], clock);
+            "--AccountServer:Region", "China", "--Logging:LogLevel:Default", "None"], clock);
         await restarted.StartAsync();
         using var http = new HttpClient { BaseAddress = new Uri(restarted.Urls.Single()) };
         http.DefaultRequestHeaders.Add("X-Libzora-Region", "china");

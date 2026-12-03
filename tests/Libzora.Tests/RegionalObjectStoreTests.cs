@@ -13,6 +13,7 @@ public sealed partial class S3SyncIntegrationTests
         await using var international = await Device.CreateAsync(bucket);
         var protector = new TestHelpers.PlaintextSecretProtector();
         using var chineseAccount = new AccountService(china.Paths, protector, dataRegion: AccountRegion.China);
+        await chineseAccount.SelectRegionAsync(AccountRegion.China);
         using var foreignAccount = new AccountService(international.Paths, protector, dataRegion: AccountRegion.International);
         await foreignAccount.SelectRegionAsync(AccountRegion.International);
         var chineseSync = new S3SyncService(china.Paths, protector, settings =>

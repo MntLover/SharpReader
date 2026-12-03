@@ -21,7 +21,7 @@ internal sealed class McpSettingsReader(AppPaths paths, bool trackActiveRegion)
             {
                 var installation = new AppPaths(paths.InstallationRoot);
                 var sessionPath = Path.Combine(installation.Data, "account-session.json");
-                var region = AccountRegion.China;
+                var region = AccountRegion.International;
                 if (File.Exists(sessionPath))
                 {
                     using var session = new FileStream(sessionPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

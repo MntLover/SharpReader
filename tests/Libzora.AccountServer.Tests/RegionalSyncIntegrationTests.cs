@@ -110,6 +110,8 @@ public sealed partial class AccountIntegrationTests
         {
             Paths = basePaths, SecretProtector = protector, FormatConverter = new UnavailableBookFormatConverter(), MetadataService = new BookMetadataService()
         });
+        using (var selection = new AccountService(basePaths, protector))
+            await selection.SelectRegionAsync(AccountRegion.China);
         using var firstRun = Open();
         var chinaStatus = await firstRun.Accounts.Service.RegisterFixtureAsync(china.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         await firstRun.Library.Books.InitializeAsync(); await firstRun.Reader.Data.InitializeAsync();

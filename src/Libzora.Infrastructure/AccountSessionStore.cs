@@ -7,7 +7,8 @@ namespace Libzora.Infrastructure;
 
 internal sealed class PersistedAccountSettings
 {
-    public AccountRegion ActiveRegion { get; init; }
+    // Missing selection is distinct from an explicitly saved China (0).
+    public AccountRegion? ActiveRegion { get; init; }
     public List<PersistedRegionalAccount> Connections { get; init; } = [];
 }
 
@@ -38,7 +39,7 @@ internal sealed class AccountSessionStore(AppPaths paths, ISecretProtector prote
 
     public async Task<(AccountRegion ActiveRegion, Dictionary<AccountRegion, RegionalAccountConnection> Connections)> LoadAsync(CancellationToken token)
     {
-        if (!File.Exists(SettingsPath)) return (AccountRegion.China, []);
+        if (!File.Exists(SettingsPath)) return (AccountRegion.International, []);
         PersistedAccountSettings? settings;
         try
         {
@@ -46,8 +47,8 @@ internal sealed class AccountSessionStore(AppPaths paths, ISecretProtector prote
                 FileShare.Read | FileShare.Delete, 4096, true);
             settings = await JsonSerializer.DeserializeAsync(input, AccountStorageJsonContext.Default.PersistedAccountSettings, token);
         }
-        catch (JsonException) { return (AccountRegion.China, []); }
-        if (settings is null) return (AccountRegion.China, []);
+        catch (JsonException) { return (AccountRegion.International, []); }
+        if (settings is null) return (AccountRegion.International, []);
         var connections = new Dictionary<AccountRegion, RegionalAccountConnection>();
         foreach (var item in settings.Connections ?? [])
         {
@@ -70,7 +71,8 @@ internal sealed class AccountSessionStore(AppPaths paths, ISecretProtector prote
             finally { if (clear is not null) CryptographicOperations.ZeroMemory(clear); }
             connections[item.Region] = new(server, session, item.UsesDefaultServerUrl);
         }
-        return (Enum.IsDefined(settings.ActiveRegion) ? settings.ActiveRegion : AccountRegion.China, connections);
+        return (settings.ActiveRegion is { } activeRegion && Enum.IsDefined(activeRegion)
+            ? activeRegion : AccountRegion.International, connections);
     }
 
     public async Task SaveAsync(AccountRegion activeRegion, IReadOnlyDictionary<AccountRegion, RegionalAccountConnection> connections, CancellationToken token)

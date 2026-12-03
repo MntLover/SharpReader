@@ -11,7 +11,7 @@ public static class AccountServerHost
     public static async Task<WebApplication> BuildAsync(string[] args, TimeProvider? clock = null)
     {
         var builder = WebApplication.CreateBuilder(args);
-        if (!Enum.TryParse<AccountRegion>(builder.Configuration["AccountServer:Region"] ?? "China", true, out var region)
+        if (!Enum.TryParse<AccountRegion>(builder.Configuration["AccountServer:Region"] ?? "International", true, out var region)
             || !Enum.IsDefined(region)) throw new InvalidOperationException("请选择 China 或 International 服务器区域。");
         if (string.IsNullOrWhiteSpace(builder.Configuration["urls"])) builder.WebHost.UseUrls(AccountServerEndpoints.LocalDevelopmentServerUrl(region));
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 16 * 1024);

@@ -10,7 +10,7 @@ namespace Libzora.Infrastructure;
 /// <summary>Real server authentication, with a protected, device-local session.</summary>
 public sealed partial class AccountService : IDisposable
 {
-    public static string DefaultServerUrl => AccountRegions.DefaultServerUrl(AccountRegion.China);
+    public static string DefaultServerUrl => AccountRegions.DefaultServerUrl(AccountRegion.International);
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
     private readonly AccountSessionStore _store;
@@ -20,7 +20,7 @@ public sealed partial class AccountService : IDisposable
     private readonly AccountRegion? _dataRegion;
     private readonly Func<AccountRegion, string> _defaultServerUrl;
     private bool _loaded;
-    private AccountRegion _region;
+    private AccountRegion _region = AccountRegion.International;
     private Dictionary<AccountRegion, RegionalAccountConnection> _connections = [];
     private string _serverUrl = "";
     private AccountSessionResponse? _session;

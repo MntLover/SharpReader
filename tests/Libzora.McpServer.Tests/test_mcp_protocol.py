@@ -21,6 +21,8 @@ import uuid
 
 REPO = Path(__file__).resolve().parents[2]
 DOTNET = REPO / '.dotnet' / ('dotnet.exe' if os.name == 'nt' else 'dotnet')
+if not DOTNET.is_file():
+    DOTNET = Path(shutil.which('dotnet') or 'dotnet')
 SERVER = os.environ.get('LIBZORA_MCP_TEST_SERVER')
 INIT = {'protocolVersion': '2025-06-18', 'capabilities': {},
         'clientInfo': {'name': 'isolated-protocol-test', 'version': '1'}}
@@ -33,9 +35,15 @@ DEFAULT_DISABLED_WRITES = {
 
 
 class Server:
-    def __init__(self, http=False, settings=None, raw=None, track_region=False):
-        self.root = Path(tempfile.mkdtemp(prefix='libzora-mcp-protocol-'))
-        (self.root / 'data').mkdir()
+    def __init__(self, http=False, settings=None, raw=None, track_region=False, region=None):
+        self.installation = Path(tempfile.mkdtemp(prefix='libzora-mcp-protocol-'))
+        self.root = (self.installation / 'regions' / 'international'
+                     if region != 0 else self.installation)
+        (self.root / 'data').mkdir(parents=True)
+        (self.installation / 'data').mkdir(exist_ok=True)
+        if region is not None:
+            (self.installation / 'data' / 'account-session.json').write_text(
+                json.dumps({'activeRegion': region}), encoding='utf-8')
         self.port = self.free_port() if http else None
         self.token = 'test-token-' + uuid.uuid4().hex
         self.settings = {'Enabled': True}
@@ -46,7 +54,7 @@ class Server:
         self.write(raw if raw is not None else {'McpServer': self.settings})
         args = [str(DOTNET), SERVER, '--root', str(self.root)]
         if track_region:
-            args.extend(['--installation-root', str(self.root)])
+            args.extend(['--installation-root', str(self.installation)])
         if http:
             args.append('--http')
         self.process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -181,12 +189,12 @@ class Server:
         # SQLite may release its file handle a moment after process exit.
         for _ in range(10):
             try:
-                shutil.rmtree(self.root)
+                shutil.rmtree(self.installation)
                 break
             except (OSError, NotADirectoryError):
                 time.sleep(.1)
         else:
-            shutil.rmtree(self.root, ignore_errors=True)
+            shutil.rmtree(self.installation, ignore_errors=True)
 
 
 class ProtocolTests(unittest.TestCase):
@@ -314,8 +322,8 @@ class ProtocolTests(unittest.TestCase):
             with self.subTest(http=http):
                 server = self.start(http=http, track_region=True)
                 self.assertIn('list_library', server.tools())
-                (server.root / 'data' / 'account-session.json').write_text(
-                    '{"activeRegion":1}', encoding='utf-8')
+                (server.installation / 'data' / 'account-session.json').write_text(
+                    '{"activeRegion":0}', encoding='utf-8')
                 if http:
                     self.assertEqual(401, server.http_request('POST', '/mcp',
                                      {'jsonrpc': '2.0', 'id': 999, 'method': 'tools/list'})[0])
@@ -325,9 +333,25 @@ class ProtocolTests(unittest.TestCase):
                 else:
                     self.assertEqual({}, server.tools())
                     self.assert_unavailable(server.call('list_library'))
-                (server.root / 'data' / 'account-session.json').write_text(
-                    '{"activeRegion":0}', encoding='utf-8')
+                (server.installation / 'data' / 'account-session.json').write_text(
+                    '{"activeRegion":1}', encoding='utf-8')
                 self.assertIn('list_library', server.tools())
+
+    def test_default_and_saved_regions_keep_their_own_permissions(self):
+        for region in (None, 0, 1):
+            with self.subTest(region=region):
+                server = self.start(track_region=True, region=region)
+                self.assertIn('list_library', server.tools())
+                session = server.installation / 'data' / 'account-session.json'
+                if region is None:
+                    self.assertFalse(session.exists())
+                    self.assertEqual(server.installation / 'regions' / 'international', server.root)
+                else:
+                    self.assertEqual(region, json.loads(session.read_text(encoding='utf-8'))['activeRegion'])
+                for invalid in ('{', 'null', '{}', '{"activeRegion":99}'):
+                    session.write_text(invalid, encoding='utf-8')
+                    self.assertEqual({}, server.tools())
+                    self.assert_unavailable(server.call('list_library'))
 
     def test_http_invalid_settings_cannot_start(self):
         for raw in ('{', '{}', '{"McpServer":{"Enabled":true,"Transport":"http","AccessToken":""}}'):

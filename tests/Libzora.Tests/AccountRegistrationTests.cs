@@ -97,7 +97,7 @@ public sealed class AccountRegistrationTests : IDisposable
     public async Task RegionSwitchDropsPending_AndDoesNotSendItsIdToAnotherRegion()
     {
         var pending = await Begin();
-        await _service.SelectRegionAsync(AccountRegion.International);
+        await _service.SelectRegionAsync(AccountRegion.China);
         var count = _handler.RequestCount;
         await Assert.ThrowsAsync<InvalidOperationException>(() => _service.ConfirmRegistrationAsync(pending.RegistrationId, AccountHttpHandler.RegistrationCode));
         await Assert.ThrowsAsync<InvalidOperationException>(() => _service.ResendRegistrationAsync(pending.RegistrationId));

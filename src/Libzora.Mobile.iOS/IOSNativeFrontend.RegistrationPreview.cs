@@ -13,7 +13,7 @@ internal sealed partial class IOSNativeFrontend
     private AccountUser? _registrationPreviewUser;
     private string _registrationPreviewUsername = "";
     private string _registrationPreviewEmail = "";
-    private AccountRegion _registrationPreviewRegion;
+    private AccountRegion _registrationPreviewRegion = AccountRegion.International;
 
     private bool TryRegistrationPreview(string command, JsonElement args, out object result)
     {

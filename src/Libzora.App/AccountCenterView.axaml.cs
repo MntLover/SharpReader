@@ -635,7 +635,7 @@ public partial class AccountCenterView : UserControl, IDisposable
             && _membership is not null && _status?.IsLoggedIn == true;
         LifetimeRightsButton.Content = UiText.Get(hasLifetime ? "已永久买断" : "刷新权益");
         PlanEntitlementHintText.Text = UiText.Get("买断权益直接绑定账号，开通后刷新即可使用。服务端仅验证功能权益，不处理支付或订单。");
-        PlansRegionText.Text = UiText.Get(AccountRegions.DisplayName(_status?.Region ?? AccountRegion.China));
+        PlansRegionText.Text = UiText.Get(AccountRegions.DisplayName(_status?.Region ?? AccountRegion.International));
         if (_memberStatus is { } status) PresentTrial(status.Membership);
     }
 

@@ -433,6 +433,7 @@ public sealed class ICloudSyncTests
             await library.InitializeAsync();
             await reader.InitializeAsync();
             var accounts = new AccountService(paths, protector, dataRegion: AccountRegion.China);
+            await accounts.SelectRegionAsync(AccountRegion.China);
             var service = new S3SyncService(paths, protector, accounts, AccountRegion.China,
                 TestHelpers.ActivatedFeatures, SyncProviderRegistry.CreateDefault().Register(new ICloudSyncProviderFactory(fileSystem)));
             var device = new Device { Root = root, Paths = paths, Library = library, Reader = reader,
