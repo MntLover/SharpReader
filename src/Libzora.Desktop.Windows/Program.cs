@@ -54,6 +54,10 @@ internal static class Program
         // exercise resize/maximize regressions while the user's app stays open.
 #if DEBUG
         var isolateValidation = string.Equals(
+                Environment.GetEnvironmentVariable("LIBZORA_ACCOUNT_PREVIEW"),
+                "1",
+                StringComparison.Ordinal)
+            || string.Equals(
                 Environment.GetEnvironmentVariable("LIBZORA_AI_PREVIEW"),
                 "1",
                 StringComparison.Ordinal)

@@ -8,6 +8,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Fixtures/AccountHttpHandler.cs" Link="Fixtures/AccountHttpHandler.cs" />
     <Compile Include="../Fixtures/PdfFixture.cs" Link="Fixtures/PdfFixture.cs" />
     <Compile Include="../Fixtures/ActivatedDeviceFeatures.cs" Link="Fixtures/ActivatedDeviceFeatures.cs" />
     <Compile Include="../Fixtures/MembershipHttpHandler.cs" Link="Fixtures/MembershipHttpHandler.cs" />

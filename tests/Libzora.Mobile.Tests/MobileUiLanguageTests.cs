@@ -159,7 +159,21 @@ public sealed class MobileUiLanguageTests : IDisposable
             var firstMedal = ReadingMedalCatalog.Build(new ReadingDashboard(1, 0, 7200, 5, 0, 5, [], []))[0];
             Assert.NotEqual("初见书页", firstMedal.Name);
             var legal = LegalDocuments.GetDocument(LegalDocumentKind.PrivacyPolicy);
-            Assert.Contains("Privacy Policy", legal.Title, StringComparison.OrdinalIgnoreCase);
+            var expectedTitle = language switch
+            {
+                "en-US" => "Privacy Policy",
+                "de-DE" => "Datenschutzerklärung",
+                "fr-FR" => "Politique de confidentialité",
+                "es-ES" => "Política de Privacidad",
+                "it-IT" => "Informativa sulla privacy",
+                "pt-BR" => "Política de Privacidade",
+                "ja-JP" => "プライバシーポリシー",
+                "ko-KR" => "개인정보 처리방침",
+                _ => throw new ArgumentOutOfRangeException(nameof(language))
+            };
+            Assert.False(string.IsNullOrWhiteSpace(legal.Title));
+            Assert.Equal(expectedTitle, legal.Title);
+            if (language != "en-US") Assert.NotEqual("Privacy Policy", legal.Title);
         }
     }
 

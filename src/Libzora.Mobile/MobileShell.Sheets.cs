@@ -74,7 +74,7 @@ public partial class MobileShell
     public void OpenSyncSettings() => Push(new SyncSettingsPage(_modules, this));
 
     public void OpenAccount() => Push(new AccountPage(_modules.Accounts.Service, this, _modules.Accounts.Membership,
-        AccountAvailability.RegistrationAvailable));
+        AccountAvailability.RegistrationAvailableForDevelopment));
 
     public void OpenAiSettings() => Push(new AiSettingsPage(_modules, this));
 

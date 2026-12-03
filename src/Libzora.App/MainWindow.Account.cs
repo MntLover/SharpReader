@@ -18,7 +18,7 @@ public partial class MainWindow
         if (_accountCenterView is null)
         {
             _accountCenterView = new AccountCenterView(_modules.Accounts.Service, _modules.Accounts.Membership,
-                AccountAvailability.RegistrationAvailable);
+                AccountAvailability.RegistrationAvailableForDevelopment);
             _accountCenterView.AccountStateChanged += (_, state) => PresentAccountSummary(state.Account, state.Membership);
             // Signing in changes account/feature state, never the user's storage provider.
             AccountCenterHost.Content = _accountCenterView;

@@ -16,6 +16,9 @@ internal sealed partial class IOSNativeFrontend
     private async Task<object> DispatchSettingsAsync(string command, JsonElement args, CancellationToken token)
     {
         using var operation = BeginOperation();
+#if DEBUG
+        if (TryRegistrationPreview(command, args, out var preview)) return preview;
+#endif
         var modules = _shell.Modules;
         if (command is "dictionary.wikipedia" or "dictionary.ai")
             return await DispatchDictionaryAsync(command, args, token);
@@ -32,13 +35,19 @@ internal sealed partial class IOSNativeFrontend
             case "settings.account.select":
                 return await modules.Accounts.Service.SelectRegionAsync((AccountRegion)args.GetProperty("region").GetInt32(), token);
             case "settings.account.login":
-            case "settings.account.register":
                 if (args.TryGetProperty("region", out var loginRegion))
                     await modules.Accounts.Service.SelectRegionAsync((AccountRegion)loginRegion.GetInt32(), token);
                 return await modules.Accounts.Service.SignInAsync(Text(args, "serverUrl"), Text(args, "username"),
-                    Text(args, "password"), command == "settings.account.register", token,
-                    command == "settings.account.register" ? Text(args, "email") : null,
-                    command == "settings.account.register" ? Text(args, "confirmPassword") : null);
+                    Text(args, "password"), cancellationToken: token);
+            case "settings.account.register":
+                if (args.TryGetProperty("region", out var registrationRegion))
+                    await modules.Accounts.Service.SelectRegionAsync((AccountRegion)registrationRegion.GetInt32(), token);
+                return await modules.Accounts.Service.BeginRegistrationAsync(Text(args, "serverUrl"), Text(args, "username"),
+                    Text(args, "password"), Text(args, "email"), Text(args, "confirmPassword"), token);
+            case "settings.account.register.confirm":
+                return await modules.Accounts.Service.ConfirmRegistrationAsync(Guid.Parse(Text(args, "registrationId")), Text(args, "code"), token);
+            case "settings.account.register.resend":
+                return await modules.Accounts.Service.ResendRegistrationAsync(Guid.Parse(Text(args, "registrationId")), token);
             case "settings.account.apple.login":
                 if (args.TryGetProperty("region", out var appleRegion))
                     await modules.Accounts.Service.SelectRegionAsync((AccountRegion)appleRegion.GetInt32(), token);

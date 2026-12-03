@@ -172,6 +172,9 @@ public static class AccountValidation
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(AccountCredentials))]
+[JsonSerializable(typeof(AccountRegistrationPending))]
+[JsonSerializable(typeof(AccountRegistrationConfirm))]
+[JsonSerializable(typeof(AccountRegistrationResend))]
 [JsonSerializable(typeof(AccountUser))]
 [JsonSerializable(typeof(AccountProfileUpdate))]
 [JsonSerializable(typeof(AccountPasswordChange))]

@@ -749,8 +749,27 @@ final class NativeFrontendTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "累计阅读 1 小时")).firstMatch.waitForExistence(timeout: 5))
     }
 
-    /// Requires the two local account servers at 5088 and 5089, each with an isolated test database.
-    func testRegionalAccountRegistrationAndFreeSyncRestriction() {
+    private func confirmPendingRegistration(_ outbox: RegistrationTestOutbox, baseline: Set<String>) {
+        let field = app.textFields["account.registration.code"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["account.username"].exists, "Submitting registration must remain anonymous.")
+        XCTAssertFalse(app.buttons["account.registration.resend"].isEnabled)
+        var code: String?
+        let delivered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            code = outbox.newCode(since: baseline)
+            return code != nil
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [delivered], timeout: 20), .completed)
+        guard let code else { return }
+        reveal(field); field.tap(); field.typeText(code); dismissKeyboard()
+        tapAccountElement(app.buttons["account.registration.confirm"])
+    }
+
+    /// Requires isolated Development servers and simulator-readable outbox paths.
+    func testRegionalAccountRegistrationAndFreeSyncRestriction() throws {
+        let chinaOutbox = try RegistrationTestOutbox(region: "CHINA")
+        let internationalOutbox = try RegistrationTestOutbox(region: "INTERNATIONAL")
+        var outbox = chinaOutbox
         let username = "region_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
         let password = "fictional-native-password"
         print("LIBZORA_FICTIONAL_ACCOUNT:\(username)")
@@ -781,6 +800,7 @@ final class NativeFrontendTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["account.restart"].waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil { regions.buttons["国际区"].isSelected })
         scrollAccountToTop()
+        outbox = internationalOutbox
         register()
         verifySignOutAndLogin()
         attachScreenshot("账号-国际区-重开提示")
@@ -811,6 +831,7 @@ final class NativeFrontendTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'book.' AND label CONTAINS 'Native UI EPUB'")).firstMatch.waitForExistence(timeout: 15))
 
         func register() {
+            let baseline = outbox.snapshot()
             let mode = app.segmentedControls["account.mode"]
             XCTAssertTrue(mode.waitForExistence(timeout: 10))
             tapAccountElement(mode.buttons["注册"])
@@ -825,6 +846,7 @@ final class NativeFrontendTests: XCTestCase {
             typePassword(confirmation, password)
             XCTAssertEqual((confirmation.value as? String)?.count, password.count)
             tapAccountElement(app.buttons["account.submit"])
+            confirmPendingRegistration(outbox, baseline: baseline)
             XCTAssertTrue(app.staticTexts["account.username"].waitForExistence(timeout: 20))
             XCTAssertEqual(app.staticTexts["account.username"].label, username)
         }
@@ -889,7 +911,9 @@ final class NativeFrontendTests: XCTestCase {
     }
 
     /// Local demo only: registration, rights refresh without self-grants and current-device revocation.
-    func testAccountMembershipDevicesAndRightsRefresh() {
+    func testAccountMembershipDevicesAndRightsRefresh() throws {
+        let outbox = try RegistrationTestOutbox(region: "CHINA")
+        let baseline = outbox.snapshot()
         let username = "region_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
         let password = "fictional-native-password"
         print("LIBZORA_FICTIONAL_ACCOUNT:\(username)")
@@ -913,6 +937,7 @@ final class NativeFrontendTests: XCTestCase {
         enterPassword(app.secureTextFields["account.password"])
         enterPassword(app.secureTextFields["account.confirmation"])
         tapAccountElement(app.buttons["account.submit"])
+        confirmPendingRegistration(outbox, baseline: baseline)
         XCTAssertTrue(app.staticTexts["account.username"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.staticTexts["account.username"].label, username)
         // Signing in recreates the form at the top. A busy simulator can keep
@@ -982,7 +1007,9 @@ final class NativeFrontendTests: XCTestCase {
 
     /// A new account claims Trial only by choice; the switch then locks and
     /// unlocks the same own-storage sync features as Lifetime, with no cloud quotas.
-    func testTrialStaysUnclaimedUntilTheSwitchIsTurnedOn() {
+    func testTrialStaysUnclaimedUntilTheSwitchIsTurnedOn() throws {
+        let outbox = try RegistrationTestOutbox(region: "CHINA")
+        let baseline = outbox.snapshot()
         let username = "trial_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
         let password = "fictional-native-password"
         print("LIBZORA_FICTIONAL_ACCOUNT:\(username)")
@@ -1006,6 +1033,7 @@ final class NativeFrontendTests: XCTestCase {
         enterPassword(app.secureTextFields["account.password"])
         enterPassword(app.secureTextFields["account.confirmation"])
         tapAccountElement(app.buttons["account.submit"])
+        confirmPendingRegistration(outbox, baseline: baseline)
         XCTAssertTrue(app.staticTexts["account.username"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.staticTexts["account.username"].label, username)
 

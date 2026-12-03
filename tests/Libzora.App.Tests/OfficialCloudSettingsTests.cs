@@ -128,7 +128,7 @@ public sealed partial class SettingsTests
         var accounts = scope.Field<ApplicationModules>("_modules").Accounts.Service;
         typeof(AccountService).GetField("_http", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(accounts, http);
         await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password,
-            true, email: handler.User.Email, confirmPassword: MembershipHttpHandler.Password);
+            email: handler.User.Email);
         await scope.Call<Task>("RefreshAccountSummaryAsync");
         await Render();
 
