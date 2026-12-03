@@ -1,13 +1,24 @@
 {
   "fill": {
-    "solid": "srgb:1.000000,1.000000,1.000000,1.0"
+    "solid": "srgb:0.058824,0.066667,0.074510,1.0"
   },
   "groups": [
     {
       "layers": [
         {
-          "image-name": "Mark.png",
-          "name": "Mark",
+          "image-name": "Page.png",
+          "name": "Page",
+          "position": {
+            "scale": 1,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "image-name": "Spine.png",
+          "name": "Spine",
           "position": {
             "scale": 1,
             "translation-in-points": [
