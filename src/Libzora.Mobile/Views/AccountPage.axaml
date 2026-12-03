@@ -43,17 +43,30 @@
             <TextBlock Name="RegistrationNoticeText" Classes="muted" FontSize="13" TextWrapping="Wrap"
                        Text="注册暂未上线。当前版本无需注册即可免费使用全部功能。" />
           </Border>
-          <StackPanel Spacing="6">
+          <StackPanel Name="ServerAddressPanel" Spacing="6">
             <TextBlock Classes="label" Text="账号服务地址" />
             <TextBox Name="ServerUrlBox" PlaceholderText="https://accounts.example.com"
                      TextInputOptions.ContentType="Url" TextInputOptions.AutoCapitalization="False"
                      TextInputOptions.ShowSuggestions="False" />
           </StackPanel>
-          <StackPanel Spacing="6">
+          <StackPanel Name="LoginIdentifierPanel" Spacing="6">
             <TextBlock Classes="label" Name="LoginIdentifierLabel" Text="用户名或邮箱" />
             <TextBox Name="UsernameBox" MaxLength="254" TextInputOptions.AutoCapitalization="False"
                      TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
             <TextBlock Name="UsernameHintText" Classes="muted" FontSize="12" Text="使用用户名或邮箱登录同一个账号" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Name="RegistrationCodePanel" IsVisible="False" Spacing="10">
+            <TextBlock Classes="muted" Text="验证码已发送，验证邮箱后才会创建账号并登录。" TextWrapping="Wrap" />
+            <TextBox Name="RegistrationCodeBox" MaxLength="8" PlaceholderText="邮箱验证码（8 位）"
+                     TextInputOptions.ContentType="Digits" TextInputOptions.IsSensitive="True"
+                     AutomationProperties.Name="邮箱验证码（8 位）" />
+            <TextBlock Name="RegistrationCountdownText" Classes="muted" TextWrapping="Wrap" />
+            <Button Name="RegistrationConfirmButton" Classes="primary" Content="验证并完成注册" Click="OnRegistrationConfirmClick"
+                    AutomationProperties.Name="验证并完成注册" />
+            <Button Name="RegistrationResendButton" Classes="secondary" Content="重新发送验证码" Click="OnRegistrationResendClick"
+                    AutomationProperties.Name="重新发送验证码" />
+            <Button Name="RegistrationBackButton" Classes="secondary" Content="返回修改注册信息" Click="OnRegistrationBackClick"
+                    AutomationProperties.Name="返回修改注册信息" />
           </StackPanel>
           <StackPanel Name="RegistrationEmailPanel" IsVisible="False" Spacing="6">
             <TextBlock Classes="label" Text="邮箱" />
@@ -61,7 +74,7 @@
                      TextInputOptions.AutoCapitalization="False" TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
             <TextBlock Classes="muted" FontSize="12" Text="注册邮箱不可修改。" TextWrapping="Wrap" />
           </StackPanel>
-          <StackPanel Spacing="6">
+          <StackPanel Name="LoginPasswordPanel" Spacing="6">
             <TextBlock Classes="label" Text="登录密码" />
             <TextBox Name="PasswordBox" PasswordChar="•" MaxLength="128"
                      TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True"

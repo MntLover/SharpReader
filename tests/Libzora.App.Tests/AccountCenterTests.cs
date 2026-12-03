@@ -64,6 +64,12 @@ public sealed partial class SettingsTests
             Get<TextBox>("PasswordBox").Text = AccountHttpHandler.TestPassword;
             Get<TextBox>("ConfirmPasswordBox").Text = AccountHttpHandler.TestPassword;
             Get<Button>("SubmitButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => Get<StackPanel>("RegistrationCodePanel").IsVisible && Get<Button>("RegistrationConfirmButton").IsEnabled);
+            Assert.False((await service.GetStatusAsync()).IsLoggedIn);
+            Assert.False(Get<StackPanel>("AccountPanel").IsVisible);
+            Assert.False(Get<Button>("RegistrationResendButton").IsEnabled);
+            Get<TextBox>("RegistrationCodeBox").Text = AccountHttpHandler.RegistrationCode;
+            Get<Button>("RegistrationConfirmButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => Get<StackPanel>("AccountPanel").IsVisible && Get<Button>("SignOutButton").IsEnabled);
             Assert.Equal("test_reader", Get<TextBlock>("UsernameText").Text);
             Assert.Equal(Libzora.Core.AccountRegion.International, (await service.GetStatusAsync()).Region);
@@ -118,6 +124,12 @@ public sealed partial class SettingsTests
             Assert.Equal(0, handler.CredentialRequests);
             Get<TextBox>("ConfirmPasswordBox").Text = AccountHttpHandler.TestPassword;
             Get<Button>("SubmitButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => Get<StackPanel>("RegistrationCodePanel").IsVisible && Get<Button>("RegistrationConfirmButton").IsEnabled);
+            Assert.False((await service.GetStatusAsync()).IsLoggedIn);
+            Assert.False(Get<StackPanel>("AccountPanel").IsVisible);
+            Assert.False(Get<Button>("RegistrationResendButton").IsEnabled);
+            Get<TextBox>("RegistrationCodeBox").Text = AccountHttpHandler.RegistrationCode;
+            Get<Button>("RegistrationConfirmButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => Get<StackPanel>("AccountPanel").IsVisible && Get<Button>("SignOutButton").IsEnabled);
             Assert.Equal("reader@example.invalid", (await service.GetStatusAsync()).User!.Email);
             Get<Button>("SignOutButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -221,7 +233,7 @@ public sealed partial class SettingsTests
         await using var scope = await TestWindow.Create();
         using var handler = new MembershipHttpHandler { LifetimeFeatures = false }; using var http = new HttpClient(handler);
         using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
-        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, true, email: handler.User.Email, confirmPassword: MembershipHttpHandler.Password);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, email: handler.User.Email);
         var dialog = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
         T Get<T>(string name) where T : Control => dialog.FindControl<T>(name)!;
         try
@@ -527,7 +539,7 @@ public sealed partial class SettingsTests
         using var http = new HttpClient(handler);
         using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
         await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password,
-            true, email: handler.User.Email, confirmPassword: MembershipHttpHandler.Password);
+            email: handler.User.Email);
         var dialog = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
         try
         {
@@ -571,7 +583,7 @@ public sealed partial class SettingsTests
         };
         using var http = new HttpClient(handler);
         using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
-        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, true, email: handler.User.Email, confirmPassword: MembershipHttpHandler.Password);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, email: handler.User.Email);
         var dialog = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
         try
         {
@@ -594,7 +606,7 @@ public sealed partial class SettingsTests
         await using var scope = await TestWindow.Create();
         using var handler = new MembershipHttpHandler(); using var http = new HttpClient(handler);
         using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
-        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, true, email: handler.User.Email, confirmPassword: MembershipHttpHandler.Password);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, email: handler.User.Email);
         using var monitor = new AccountDeviceMonitor(accounts, scope.Paths);
         var dialog = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
         try

@@ -3738,4 +3738,25 @@
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server가 설치됨</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">stdio 모드에서는 클라이언트가 서버를 시작합니다. 클라이언트에서 연결을 확인하세요.</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">MCP 연결 확인 실패</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">가입 인증 코드 보내기</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">가입 인증 코드 보내기</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">코드를 보냈습니다. 이메일 인증 후에만 계정이 생성되고 로그인됩니다.</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">코드를 보냈습니다. 이메일 인증 후에만 계정이 생성되고 로그인됩니다.</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">이메일 인증 코드(8자리)</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">이메일 인증 코드(8자리)</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">인증하고 가입 완료</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">인증하고 가입 완료</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">코드 재전송</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">가입 정보 수정으로 돌아가기</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">가입 정보 수정으로 돌아가기</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">가입 인증이 만료되었습니다. 돌아가서 다시 가입해 주세요.</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">코드 남은 시간 {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">새 코드를 보냈습니다. 이전 코드는 더 이상 유효하지 않습니다.</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">가입 정보를 수정한 후 새 코드를 요청할 수 있습니다.</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">가입 인증 코드가 올바르지 않습니다. 이메일의 8자리 코드를 확인해 주세요.</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">인증 코드를 너무 자주 요청했습니다. 대기 시간이 끝난 후 다시 시도해 주세요.</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">이 네트워크에 인증 대기 중인 가입이 너무 많습니다. 나중에 다시 시도해 주세요.</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">가입이 이미 완료되었습니다. 로그인으로 돌아가세요.</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">가입 전에 현재 계정에서 로그아웃해 주세요.</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">로그인 전에 이메일 인증 코드를 확인해 주세요.</x:String>
 </ResourceDictionary>

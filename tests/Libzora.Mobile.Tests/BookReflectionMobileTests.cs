@@ -164,11 +164,11 @@ public sealed class BookReflectionMobileTests(MobileUiSession session)
         var wrapped = "\"# 标题\\n\\n**重点**\\n\\n![img](data:image/png;base64,abc =80x80)\"";
         Assert.Equal("# 标题\n\n**重点**\n\n![img](data:image/png;base64,abc =80x80)",
             BookReflectionMarkdown.NormalizeMarkdown(wrapped));
-        Assert.Equal("# 标题\n\n**重点**", BookReflectionMarkdown.RemoveImagesForPreview(wrapped));
+        Assert.Equal("# 标题\n\n**重点**", BookReflectionMarkdown.RemoveImagesForPreview(wrapped).Replace("\r\n", "\n", StringComparison.Ordinal));
         Assert.Equal("标题", BookReflectionMarkdown.GetFirstPreviewLine(wrapped));
         Assert.Equal(4, BookReflectionMarkdown.CountCharacters(wrapped));
         Assert.Equal("> 摘录\n>\n> --《测试书》",
-            BookReflectionMarkdown.FormatCitationQuoteBlock("摘录", "测试书"));
+            BookReflectionMarkdown.FormatCitationQuoteBlock("摘录", "测试书").Replace("\r\n", "\n", StringComparison.Ordinal));
         Assert.Equal("第 3 页", BookReflectionMarkdown.ResolveCitationChapterLabel("pdf:page:3"));
     }
 

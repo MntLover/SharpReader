@@ -11,7 +11,7 @@ using Xunit;
 namespace Libzora.Mobile.Tests;
 
 [Collection("Mobile UI")]
-public sealed class AccountAndReadingDataTests(MobileUiSession session)
+public sealed partial class AccountAndReadingDataTests(MobileUiSession session)
 {
     [Fact]
     public Task RegionButtonsKeepIndependentLoginsAndClearPasswordFields() => session.Session.Dispatch(async () =>
@@ -70,6 +70,10 @@ public sealed class AccountAndReadingDataTests(MobileUiSession session)
             Get<TextBox>("PasswordBox").Text = AccountHttpHandler.TestPassword;
             Get<TextBox>("ConfirmPasswordBox").Text = AccountHttpHandler.TestPassword;
             Click(Get<Button>("SubmitButton"));
+            await Until(() => Get<StackPanel>("RegistrationCodePanel").IsVisible && Get<Button>("RegistrationConfirmButton").IsEnabled);
+            Assert.False((await accounts.GetStatusAsync()).IsLoggedIn);
+            Get<TextBox>("RegistrationCodeBox").Text = AccountHttpHandler.RegistrationCode;
+            Click(Get<Button>("RegistrationConfirmButton"));
             await Until(() => Get<StackPanel>("AccountPanel").IsVisible && Get<Button>("SignOutButton").IsEnabled);
         }
         return true;
@@ -106,6 +110,11 @@ public sealed class AccountAndReadingDataTests(MobileUiSession session)
             Assert.Equal(0, handler.CredentialRequests);
             Get<TextBox>("ConfirmPasswordBox").Text = AccountHttpHandler.TestPassword;
             Click(Get<Button>("SubmitButton"));
+            await Until(() => Get<StackPanel>("RegistrationCodePanel").IsVisible && Get<Button>("RegistrationConfirmButton").IsEnabled);
+            Assert.False((await accounts.GetStatusAsync()).IsLoggedIn);
+            Assert.False(Get<Button>("RegistrationResendButton").IsEnabled);
+            Get<TextBox>("RegistrationCodeBox").Text = AccountHttpHandler.RegistrationCode;
+            Click(Get<Button>("RegistrationConfirmButton"));
             await Until(() => Get<StackPanel>("AccountPanel").IsVisible);
             Assert.Equal("test_reader", Get<TextBlock>("UsernameText").Text);
             Assert.Equal("", Get<TextBox>("PasswordBox").Text);
@@ -206,7 +215,7 @@ public sealed class AccountAndReadingDataTests(MobileUiSession session)
         var paths = new AppPaths(root); var protector = new TestProtector();
         using var handler = new MembershipHttpHandler(); using var http = new HttpClient(handler);
         using var accounts = new AccountService(paths, protector, http);
-        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, true, email: handler.User.Email, confirmPassword: MembershipHttpHandler.Password);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, email: handler.User.Email);
         var services = Services(paths, protector); using var modules = MobileComposition.Create(services);
         var confirmations = 0;
         var shell = new MobileShell(modules, services, new MobilePreferencesStore(paths))

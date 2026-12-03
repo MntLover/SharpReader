@@ -58,7 +58,7 @@ public sealed partial class AccountIntegrationTests
         using var firstAccount = new AccountService(firstBase, protector, dataRegion: region);
         using var secondAccount = new AccountService(secondBase, protector, dataRegion: region);
         await firstAccount.SelectRegionAsync(region); await secondAccount.SelectRegionAsync(region);
-        await firstAccount.SignInAsync(server.Url, "test_reader", TestPassword, register: true, email: "reader@example.invalid", confirmPassword: TestPassword);
+        await firstAccount.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         await secondAccount.SignInAsync(server.Url, "test_reader", TestPassword);
         var firstPaths = AccountRegionPaths.ForRegion(firstBase, region);
         var secondPaths = AccountRegionPaths.ForRegion(secondBase, region);
@@ -111,7 +111,7 @@ public sealed partial class AccountIntegrationTests
             Paths = basePaths, SecretProtector = protector, FormatConverter = new UnavailableBookFormatConverter(), MetadataService = new BookMetadataService()
         });
         using var firstRun = Open();
-        var chinaStatus = await firstRun.Accounts.Service.SignInAsync(china.Url, "test_reader", TestPassword, register: true, email: "reader@example.invalid", confirmPassword: TestPassword);
+        var chinaStatus = await firstRun.Accounts.Service.RegisterFixtureAsync(china.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         await firstRun.Library.Books.InitializeAsync(); await firstRun.Reader.Data.InitializeAsync();
         await ImportTestBookAsync((SqliteBookLibraryService)firstRun.Library.Books, china.Directory, "China only");
         var chinese = await firstRun.Sync.Service.LoadSettingsAsync();
@@ -124,7 +124,7 @@ public sealed partial class AccountIntegrationTests
         await firstRun.Sync.Service.SaveSettingsAsync(chinese.DeviceId, chineseSettings);
         var switched = await firstRun.Accounts.Service.SelectRegionAsync(AccountRegion.International);
         Assert.False(switched.IsLoggedIn); Assert.True(switched.RequiresDataRestart);
-        var foreignStatus = await firstRun.Accounts.Service.SignInAsync(international.Url, "test_reader", TestPassword, register: true, email: "reader@example.invalid", confirmPassword: TestPassword);
+        var foreignStatus = await firstRun.Accounts.Service.RegisterFixtureAsync(international.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         await Assert.ThrowsAsync<InvalidOperationException>(() => firstRun.Sync.Service.SaveSettingsAsync(chinese.DeviceId, chineseSettings));
         using var secondRun = Open();
         Assert.Equal(AccountRegion.International, secondRun.DataRegion);

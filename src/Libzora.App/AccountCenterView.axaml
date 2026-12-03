@@ -210,12 +210,25 @@
                 <ComboBoxItem Content="{DynamicResource Ui.Account.Login}" />
                 <ComboBoxItem Content="{DynamicResource Ui.Account.Register}" />
               </local:LocalizedComboBox>
+              <StackPanel Name="RegistrationCodePanel" IsVisible="False" Spacing="10">
+                <TextBlock Text="{DynamicResource Ui.Account.RegistrationCodeNotice}" Classes="accountMuted" TextWrapping="Wrap" />
+                <TextBox Name="RegistrationCodeBox" MaxLength="8" PlaceholderText="{DynamicResource Ui.Account.RegistrationCode}"
+                         TextInputOptions.ContentType="Digits" TextInputOptions.IsSensitive="True"
+                         AutomationProperties.Name="{DynamicResource Ui.Account.RegistrationCode}" />
+                <TextBlock Name="RegistrationCountdownText" Classes="accountMuted" TextWrapping="Wrap" />
+                <Button Name="RegistrationConfirmButton" Classes="primary" Content="{DynamicResource Ui.Account.RegistrationConfirm}"
+                        AutomationProperties.Name="{DynamicResource Ui.Account.RegistrationConfirm}" Click="OnRegistrationConfirmClick" />
+                <Button Name="RegistrationResendButton" Classes="quiet" Content="{DynamicResource Ui.Account.RegistrationResend}"
+                        AutomationProperties.Name="{DynamicResource Ui.Account.RegistrationResend}" Click="OnRegistrationResendClick" />
+                <Button Name="RegistrationBackButton" Classes="quiet" Content="{DynamicResource Ui.Account.RegistrationBack}"
+                        AutomationProperties.Name="{DynamicResource Ui.Account.RegistrationBack}" Click="OnRegistrationBackClick" />
+              </StackPanel>
               <StackPanel Name="RegistrationEmailPanel" IsVisible="False" Spacing="7">
                 <TextBlock Text="{DynamicResource Ui.Account.Email}" FontSize="13" />
                 <TextBox Name="RegistrationEmailBox" MaxLength="254" TextInputOptions.ContentType="Email" TextInputOptions.IsSensitive="True" />
                 <TextBlock Text="{DynamicResource Ui.Account.EmailImmutable}" Classes="accountMuted" FontSize="11" />
               </StackPanel>
-              <StackPanel Spacing="7">
+              <StackPanel Name="LoginIdentifierPanel" Spacing="7">
                 <TextBlock Name="LoginIdentifierLabel" Text="{DynamicResource Ui.Account.UsernameOrEmail}" FontSize="13" />
                 <TextBox Name="UsernameBox" MaxLength="254" TextInputOptions.IsSensitive="True" />
                 <TextBlock Name="UsernameHintText" Text="{DynamicResource Ui.Account.LoginIdentifierHint}" Classes="accountMuted" FontSize="11" />

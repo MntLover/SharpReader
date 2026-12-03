@@ -88,7 +88,7 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "client"));
         var protector = new TestProtector();
         using var client = new AccountService(paths, protector);
-        var status = await client.SignInAsync(server.Url, "test_reader", TestPassword, register: true, email: "reader@example.invalid", confirmPassword: TestPassword);
+        var status = await client.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         Assert.True(status.IsLoggedIn);
         var persisted = await File.ReadAllTextAsync(Path.Combine(paths.Data, "account-session.json"));
         Assert.DoesNotContain(TestPassword, persisted);
@@ -113,7 +113,7 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "client"));
         var protector = new TestProtector();
         using var client = new AccountService(paths, protector);
-        await client.SignInAsync(server.Url, "test_reader", TestPassword, register: true, email: "reader@example.invalid", confirmPassword: TestPassword);
+        await client.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         var token = await ReadStoredTokenAsync(paths, protector);
         Assert.True(await client.SignOutAsync());
         using (var old = await AuthorizedAsync(server.Http, HttpMethod.Get, "session", token))
@@ -133,7 +133,7 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "client"));
         var protector = new TestProtector();
         using var client = new AccountService(paths, protector, clock: clock);
-        await client.SignInAsync(server.Url, "test_reader", TestPassword, register: true, email: "reader@example.invalid", confirmPassword: TestPassword);
+        await client.RegisterFixtureAsync(server.Url, "test_reader", TestPassword, email: "reader@example.invalid", confirmPassword: TestPassword);
         var token = await ReadStoredTokenAsync(paths, protector);
         await server.Application.StopAsync();
         await using var restarted = await AccountServerHost.BuildAsync([

@@ -13,6 +13,14 @@ public sealed class AccountHttpHandler : HttpMessageHandler
     { [AccountRegion.China] = new(), [AccountRegion.International] = new() };
     private readonly DateTimeOffset _expiry = DateTimeOffset.UtcNow.AddDays(30);
     public int CredentialRequests { get; private set; }
+    public int ConfirmRequests { get; private set; }
+    public int ResendRequests { get; private set; }
+    public const string RegistrationCode = "12345678";
+    public string? NextRegistrationError { get; set; }
+    public bool ReturnLegacyRegistrationSession { get; set; }
+    public string? LastRegistrationAction { get; private set; }
+    public string? LastRegistrationHost { get; private set; }
+    public Func<AccountSessionResponse, AccountSessionResponse>? TransformRegistrationSession { get; set; }
     public int RequestCount { get; private set; }
     public bool Revoked { get; private set; }
     public AccountRegion LastRequestRegion { get; private set; }
@@ -69,6 +77,30 @@ public sealed class AccountHttpHandler : HttpMessageHandler
                     AccountJsonContext.Default.FeedbackReceipt)
             };
         }
+        var path = request.RequestUri.AbsolutePath;
+        if (path is "/api/accounts/register/confirm" or "/api/accounts/register/resend")
+        {
+            LastRegistrationAction = path;
+            LastRegistrationHost = request.RequestUri.Host;
+            if (path.EndsWith("confirm")) ConfirmRequests++; else ResendRequests++;
+            if (NextRegistrationError is { } error) { NextRegistrationError = null; return RegistrationError(error); }
+            if (path.EndsWith("confirm"))
+            {
+                var confirm = await request.Content!.ReadFromJsonAsync(AccountJsonContext.Default.AccountRegistrationConfirm, token);
+                if (confirm!.RegistrationId != session.Pending?.RegistrationId) return RegistrationError("registration_expired");
+                if (confirm.Code != RegistrationCode) return RegistrationError("invalid_registration_code");
+                session.User = session.User with { Email = session.PendingEmail, EmailVerified = true };
+                session.Pending = null;
+                session.Revoked = false;
+                var confirmedSession = new AccountSessionResponse { User = session.User, Token = session.Token, ExpiresAt = _expiry, Region = region };
+                return new(HttpStatusCode.Created) { Content = JsonContent.Create(TransformRegistrationSession?.Invoke(confirmedSession) ?? confirmedSession,
+                    AccountJsonContext.Default.AccountSessionResponse) };
+            }
+            var resend = await request.Content!.ReadFromJsonAsync(AccountJsonContext.Default.AccountRegistrationResend, token);
+            if (resend!.RegistrationId != session.Pending?.RegistrationId) return RegistrationError("registration_expired");
+            session.Pending = session.Pending with { ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(15) };
+            return new(HttpStatusCode.Accepted) { Content = JsonContent.Create(session.Pending, AccountJsonContext.Default.AccountRegistrationPending) };
+        }
         var action = request.RequestUri.Segments.Last();
         if (action is "register" or "login")
         {
@@ -80,7 +112,19 @@ public sealed class AccountHttpHandler : HttpMessageHandler
             if (!(credentials.Username.Equals(session.User.Username, StringComparison.OrdinalIgnoreCase)
                 || session.User.Email is { } email && credentials.Username.Equals(email, StringComparison.OrdinalIgnoreCase)) || credentials.Password != TestPassword)
                 return new(HttpStatusCode.Unauthorized);
-            if (action == "register") session.User = session.User with { Email = credentials.Email };
+            if (action == "register")
+            {
+                LastRegistrationAction = path;
+                LastRegistrationHost = request.RequestUri.Host;
+                if (NextRegistrationError is { } error) { NextRegistrationError = null; return RegistrationError(error); }
+                if (!ReturnLegacyRegistrationSession)
+                {
+                    session.Pending = new(Guid.NewGuid(), DateTimeOffset.UtcNow.AddMinutes(15));
+                    session.PendingEmail = credentials.Email;
+                    return new(HttpStatusCode.Accepted) { Content = JsonContent.Create(session.Pending, AccountJsonContext.Default.AccountRegistrationPending) };
+                }
+                session.User = session.User with { Email = credentials.Email };
+            }
             Revoked = false;
             session.Revoked = false;
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(new AccountSessionResponse
@@ -93,8 +137,17 @@ public sealed class AccountHttpHandler : HttpMessageHandler
         return new(HttpStatusCode.NotFound);
     }
 
+    private static HttpResponseMessage RegistrationError(string code)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.BadRequest);
+        response.Headers.Add("X-Libzora-Error", code);
+        return response;
+    }
+
     private sealed class FixtureSession
     {
+        public AccountRegistrationPending? Pending { get; set; }
+        public string? PendingEmail { get; set; }
         public AccountUser User { get; set; } = new(Guid.NewGuid(), "test_reader");
         public string Token { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         public bool Revoked { get; set; }

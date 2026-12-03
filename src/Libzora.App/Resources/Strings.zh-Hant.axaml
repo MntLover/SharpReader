@@ -49,8 +49,8 @@
     <x:String x:Key="Ui.Auto.1E2DF9C3075AE9E4">登入</x:String>
     <x:String x:Key="Ui.Auto.64DED447C5BDD6EA">驗證並繼續</x:String>
     <x:String x:Key="Ui.Auto.3B91D186D44EC881">獲取驗證碼</x:String>
-    <x:String x:Key="Ui.Auto.DA43E3DE7F36253F">{0} 秒後可重新發送</x:String>
-    <x:String x:Key="Ui.Auto.E9DCE4EEC604FC1C">重新發送驗證碼</x:String>
+    <x:String x:Key="Ui.Auto.DA43E3DE7F36253F">{0} 秒後可重新傳送</x:String>
+    <x:String x:Key="Ui.Auto.E9DCE4EEC604FC1C">重新傳送驗證碼</x:String>
     <x:String x:Key="Ui.Auto.89AE9134E663A0A1">亞馬遜未接受本次輸入，請檢查後重試，或在官方頁面查看詳情。</x:String>
     <x:String x:Key="Ui.Auto.095E22CB18741846">登入狀態已失效，請登入後到網頁核實發送結果。</x:String>
     <x:String x:Key="Ui.Auto.60AFC8DBCFCC2D03">檔案不存在或無法讀取。</x:String>
@@ -3738,4 +3738,25 @@
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server 已安裝</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">stdio 模式由用戶端啟動，請在用戶端檢查連線。</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">MCP 連線檢查失敗</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">傳送註冊驗證碼</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">傳送註冊驗證碼</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">驗證碼已傳送，驗證電子郵件後才會建立帳號並登入。</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">驗證碼已傳送，驗證電子郵件後才會建立帳號並登入。</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">電子郵件驗證碼（8 位）</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">電子郵件驗證碼（8 位）</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">驗證並完成註冊</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">驗證並完成註冊</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">重新傳送驗證碼</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">返回修改註冊資訊</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">返回修改註冊資訊</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">註冊驗證已過期，請返回修改並重新註冊。</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">驗證碼剩餘 {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">驗證碼已重新傳送，舊驗證碼已失效。</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">可修改註冊資訊後重新傳送驗證碼。</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">註冊驗證碼不正確，請檢查電子郵件中的 8 位驗證碼。</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">驗證碼傳送過於頻繁，請等待冷卻結束後重試。</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">此網路待驗證的註冊過多，請稍後再試。</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">註冊已完成，請返回登入。</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">請先登出目前帳號後再註冊。</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">請先完成電子郵件驗證碼驗證後再登入。</x:String>
 </ResourceDictionary>

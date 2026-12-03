@@ -3743,4 +3743,25 @@ This run stopped early because online requested access verification; the remaini
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server is installed</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">In stdio mode, the client starts the server; check the connection in the client.</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">MCP connection check failed</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">Send registration code</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">Send registration code</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">Code sent. Your account will only be created and signed in after email verification.</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">Code sent. Your account will only be created and signed in after email verification.</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">Email verification code (8 digits)</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">Email verification code (8 digits)</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">Verify and complete registration</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">Verify and complete registration</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">Resend verification code</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">Back to registration details</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">Back to registration details</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">Registration verification has expired. Go back and register again.</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">Code expires in {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">A new code has been sent. The previous code is no longer valid.</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">You can edit your registration details and request a new code.</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">Incorrect registration code. Check the 8-digit code in your email.</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">Codes are being requested too frequently. Wait for the cooldown and try again.</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">Too many pending registrations on this network. Try again later.</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">Registration is already complete. Return to sign in.</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Sign out of the current account before registering.</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">Verify your email code before signing in.</x:String>
 </ResourceDictionary>

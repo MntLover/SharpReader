@@ -3738,4 +3738,25 @@ Installer maintenant ?</x:String>
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server est installé</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">En mode stdio, le client démarre le serveur ; vérifiez la connexion dans le client.</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">Échec de la vérification de la connexion MCP</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">Envoyer le code d’inscription</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">Envoyer le code d’inscription</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">Code envoyé. Le compte ne sera créé et connecté qu’après la vérification de l’e-mail.</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">Code envoyé. Le compte ne sera créé et connecté qu’après la vérification de l’e-mail.</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">Code de vérification par e-mail (8 chiffres)</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">Code de vérification par e-mail (8 chiffres)</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">Vérifier et terminer l’inscription</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">Vérifier et terminer l’inscription</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">Renvoyer le code</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">Modifier les informations d’inscription</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">Modifier les informations d’inscription</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">La vérification de l’inscription a expiré. Revenez en arrière et inscrivez-vous à nouveau.</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">Expiration du code dans {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">Un nouveau code a été envoyé. Le précédent n’est plus valide.</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">Vous pouvez modifier vos informations d’inscription et demander un nouveau code.</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">Code d’inscription incorrect. Vérifiez le code à 8 chiffres dans votre e-mail.</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">Les codes sont demandés trop fréquemment. Attendez la fin du délai avant de réessayer.</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">Trop d’inscriptions en attente sur ce réseau. Réessayez plus tard.</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">L’inscription est déjà terminée. Revenez à la connexion.</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Déconnectez-vous du compte actuel avant de vous inscrire.</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">Vérifiez votre code reçu par e-mail avant de vous connecter.</x:String>
 </ResourceDictionary>

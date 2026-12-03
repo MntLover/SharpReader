@@ -3732,4 +3732,25 @@
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server 已安装</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">stdio 模式由客户端启动，请在客户端检查连接。</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">MCP 连接检查失败</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">发送注册验证码</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">发送注册验证码</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">验证码已发送，验证邮箱后才会创建账号并登录。</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">验证码已发送，验证邮箱后才会创建账号并登录。</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">邮箱验证码（8 位）</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">邮箱验证码（8 位）</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">验证并完成注册</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">验证并完成注册</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">重新发送验证码</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">返回修改注册信息</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">返回修改注册信息</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">注册验证已过期，请返回修改并重新注册。</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">验证码剩余 {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">验证码已重新发送，旧验证码已失效。</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">可修改注册信息后重新发送验证码。</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">注册验证码不正确，请检查邮件中的 8 位验证码。</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">验证码发送过于频繁，请等待冷却结束后重试。</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">此网络待验证的注册过多，请稍后再试。</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">注册已完成，请返回登录。</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">请先退出当前账号后再注册。</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">请先完成邮箱验证码验证后再登录。</x:String>
 </ResourceDictionary>

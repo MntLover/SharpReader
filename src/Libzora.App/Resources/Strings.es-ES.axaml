@@ -3738,4 +3738,25 @@ Si falla la instalación, vuelve a abrir Libzora e inténtalo de nuevo.
     <x:String x:Key="Ui.Auto.49541C0C1D9E5E80">MCP server está instalado</x:String>
     <x:String x:Key="Ui.Auto.BE02C92CBF49F594">En modo stdio, el cliente inicia el servidor; comprueba la conexión en el cliente.</x:String>
     <x:String x:Key="Ui.Auto.17658DB2446CF699">Falló la comprobación de conexión MCP</x:String>
+    <x:String x:Key="Ui.Auto.5460E89F11C96CEA">Enviar código de registro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBegin">Enviar código de registro</x:String>
+    <x:String x:Key="Ui.Auto.8FB2ED20B8C56828">Código enviado. La cuenta solo se creará e iniciará sesión después de verificar el correo.</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCodeNotice">Código enviado. La cuenta solo se creará e iniciará sesión después de verificar el correo.</x:String>
+    <x:String x:Key="Ui.Auto.BB68259FB00792E1">Código de verificación por correo (8 dígitos)</x:String>
+    <x:String x:Key="Ui.Account.RegistrationCode">Código de verificación por correo (8 dígitos)</x:String>
+    <x:String x:Key="Ui.Auto.0795D21B28AFB778">Verificar y completar el registro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationConfirm">Verificar y completar el registro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationResend">Reenviar código</x:String>
+    <x:String x:Key="Ui.Auto.CFE36FCECC2104BF">Volver a los datos de registro</x:String>
+    <x:String x:Key="Ui.Account.RegistrationBack">Volver a los datos de registro</x:String>
+    <x:String x:Key="Ui.Auto.9E29083E347151E5">La verificación del registro ha caducado. Vuelve atrás y regístrate de nuevo.</x:String>
+    <x:String x:Key="Ui.Auto.41250EC2E87FE90A">El código caduca en {0:00}:{1:00}</x:String>
+    <x:String x:Key="Ui.Auto.781ECA96788967B5">Se ha enviado un nuevo código. El anterior ya no es válido.</x:String>
+    <x:String x:Key="Ui.Auto.5C7C8F8DDF59AA8E">Puedes modificar los datos de registro y solicitar un nuevo código.</x:String>
+    <x:String x:Key="Ui.Auto.D349555BAC939CF0">Código de registro incorrecto. Revisa el código de 8 dígitos en tu correo.</x:String>
+    <x:String x:Key="Ui.Auto.3467A37AAAFA1171">Has solicitado códigos con demasiada frecuencia. Espera a que termine el plazo y vuelve a intentarlo.</x:String>
+    <x:String x:Key="Ui.Auto.2C7D44DDFE9D1952">Demasiados registros pendientes en esta red. Inténtalo más tarde.</x:String>
+    <x:String x:Key="Ui.Auto.A32A441F4510B8A1">El registro ya se ha completado. Vuelve al inicio de sesión.</x:String>
+    <x:String x:Key="Ui.Auto.FF7943182A34A3F7">Cierra la sesión de la cuenta actual antes de registrarte.</x:String>
+    <x:String x:Key="Ui.Auto.6D036DD23498769A">Verifica el código de tu correo antes de iniciar sesión.</x:String>
 </ResourceDictionary>
