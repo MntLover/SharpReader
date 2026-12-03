@@ -373,11 +373,13 @@ public sealed partial class SettingsTests
         scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
         scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
         await Render();
-        // A plain click must not select the card, let alone the whole series.
-        Assert.All(stack.SeriesMembers, member => Assert.False(member.IsSelected));
+        // Like the computer shelf, a plain click selects only the front volume.
+        Assert.True(stack.IsSelected);
+        Assert.All(stack.SeriesMembers.Where(member => !ReferenceEquals(member, stack)),
+            member => Assert.False(member.IsSelected));
         Assert.False(scope.Get<Control>("DeviceBookSelectionBar").IsVisible);
 
-        // Ctrl-click is the explicit selection gesture.
+        // Ctrl-click adds all volumes of a partially selected stack.
         scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.Control);
         scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.Control);
         await Render();
@@ -582,14 +584,17 @@ public sealed partial class SettingsTests
             var rows = scope.Get<ItemsControl>("DeviceBookListItems").GetVisualDescendants().OfType<Border>()
                 .Where(border => border.Classes.Contains("deviceBookRow")).ToArray();
             Assert.Equal(3, rows.Length);
-            var hoverBrush = AppAppearanceResources.GetBrush("SoftHoverBrush");
             foreach (var row in rows)
             {
                 var hoverPoint = row.TranslatePoint(new Point(row.Bounds.Width * 0.55, row.Bounds.Height / 2), scope.Window)!.Value;
                 scope.Window.MouseMove(hoverPoint);
                 await Until(() => row.Classes.Contains(":pointerover"));
                 await Render();
-                Assert.Equal(hoverBrush, row.Background);
+                Assert.Equal(Avalonia.Media.Brushes.Transparent, row.Background);
+                var title = row.GetVisualDescendants().OfType<TextBlock>()
+                    .Single(text => text.Text == ((KindleBookCardViewModel)row.DataContext!).DisplayTitle);
+                Assert.Equal(Avalonia.Media.TextDecorations.Underline, title.TextDecorations);
+                Assert.Equal(0.86, title.Opacity);
                 foreach (var other in rows.Where(candidate => !ReferenceEquals(candidate, row)))
                 {
                     Assert.DoesNotContain(":pointerover", other.Classes);

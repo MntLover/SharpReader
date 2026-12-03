@@ -402,10 +402,11 @@ public partial class MainWindow
         }
         else
         {
-            // A plain click is not a selection gesture on the device shelf:
-            // selecting a stacked series card would silently mark every
-            // volume. Selection stays explicit through Ctrl/Shift clicks or
-            // the grid rubber band.
+            // Match the computer shelf: a plain click replaces the selection
+            // with this book (only the front volume of a stacked series).
+            // Ctrl/Shift and rubber-band gestures still select whole stacks.
+            foreach (var candidate in DeviceBooks) candidate.IsSelected = false;
+            card.IsSelected = true;
             _deviceMultiSelectAnchor = card;
         }
 

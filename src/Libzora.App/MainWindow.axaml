@@ -2080,14 +2080,10 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="local:KindleBookCardViewModel">
                                 <Border Margin="0,0,0,7"
-                                        Classes="deviceBookRow"
+                                        Classes="deviceBookRow bookRow flatRow"
                                         Classes.selected="{Binding IsSelected}"
-                                        BorderBrush="{DynamicResource HairlineBrush}"
-                                        BorderThickness="0,0,0,1"
                                         Padding="10"
                                         PointerPressed="DeviceBook_PointerPressed"
-                                        PointerEntered="DeviceBook_PointerEntered"
-                                        PointerExited="DeviceBook_PointerExited"
                                         ContextRequested="DeviceBook_ContextRequested">
                                     <Grid ColumnDefinitions="48,*,140" ColumnSpacing="12">
                                         <Border Width="40" Height="56" VerticalAlignment="Center" Background="{DynamicResource SoftHoverBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
