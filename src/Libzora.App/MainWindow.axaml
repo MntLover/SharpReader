@@ -1144,8 +1144,8 @@
                                                 </Grid>
                                              </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding DisplayTitle}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                                <TextBlock Text="{Binding Authors}" Foreground="{DynamicResource MutedInkBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Authors}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                                <TextBlock Text="{Binding DisplayTitle, Converter={x:Static local:MainWindow.LibrarySingleLineTextConverter}}" Tag="{Binding DisplayTitle}" FontWeight="SemiBold" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" LayoutUpdated="LibraryRowText_LayoutUpdated" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                                <TextBlock Text="{Binding Authors, Converter={x:Static local:MainWindow.LibrarySingleLineTextConverter}}" Tag="{Binding Authors}" Foreground="{DynamicResource MutedInkBrush}" FontSize="11" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" LayoutUpdated="LibraryRowText_LayoutUpdated" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
                                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding DisplayFileSummaryLabel}" FontSize="10" Foreground="{DynamicResource SubtleInkBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayFileSummaryLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
                                                     <Button Classes="seriesBadge" Content="{Binding SeriesCountLabel}" IsVisible="{Binding SeriesBadgeVisibility}" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="{Binding SeriesBadgeTip}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" AutomationProperties.Name="{Binding SeriesBadgeTip}" Click="BookSeriesBadge_Click" />
@@ -1158,7 +1158,11 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="3">
                                                 <TextBlock Text="{Binding ReadingStateLabel}" Foreground="{DynamicResource MutedInkBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ReadingStateLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                                <TextBlock Text="{Binding DescriptionSummaryLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" MaxLines="2" ToolTip.Tip="{Binding DescriptionSummaryLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
+                                                <TextBlock Text="{Binding DescriptionSummaryLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" TextTrimming="CharacterEllipsis" MaxLines="2" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}">
+                                                    <ToolTip.Tip>
+                                                        <TextBlock Text="{Binding DescriptionLabel}" TextWrapping="Wrap" TextTrimming="None" MaxLines="0" MaxWidth="480" />
+                                                    </ToolTip.Tip>
+                                                </TextBlock>
                                             </StackPanel>
                                             <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="5">
                                                 <TextBlock Text="{Binding UpdatedLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UpdatedLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />

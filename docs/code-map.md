@@ -133,6 +133,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.LibraryChrome.cs` | Icon, auto-hide scrollbars, chrome helpers. |
 | `MainWindow.LibraryLifecycle.cs` | Initialisation, window events, cross-process DB watcher. |
 | `MainWindow.LibraryView.cs` | Filters, UI refresh, book-card visual lifetime. |
+| `MainWindow.LibraryTextToolTips.cs` | Computer-list title/author display flattens metadata whitespace; tooltips retain the original text and follow the arranged ellipsis after resize. Description tooltips bind the full description. Regressions: `LibraryTextToolTipTests.cs`. |
 | `MainWindow.LibrarySelection.cs` | Selection, detail-pane animation, refresh. |
 | `MainWindow.LibraryImport.cs` | File/folder import, format selection, conflicts. |
 | `MainWindow.LibraryActions.cs` | Drag and drop, open, delete, rename. |
