@@ -136,7 +136,7 @@
       </StackPanel>
       <StackPanel Name="RegionPanel" Grid.Column="1" Spacing="3">
         <TextBlock Text="{DynamicResource Ui.Account.Region}" Classes="accountMuted" FontSize="11" />
-        <local:LocalizedComboBox Name="RegionBox" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnRegionChanged"
+        <local:LocalizedComboBox Name="RegionBox" SelectedIndex="1" HorizontalAlignment="Stretch" SelectionChanged="OnRegionChanged"
                   ToolTip.Tip="{DynamicResource Ui.Account.RegionHint}">
           <ComboBoxItem Content="{DynamicResource Ui.Account.China}" />
           <ComboBoxItem Content="{DynamicResource Ui.Account.International}" />

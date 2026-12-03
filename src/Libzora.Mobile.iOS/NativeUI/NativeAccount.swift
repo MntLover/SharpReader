@@ -159,7 +159,7 @@ struct NativeAccountPage: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 12)
-                Picker(L("服务器区域"), selection: Binding(get: { store.account?.region ?? 0 }, set: { selectRegion($0) })) {
+                Picker(L("服务器区域"), selection: Binding(get: { store.account?.region ?? 1 }, set: { selectRegion($0) })) {
                     Text(L("中国区")).tag(0); Text(L("国际区")).tag(1)
                 }
                 .pickerStyle(.segmented)
@@ -295,7 +295,7 @@ struct NativeAccountPage: View {
             defer { busy = false }
             do {
                 let result: MessageResult = try await store.request("settings.account.reset.request",
-                    ["serverUrl": serverUrl, "username": identifier, "region": store.account?.region ?? 0])
+                    ["serverUrl": serverUrl, "username": identifier, "region": store.account?.region ?? 1])
                 guard !Task.isCancelled else { return }
                 resetMode = true; resetCode = ""; resetPassword = ""; resetConfirmation = ""
                 status = result.message
@@ -372,7 +372,7 @@ struct NativeAccountPage: View {
         if register && password != confirmation { status = L("两次输入的密码不一致。"); return }
         busy = true; status = register ? L("正在注册…") : L("正在登录…")
         var args: [String: Any] = ["serverUrl": serverUrl, "username": username, "password": password,
-                                   "region": store.account?.region ?? 0]
+                                   "region": store.account?.region ?? 1]
         if register { args["email"] = email; args["confirmPassword"] = confirmation }
         let command = register ? "settings.account.register" : "settings.account.login"
         actionTask = Task {
@@ -508,7 +508,7 @@ struct NativeAccountPage: View {
                 guard !Task.isCancelled else { return }
                 var args = credential.bridgeArguments
                 args["serverUrl"] = serverUrl
-                args["region"] = store.account?.region ?? 0
+                args["region"] = store.account?.region ?? 1
                 let account: AccountStatus = try await store.request("settings.account.apple.login", args)
                 guard !Task.isCancelled else { return }
                 store.account = account; status = ""

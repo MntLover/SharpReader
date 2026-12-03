@@ -77,6 +77,7 @@ public sealed class SyncProviderRegistryTests
             var paths = new AppPaths(root);
             var protector = new TestHelpers.PlaintextSecretProtector();
             using var accounts = new AccountService(paths, protector, dataRegion: AccountRegion.China);
+            await accounts.SelectRegionAsync(AccountRegion.China);
             var service = new S3SyncService(
                 paths,
                 protector,

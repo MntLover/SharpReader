@@ -19,16 +19,17 @@ public static class AccountRegionPaths
     public static AccountRegion ReadActiveRegion(AppPaths installation)
     {
         var path = Path.Combine(installation.Data, "account-session.json");
-        if (!File.Exists(path)) return AccountRegion.China;
+        if (!File.Exists(path)) return AccountRegion.International;
         try
         {
             using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             using var document = JsonDocument.Parse(input);
-            if (document.RootElement.TryGetProperty("activeRegion", out var property)
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("activeRegion", out var property)
                 && property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out var region) && Enum.IsDefined((AccountRegion)region))
                 return (AccountRegion)region;
         }
         catch (JsonException) { }
-        return AccountRegion.China;
+        return AccountRegion.International;
     }
 }

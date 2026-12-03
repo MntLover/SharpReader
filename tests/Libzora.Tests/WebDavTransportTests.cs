@@ -44,6 +44,7 @@ public sealed class WebDavTransportTests
             var paths = new AppPaths(root);
             var protector = new TestHelpers.PlaintextSecretProtector();
             using var accounts = new AccountService(paths, protector);
+            await accounts.SelectRegionAsync(Libzora.Core.AccountRegion.China);
             var service = new S3SyncService(paths, protector, accounts, Libzora.Core.AccountRegion.China,
                 TestHelpers.ActivatedFeatures);
             await service.TestConnectionAsync(server.Settings(listener.Origin));

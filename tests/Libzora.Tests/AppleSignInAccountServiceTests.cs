@@ -33,7 +33,7 @@ public sealed class AppleSignInAccountServiceTests : IDisposable
             {
                 var payload = JsonSerializer.Serialize(new AccountSessionResponse
                 {
-                    Region = AccountRegion.China,
+                    Region = AccountRegion.International,
                     User = new AccountUser(userId, "apple_reader", "reader@privaterelay.appleid.com", true, AppleLinked: true),
                     Token = token,
                     ExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
@@ -88,7 +88,7 @@ public sealed class AppleSignInAccountServiceTests : IDisposable
 
         Assert.Equal(3, requests.Count);
         Assert.Equal("/api/accounts/apple/login", requests[0].Path);
-        Assert.Equal("china", requests[0].Region);
+        Assert.Equal("international", requests[0].Region);
         Assert.Null(requests[0].Bearer);
         Assert.Contains("\"identityToken\":\"jwt.header.payload\"", requests[0].Body);
 

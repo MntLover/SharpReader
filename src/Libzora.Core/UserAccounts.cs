@@ -17,7 +17,7 @@ public static class AccountRegions
 public sealed record AccountUser(Guid Id, string Username, string? Email = null, bool EmailVerified = false, bool AppleLinked = false);
 public sealed record AccountSessionInfo(AccountUser User, DateTimeOffset ExpiresAt, AccountRegion Region = AccountRegion.China);
 public sealed record AccountStatus(string ServerUrl, AccountUser? User, DateTimeOffset? ExpiresAt,
-    AccountRegion Region = AccountRegion.China, bool RequiresDataRestart = false)
+    AccountRegion Region = AccountRegion.International, bool RequiresDataRestart = false)
 {
     public bool IsLoggedIn => User is not null;
 }

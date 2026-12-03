@@ -13,6 +13,46 @@ namespace Libzora.Mobile.Tests;
 [Collection("Mobile UI")]
 public sealed partial class AccountAndReadingDataTests(MobileUiSession session)
 {
+    [Theory]
+    [InlineData(null)]
+    [InlineData(AccountRegion.China)]
+    [InlineData(AccountRegion.International)]
+    public Task RegionButtonsUseSavedSelectionOrInternationalDefault(AccountRegion? savedRegion) => session.Session.Dispatch(async () =>
+    {
+        var root = Path.Combine(Path.GetTempPath(), "libzora-mobile-default-region-" + Guid.NewGuid().ToString("N"));
+        var paths = new AppPaths(root);
+        var protector = new TestProtector();
+        paths.EnsureDirectories();
+        var sessionPath = Path.Combine(paths.Data, "account-session.json");
+        if (savedRegion is { } saved)
+            await File.WriteAllTextAsync(sessionPath, $"{{\"activeRegion\":{(int)saved}}}");
+        using var accounts = new AccountService(paths, protector);
+        var services = Services(paths, protector);
+        using var modules = MobileComposition.Create(services);
+        var shell = new MobileShell(modules, services, new MobilePreferencesStore(paths));
+        var page = new AccountPage(accounts, shell);
+        var window = new Window { Width = 411, Height = 880, Content = page };
+        try
+        {
+            window.Show();
+            await Until(() => page.FindControl<Button>("SubmitButton")!.IsEnabled);
+            var expected = savedRegion ?? AccountRegion.International;
+            Assert.Equal(expected, modules.DataRegion);
+            Assert.Equal(expected == AccountRegion.China, page.FindControl<Button>("ChinaRegionButton")!.Classes.Contains("on"));
+            Assert.Equal(expected == AccountRegion.International, page.FindControl<Button>("InternationalRegionButton")!.Classes.Contains("on"));
+            Assert.Equal(AccountRegions.DefaultServerUrl(expected), page.FindControl<TextBox>("ServerUrlBox")!.Text);
+            if (savedRegion is { } original)
+                Assert.Equal($"{{\"activeRegion\":{(int)original}}}", await File.ReadAllTextAsync(sessionPath));
+            else Assert.False(File.Exists(sessionPath));
+        }
+        finally
+        {
+            page.OnClosed(); window.Close(); SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+        return true;
+    }, CancellationToken.None);
+
     [Fact]
     public Task RegionButtonsKeepIndependentLoginsAndClearPasswordFields() => session.Session.Dispatch(async () =>
     {
@@ -22,6 +62,7 @@ public sealed partial class AccountAndReadingDataTests(MobileUiSession session)
         using var handler = new AccountHttpHandler();
         using var http = new HttpClient(handler);
         using var accounts = new AccountService(paths, protector, http, dataRegion: AccountRegion.China);
+        await accounts.SelectRegionAsync(AccountRegion.China);
         var services = Services(paths, protector);
         using var modules = MobileComposition.Create(services);
         var shell = new MobileShell(modules, services, new MobilePreferencesStore(paths));

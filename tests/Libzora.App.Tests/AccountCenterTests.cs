@@ -30,6 +30,35 @@ public sealed partial class SettingsTests
         scope.Set("_accountCenterView", null);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(AccountRegion.China)]
+    [InlineData(AccountRegion.International)]
+    public Task AccountCenterUsesInternationalOnlyWhenNoRegionIsSaved(AccountRegion? savedRegion) => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var paths = new AppPaths(Path.Combine(scope.Paths.Root, "account-defaults"));
+        paths.EnsureDirectories();
+        var sessionPath = Path.Combine(paths.Data, "account-session.json");
+        if (savedRegion is { } saved)
+            await File.WriteAllTextAsync(sessionPath, $"{{\"activeRegion\":{(int)saved}}}");
+        using var accounts = new AccountService(paths, new AccountTestProtector());
+        var page = new AccountCenterView(accounts);
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => page.FindControl<Button>("SubmitButton")!.IsEnabled);
+            var expected = savedRegion ?? AccountRegion.International;
+            Assert.Equal((int)expected, page.FindControl<ComboBox>("RegionBox")!.SelectedIndex);
+            Assert.Equal(UiText.Get(AccountRegions.DisplayName(expected)), page.FindControl<TextBlock>("PlansRegionText")!.Text);
+            Assert.Equal(expected, (await accounts.GetStatusAsync()).Region);
+            if (savedRegion is { } original)
+                Assert.Equal($"{{\"activeRegion\":{(int)original}}}", await File.ReadAllTextAsync(sessionPath));
+            else Assert.False(File.Exists(sessionPath));
+        }
+        finally { UnmountAccountCenter(scope, page); }
+    });
+
     [Fact]
     public Task AccountCenterViewRegistersAndSignsOutThroughItsControls() => Run(async () =>
     {

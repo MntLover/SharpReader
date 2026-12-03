@@ -57,6 +57,8 @@ public sealed class SyncSettingsPageTests(MobileUiSession session)
             WebDavUsername = "old-dav-user", WebDavPassword = "old-dav-password"
         };
         await store.SaveAsync("test-device", initial);
+        // Existing installation-root sync settings belong to the saved China region.
+        await File.WriteAllTextAsync(Path.Combine(paths.Data, "account-session.json"), "{\"activeRegion\":0}");
         var originalBytes = await File.ReadAllBytesAsync(store.SettingsPath);
         var profilePath = Path.Combine(root, "import.json");
         var json = provider == SyncProvider.S3

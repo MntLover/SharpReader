@@ -735,7 +735,12 @@ public sealed class DeviceMembershipTests
         public static async Task<AccountScope> CreateAsync()
         {
             var scope = new AccountScope();
-            try { await scope.Accounts.SignInAsync(AccountRegions.DefaultServerUrl(AccountRegion.China), scope.Handler.User.Username, MembershipHttpHandler.Password, email: scope.Handler.User.Email); return scope; }
+            try
+            {
+                await scope.Accounts.SelectRegionAsync(AccountRegion.China);
+                await scope.Accounts.SignInAsync(AccountRegions.DefaultServerUrl(AccountRegion.China), scope.Handler.User.Username, MembershipHttpHandler.Password, email: scope.Handler.User.Email);
+                return scope;
+            }
             catch { scope.Dispose(); throw; }
         }
         public void Dispose() { Accounts.Dispose(); Http.Dispose(); SqliteConnection.ClearAllPools(); TestHelpers.TryDelete(Root); }

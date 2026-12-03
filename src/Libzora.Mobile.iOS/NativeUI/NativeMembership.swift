@@ -154,7 +154,7 @@ struct NativeMembershipPlans: View {
     private var signedIn: Bool { account?.isLoggedIn == true }
     private var plan: String { membership?.plan ?? "" }
     private var hasLifetime: Bool { membership?.tier == "lifetime" }
-    private var regionName: String { account?.regionName ?? L("中国区") }
+    private var regionName: String { account?.regionName ?? L("国际区") }
     private var hint: String {
         signedIn ? L("买断权益直接绑定账号，开通后刷新即可使用。服务端仅验证功能权益，不处理支付或订单。")
             : L("登录后可领取试用或刷新账号的买断权益。")

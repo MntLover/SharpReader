@@ -962,6 +962,8 @@ public sealed partial class SettingsTests(SettingsUiSession session)
             var directory = Path.Combine(Path.GetTempPath(), "libzora-settings-tests", Guid.NewGuid().ToString("N"));
             var paths = new AppPaths(directory);
             paths.EnsureDirectories();
+            // This fixture injects the installation-root library (the saved China region).
+            await File.WriteAllTextAsync(Path.Combine(paths.Data, "account-session.json"), "{\"activeRegion\":0}");
             var initial = settings ?? new AppSettings
             {
                 UiLanguage = "zh-CN", OnboardingCompleted = true, NetworkEnabled = false,

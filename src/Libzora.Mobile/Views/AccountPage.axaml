@@ -121,7 +121,7 @@
           </Border>
           <Button Classes="secondary" Content="刷新会员与设备" Click="OnMembershipRefreshClick" />
           <StackPanel Name="DeviceListPanel" Spacing="10" />
-          <TextBlock Name="PlansRegionText" Classes="muted" FontSize="12" Text="会员方案 · 中国区" />
+          <TextBlock Name="PlansRegionText" Classes="muted" FontSize="12" />
           <StackPanel Name="ActivationPanel" Spacing="12">
             <TextBlock Classes="label" Text="买断订阅 · ¥88 永久" />
             <TextBlock Name="NoRefundPolicyText" Classes="muted" FontSize="12" Text="买断订阅为一次性购买，无自动续费。购买与退款适用购买渠道规则及当地法律。" TextWrapping="Wrap" />
@@ -155,8 +155,8 @@
           <c:NativeSegmentGroup>
             <Border Classes="segments">
               <Grid ColumnDefinitions="*,*">
-                <Button Name="ChinaRegionButton" Classes="seg on" Content="中国区" Click="OnRegionClick" />
-                <Button Grid.Column="1" Name="InternationalRegionButton" Classes="seg" Content="国际区" Click="OnRegionClick" />
+                <Button Name="ChinaRegionButton" Classes="seg" Content="中国区" Click="OnRegionClick" />
+                <Button Grid.Column="1" Name="InternationalRegionButton" Classes="seg on" Content="国际区" Click="OnRegionClick" />
               </Grid>
             </Border>
           </c:NativeSegmentGroup>

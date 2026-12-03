@@ -49,7 +49,7 @@ public sealed partial class AccountIntegrationTests
             var afterRestart = await restarted.GetStatusAsync();
             Assert.Equal(changes ? FictionalDeploymentEndpoint(region) + "/next" : oldEndpoint, afterRestart.ServerUrl);
         }
-        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     [Fact]
@@ -61,7 +61,8 @@ public sealed partial class AccountIntegrationTests
             var paths = new AppPaths(root);
             var protector = new TestProtector();
             using var client = new AccountService(paths, protector, defaultServerUrl: FictionalDeploymentEndpoint);
-            Assert.Equal(FictionalDeploymentEndpoint(AccountRegion.China), (await client.GetStatusAsync()).ServerUrl);
+            Assert.Equal(FictionalDeploymentEndpoint(AccountRegion.International), (await client.GetStatusAsync()).ServerUrl);
+            await client.SelectRegionAsync(AccountRegion.China);
             Assert.Equal(FictionalDeploymentEndpoint(AccountRegion.International),
                 (await client.SelectRegionAsync(AccountRegion.International)).ServerUrl);
             using var restarted = new AccountService(paths, protector,
@@ -75,7 +76,7 @@ public sealed partial class AccountIntegrationTests
             Assert.All(stored.RootElement.GetProperty("connections").EnumerateArray(),
                 connection => Assert.True(connection.GetProperty("usesDefaultServerUrl").GetBoolean()));
         }
-        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     [Theory]
@@ -126,8 +127,11 @@ public sealed partial class AccountIntegrationTests
         var paths = new AppPaths(Path.Combine(server.Directory, "endpoint-client"));
         var protector = new TestProtector();
         using (var original = new AccountService(paths, protector, clock: clock, defaultServerUrl: _ => server.Url))
+        {
+            await original.SelectRegionAsync(AccountRegion.China);
             await original.RegisterFixtureAsync(server.Url, "endpoint_reader", TestPassword,
                 email: "endpoint_reader@example.invalid", confirmPassword: TestPassword);
+        }
         clock.Advance(TimeSpan.FromDays(31));
         using var handler = new EndpointGuardHandler(new Uri(server.Url));
         using var http = new HttpClient(handler);
@@ -144,12 +148,14 @@ public sealed partial class AccountIntegrationTests
     [Fact]
     public async Task AnInvalidDeploymentOverrideCannotPreventLocalLogout()
     {
-        await using var server = await LocalServer.CreateAsync();
+        await using var server = await LocalServer.CreateAsync(region: AccountRegion.International);
         var paths = new AppPaths(Path.Combine(server.Directory, "endpoint-client"));
         var protector = new TestProtector();
         using (var original = new AccountService(paths, protector, defaultServerUrl: _ => server.Url))
+        {
             await original.RegisterFixtureAsync(server.Url, "endpoint_reader", TestPassword,
                 email: "endpoint_reader@example.invalid", confirmPassword: TestPassword);
+        }
         using var handler = new EndpointGuardHandler(new Uri(server.Url));
         using var http = new HttpClient(handler);
         using var updated = new AccountService(paths, protector, http,
@@ -177,7 +183,22 @@ public sealed partial class AccountIntegrationTests
             // Do not start the listener: the live PostgreSQL services already
             // occupy these ports. All real HTTP fixtures use random ports.
         }
-        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public async Task UnconfiguredServerUsesInternationalRegionAndListeningDefault()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "libzora-endpoint-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var app = await AccountServerHost.BuildAsync([
+                "--AccountServer:DataDirectory", root, "--Logging:LogLevel:Default", "None"]);
+            Assert.Equal(AccountServerEndpoints.LocalDevelopmentServerUrl(AccountRegion.International), app.Configuration["urls"]);
+            Assert.True(File.Exists(Path.Combine(root, "international", "accounts.db")));
+            Assert.False(Directory.Exists(Path.Combine(root, "china")));
+        }
+        finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     private sealed class EndpointGuardHandler(Uri expected) : DelegatingHandler(new HttpClientHandler { AllowAutoRedirect = false })
