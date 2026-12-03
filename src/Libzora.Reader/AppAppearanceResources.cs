@@ -21,6 +21,11 @@ internal static class AppAppearanceResources
         Set("MutedInk", palette.Muted);
         Set("SubtleInk", palette.Subtle);
         Set("Hairline", palette.Hairline);
+        // Notes book rows keep their separator quieter than ordinary hairlines;
+        // the hover/selected line stays visible but no longer uses the darker
+        // strong border.
+        Set("NotesHairline", Blend(palette.Hairline, palette.Paper, 0.65));
+        Set("NotesEmphasis", Blend(palette.StrongBorder, palette.Paper, 0.5));
         Set("SidebarIndicator", palette.StrongBorder);
         Set("CardBorder", palette.StrongBorder);
         Set("StrongBorder", palette.StrongBorder);
@@ -122,5 +127,11 @@ internal static class AppAppearanceResources
             else
                 resources[key] = new SolidColorBrush(color);
         }
+
+        static Color Blend(Color color, Color paper, double amount) => Color.FromArgb(
+            color.A,
+            (byte)Math.Round(color.R + (paper.R - color.R) * amount),
+            (byte)Math.Round(color.G + (paper.G - color.G) * amount),
+            (byte)Math.Round(color.B + (paper.B - color.B) * amount));
     }
 }

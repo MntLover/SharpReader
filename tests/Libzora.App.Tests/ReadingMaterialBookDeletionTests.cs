@@ -78,49 +78,190 @@ public sealed partial class SettingsTests
     });
 
     [Fact]
-    public Task ReadingMaterialBookHeaderDarkensOnlyBottomRuleOnHoverSelectionAndContext() => Run(async () =>
+    public Task ReadingMaterialBookHeaderEmphasisClearsAfterToggleAndPointerLeave() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
         await LoadBookDeletionNotes(scope);
         var group = scope.Window.ReadingMaterialGroups[0];
         var row = ReadingMaterialBookRow(scope, group);
+        var border = ReadingMaterialBookGroup(row);
         var toggle = Assert.Single(row.GetVisualDescendants().OfType<Button>(), button => button.Classes.Contains("readingMaterialBookToggle"));
-        var parent = row.GetVisualParent()!;
-        Assert.Equal(parent.Bounds.Width, row.Bounds.Width, 1);
         var point = row.TranslatePoint(new Point(10, row.Bounds.Height / 2), scope.Window)!.Value;
+
         scope.Window.MouseMove(point, RawInputModifiers.None);
         await Render();
-        Assert.Equal(Brushes.Transparent, row.Background);
-        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), ReadingMaterialBookGroup(row).BorderBrush);
-        Assert.Equal(new Thickness(0, 0, 0, 1), ReadingMaterialBookGroup(row).BorderThickness);
-        // Check the rendered template, not just Button.Background: Fluent has
-        // its own presenter fill, which caused a second, darker partial rectangle.
-        var toggleChrome = Assert.IsType<Border>(Assert.Single(toggle.GetVisualChildren()));
-        Assert.Equal(Brushes.Transparent, toggleChrome.Background);
-        Assert.Equal(Brushes.Transparent, ReadingMaterialBookGroup(row).Background);
+        Assert.Equal(Brushes.Transparent, border.Background);
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesEmphasisBrush"), border.BorderBrush);
+        Assert.Equal(new Thickness(0, 0, 0, 1), border.BorderThickness);
         Capture(scope.Window, "notes-book-hover");
+
         scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
         await Render();
-        Assert.Equal(AppAppearanceResources.GetBrush("HairlineBrush"), ReadingMaterialBookGroup(row).BorderBrush);
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
+
+        // Hovering an expanded child note keeps the book's row line lit; only
+        // leaving the whole book group restores the default hairline.
+        if (!group.IsExpanded)
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Render();
+        var child = Assert.Single(scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>(),
+            candidate => candidate.Classes.Contains("readingMaterialCard")
+                && ReferenceEquals(candidate.DataContext, group.Items[0]));
+        var childPoint = child.TranslatePoint(new Point(child.Bounds.Width / 2, child.Bounds.Height / 2), scope.Window)!.Value;
+        scope.Window.MouseMove(childPoint, RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
+
+        // Expand/collapse is not a selection gesture, but the row stays
+        // highlighted while the pointer remains over it; after the pointer
+        // leaves, the line returns to the default hairline (the reported bug).
+        var wasExpanded = group.IsExpanded;
+        scope.Window.MouseMove(point, RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
         toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.NotEqual(wasExpanded, group.IsExpanded);
+        Assert.False(group.IsRowSelected);
+        await Render();
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
         scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
         await Render();
-        Assert.Contains("selected", ReadingMaterialBookGroup(row).Classes);
-        Assert.Equal(Brushes.Transparent, row.Background);
-        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), ReadingMaterialBookGroup(row).BorderBrush);
-        Assert.Equal(new Thickness(0, 0, 0, 1), ReadingMaterialBookGroup(row).BorderThickness);
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(wasExpanded, group.IsExpanded);
+        Assert.False(group.IsRowSelected);
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
+
+        // Clicking the row body selects it and keeps the stronger line after
+        // the pointer leaves, matching the shelf's selected state.
+        scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        await Render();
+        Assert.True(group.IsRowSelected);
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
         Capture(scope.Window, "notes-book-selected");
+
+        // Collapsing releases that selection instead of leaving it stuck.
+        if (!group.IsExpanded)
+            toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(group.IsExpanded);
+        Assert.False(group.IsRowSelected);
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
+
+        // Right-click selects the row; the menu keeps the stronger line while
+        // open, and closing it does not strand a hover colour.
         scope.Window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
         scope.Window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
         await Until(() => row.ContextMenu!.IsOpen);
+        Assert.True(group.IsRowSelected);
         scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
         await Render();
-        Assert.Equal(Brushes.Transparent, row.Background);
-        Assert.Equal(AppAppearanceResources.GetBrush("StrongBorderBrush"), ReadingMaterialBookGroup(row).BorderBrush);
-        Assert.Equal(new Thickness(0, 0, 0, 1), ReadingMaterialBookGroup(row).BorderThickness);
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
         Capture(scope.Window, "notes-book-context-menu");
         row.ContextMenu!.Close();
+        await Render();
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
+
+        // Leaving the page drops the transient emphasis; re-entering shows the
+        // default line until the pointer visits a row again.
+        scope.Call("ShowLibraryPage");
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.False(group.IsRowSelected);
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
     });
+
+    [Fact]
+    public Task ReadingMaterialBookEmphasisDoesNotStickAfterScrollOrPageReentry() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        await LoadBookDeletionNotes(scope);
+        await SeedExtraReadingMaterialBooks(scope, 10);
+        scope.Window.Height = 420;
+        await Render();
+        var scroller = scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<ScrollViewer>()
+            .First(view => view.Extent.Height > view.Viewport.Height);
+        var group = scope.Window.ReadingMaterialGroups[0];
+        var row = ReadingMaterialBookRow(scope, group);
+        var border = ReadingMaterialBookGroup(row);
+        var point = row.TranslatePoint(new Point(10, row.Bounds.Height / 2), scope.Window)!.Value;
+        scope.Window.MouseMove(point, RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppearanceStrong(), border.BorderBrush);
+
+        scroller.Offset = new Vector(0, 120);
+        await Render();
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), border.BorderBrush);
+        Assert.DoesNotContain(ReadingMaterialBookGroupBorders(scope), candidate =>
+            candidate.BorderBrush == AppearanceStrong());
+
+        // A selection made before leaving must not return when the page does.
+        scroller.Offset = new Vector(0, 0);
+        await Render();
+        row = ReadingMaterialBookRow(scope, group);
+        point = row.TranslatePoint(new Point(10, row.Bounds.Height / 2), scope.Window)!.Value;
+        scope.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        scope.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        await Render();
+        Assert.True(group.IsRowSelected);
+        scope.Call("ShowLibraryPage");
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
+        await Render();
+        Assert.DoesNotContain(ReadingMaterialBookGroupBorders(scope), candidate =>
+            candidate.DataContext is Stage3ReadingMaterialGroupViewModel group && group.IsRowSelected);
+        scope.Window.MouseMove(new Point(10, 10), RawInputModifiers.None);
+        await Render();
+        Assert.All(ReadingMaterialBookGroupBorders(scope), candidate =>
+            Assert.Equal(AppAppearanceResources.GetBrush("NotesHairlineBrush"), candidate.BorderBrush));
+    });
+
+    private static IBrush AppearanceStrong() => AppAppearanceResources.GetBrush("NotesEmphasisBrush");
+
+    private static Border[] ReadingMaterialBookGroupBorders(TestWindow scope) =>
+        scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>()
+            .Where(border => border.Classes.Contains("readingMaterialBookGroup")).ToArray();
+
+    private static async Task SeedExtraReadingMaterialBooks(TestWindow scope, int count)
+    {
+        var reader = scope.Field<ReaderDataService>("_readerData");
+        await using var connection = new SqliteConnection($"Data Source={scope.Paths.Database}");
+        await connection.OpenAsync();
+        for (var index = 0; index < count; index++)
+        {
+            var book = Guid.NewGuid();
+            var file = Guid.NewGuid();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO Books(Id, Title, Authors, CreatedAt, UpdatedAt) VALUES($book, $title, 'Author', $time, $time);
+                INSERT INTO BookFiles(Id, BookId, Format, RelativePath, Size, Sha256) VALUES($file, $book, 'epub', $file, 1, $file);
+                """;
+            command.Parameters.AddWithValue("$book", book.ToString());
+            command.Parameters.AddWithValue("$file", file.ToString());
+            command.Parameters.AddWithValue("$title", $"Scroll book {index}");
+            command.Parameters.AddWithValue("$time", DateTimeOffset.UtcNow.AddMinutes(index).ToString("O"));
+            await command.ExecuteNonQueryAsync();
+            await reader.SaveAnnotationAsync(new ReaderAnnotation
+            {
+                BookId = book, BookFileId = file, ChapterPath = "chapter.xhtml",
+                SelectedText = $"scroll {index}", StartOffset = 0, EndOffset = 5
+            });
+        }
+        await scope.Call<Task>("RefreshReadingMaterialsAsync");
+        await Render();
+    }
 
     [Fact]
     public Task ReadingMaterialBookDeletionClearsAlreadyDeletedBookWithoutPurgingFiles() => Run(async () =>

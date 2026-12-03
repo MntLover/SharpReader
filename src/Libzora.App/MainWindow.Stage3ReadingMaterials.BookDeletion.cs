@@ -25,14 +25,40 @@ public partial class MainWindow
         // still need their normal pointer gestures.
     }
 
-    private void ReadingMaterialBookRow_PointerEntered(object? sender, PointerEventArgs e)
+    private void ReadingMaterialBookGroup_PointerEntered(object? sender, PointerEventArgs e)
     {
         if (sender is Control { DataContext: Stage3ReadingMaterialGroupViewModel group }) group.IsRowHovered = true;
     }
 
-    private void ReadingMaterialBookRow_PointerExited(object? sender, PointerEventArgs e)
+    private void ReadingMaterialBookGroup_PointerExited(object? sender, PointerEventArgs e)
     {
         if (sender is Control { DataContext: Stage3ReadingMaterialGroupViewModel group }) group.IsRowHovered = false;
+    }
+
+    /// <summary>
+    /// Scrolling can move a row out from under a stationary pointer without a
+    /// PointerExited event, so drop any stale group hover explicitly. Layout
+    /// changes from expand/collapse alter only the extent, not the offset, and
+    /// must keep the row highlighted while the pointer is still over it.
+    /// </summary>
+    private void ReadingMaterialsScroll_ScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (e.OffsetDelta == default) return;
+        foreach (var group in ReadingMaterialGroups) group.IsRowHovered = false;
+    }
+
+    /// <summary>
+    /// Clears the transient row emphasis when leaving the notes page, so a
+    /// context-menu selection or a hovered row cannot return as a stuck
+    /// underline.
+    /// </summary>
+    private void ClearReadingMaterialBookRowSelection()
+    {
+        foreach (var group in ReadingMaterialGroups)
+        {
+            group.IsRowSelected = false;
+            group.IsRowHovered = false;
+        }
     }
 
     private async void ReadingMaterialBookDelete_Click(object? sender, RoutedEventArgs e)

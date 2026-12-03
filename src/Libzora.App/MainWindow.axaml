@@ -2399,17 +2399,17 @@
                     </Grid>
                 </Border>
                 <Grid Grid.Row="3" Margin="6,0,6,0">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" ScrollChanged="ReadingMaterialsScroll_ScrollChanged">
                         <ItemsControl ItemsSource="{Binding ReadingMaterialGroups}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="local:Stage3ReadingMaterialGroupViewModel">
                                     <Border Classes="flatRow readingMaterialBookGroup" Margin="0,0,0,4"
-                                            Classes.selected="{Binding IsHeaderSelected}" Classes.hovered="{Binding IsRowHovered}">
+                                            Classes.selected="{Binding IsHeaderSelected}" Classes.hovered="{Binding IsRowHovered}"
+                                            PointerEntered="ReadingMaterialBookGroup_PointerEntered"
+                                            PointerExited="ReadingMaterialBookGroup_PointerExited">
                                         <StackPanel>
                                             <Border Classes="readingMaterialBookRow" Background="Transparent"
-                                                    Padding="0,10" PointerPressed="ReadingMaterialBookRow_PointerPressed"
-                                                    PointerEntered="ReadingMaterialBookRow_PointerEntered"
-                                                    PointerExited="ReadingMaterialBookRow_PointerExited">
+                                                    Padding="0,10" PointerPressed="ReadingMaterialBookRow_PointerPressed">
                                                 <Border.ContextMenu>
                                                     <ContextMenu Classes="shelfViewMenu">
                                                         <MenuItem Header="{DynamicResource Ui.Auto.2F9DAA828907B93F}"

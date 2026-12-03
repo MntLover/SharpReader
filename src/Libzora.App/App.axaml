@@ -3475,10 +3475,17 @@
             <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
         </Style>
         <!-- Notes groups keep their existing bottom separator: only that line
-             uses the stronger gray border on hover/selection; no rectangle behind the book or
-             its expanded annotations. -->
+             darkens while the pointer is anywhere in the book's group (header
+             or an expanded note) or the row is selected; no rectangle behind
+             the book or its annotations. Both line colours are quieter than
+             ordinary hairlines and the strong border. Hover is tracked on the
+             group, not a pseudo-class, so collapsing keeps it lit while the
+             pointer is still over the book. -->
+        <Style Selector="Grid.libraryShell Border.readingMaterialBookGroup">
+            <Setter Property="BorderBrush" Value="{DynamicResource NotesHairlineBrush}" />
+        </Style>
         <Style Selector="Grid.libraryShell Border.readingMaterialBookGroup.hovered, Grid.libraryShell Border.readingMaterialBookGroup.selected">
-            <Setter Property="BorderBrush" Value="{DynamicResource StrongBorderBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource NotesEmphasisBrush}" />
         </Style>
         <!-- Fluent paints a separate presenter hover fill even when the button
              Background is transparent. Reuse the plain chrome-free template. -->

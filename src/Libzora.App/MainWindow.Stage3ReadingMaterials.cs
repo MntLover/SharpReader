@@ -445,7 +445,10 @@ public partial class MainWindow
     {
         if (sender is Button { Tag: Stage3ReadingMaterialGroupViewModel group })
         {
-            SelectReadingMaterialBookRow(group);
+            // Expanding/collapsing is not a selection gesture. Collapsing also
+            // releases a previous context-menu selection so its underline
+            // returns to the default hairline.
+            if (group.IsExpanded) group.IsRowSelected = false;
             group.IsExpanded = !group.IsExpanded;
         }
     }
