@@ -462,7 +462,10 @@ public partial class MainWindow
         {
             var surface = ActiveBookShelfList;
             var point = e.GetPosition(surface);
-            if (point.Y < 0 || point.Y > surface.Bounds.Height) return;
+            // The blank top margin belongs to the shelf body, even though its
+            // coordinates are negative relative to the viewport. Keep toolbar
+            // and filter input above the body excluded from marquee gestures.
+            if (e.GetPosition(LibraryBody).Y < 0 || point.Y > surface.Bounds.Height) return;
             SetRubberBandStart(point);
             _rubberBandSelecting = false;
             _rubberBandPointerSequenceHandled = false;

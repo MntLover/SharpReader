@@ -133,6 +133,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.LibraryChrome.cs` | Icon, auto-hide scrollbars, chrome helpers. |
 | `MainWindow.LibraryLifecycle.cs` | Initialisation, window events, cross-process DB watcher. |
 | `MainWindow.LibraryView.cs` | Filters, UI refresh, book-card visual lifetime. |
+| `MainWindow.LibraryTextToolTips.cs` | Computer-list title/author display flattens metadata whitespace; tooltips retain the original text and follow the arranged ellipsis after resize. Description tooltips bind the full description. Regressions: `LibraryTextToolTipTests.cs`. |
 | `MainWindow.LibrarySelection.cs` | Selection, detail-pane animation, refresh. |
 | `MainWindow.LibraryImport.cs` | File/folder import, format selection, conflicts. |
 | `MainWindow.LibraryActions.cs` | Drag and drop, open, delete, rename. |
@@ -141,7 +142,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.LibraryDialogs.cs` | Confirmation, message and collection overlays. |
 | `MainWindow.LibraryFiltering.cs` | Search, filters, view mode, pagination. |
 | `MainWindow.LibrarySeries.cs`, `MainWindow.LibrarySeries.Selection.cs`, `MainWindow.LibrarySeries.Scroll.cs` | Series stack expansion, partial multi-select, keyboard navigation, horizontal drag/overscroll bounce, and front-volume promotion on the computer and device shelves. |
-| `MainWindow.BookInteractions*.cs` | Card/grid pointer handling, rubber band, collection drag, detail actions. |
+| `MainWindow.BookInteractions*.cs` | Card/grid pointer handling, rubber band, collection drag, detail actions. Shelf marquee starts include the blank top margin below toolbar/filters, not just row-aligned gutters (`LibraryMarqueeHitAreaTests.cs`). |
 | `MainWindow.WindowChrome.cs` | Title bar, window-state animation, accessibility tooltips. |
 | `MainWindow.Settings*.cs`, `MainWindow.Plugins.cs` | Settings page shell (expanders, search, persistence, Kindle email) and plugin UI. |
 | `LibraryViewModel.cs`, `BookCardViewModel.cs`, `SeriesShelfProjection.cs`, `BulkObservableCollection.cs`, `BookCollectionFolderViewModel.cs` | Library view models and series shelf projection. |
