@@ -18,9 +18,6 @@
     <Style Selector="TextBlock.pageDescription.accountStatusError">
       <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
-    <Style Selector="Border.accountCard">
-      <Setter Property="Padding" Value="16" />
-    </Style>
     <Style Selector="Border.accountSection">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
@@ -35,10 +32,6 @@
       <Setter Property="BorderThickness" Value="3,0,0,0" />
       <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
       <Setter Property="Background" Value="{DynamicResource AccountWarningTintBrush}" />
-    </Style>
-    <Style Selector="Border.accountNoticeBanner.info">
-      <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
-      <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
     </Style>
     <Style Selector="ScrollViewer.settingsScroll Expander.accountExpander /template/ ToggleButton#PART_HeaderSite /template/ Border#SettingsExpanderHeaderBorder">
       <Setter Property="MinHeight" Value="44" />
@@ -134,7 +127,7 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="Path.accountIcon, Path.accountTierIcon, Path.accountDeviceIcon, Path.accountBenefitCheck">
+    <Style Selector="Path.accountIcon, Path.accountTierIcon, Path.accountDeviceIcon">
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
       <Setter Property="Stretch" Value="Uniform" />
@@ -168,13 +161,6 @@
     <Style Selector="TextBlock.accountTierName.trial">
       <Setter Property="Foreground" Value="{DynamicResource AccountTrialAccentBrush}" />
     </Style>
-    <Style Selector="Path.accountBenefitCheck">
-      <Setter Property="Stroke" Value="{DynamicResource MutedInkBrush}" />
-      <Setter Property="Width" Value="14" />
-      <Setter Property="Height" Value="14" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-    </Style>
     <Style Selector="Border.accountDeviceRow">
       <Setter Property="Padding" Value="0,8" />
     </Style>
@@ -189,17 +175,6 @@
     </Style>
     <Style Selector="Path.accountDeviceIcon.current">
       <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}" />
-    </Style>
-    <Style Selector="TextBlock.accountPlanName">
-      <Setter Property="FontSize" Value="18" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.accountPlanPrice">
-      <Setter Property="FontSize" Value="26" />
-      <Setter Property="FontWeight" Value="Bold" />
-    </Style>
-    <Style Selector="Border.accountPlanCard.current">
-      <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
     </Style>
   </UserControl.Styles>
   <Grid Name="AccountPageLayout" Classes="settingsPage" Margin="30,28,30,18" MaxWidth="1120" RowDefinitions="Auto,*" RowSpacing="14">
@@ -281,7 +256,6 @@
             <StackPanel Spacing="16">
               <StackPanel Spacing="6">
                 <TextBlock Name="SignInHeading" Text="{DynamicResource Ui.Account.Welcome}" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock Name="SignInSubtitle" Classes="accountMuted" />
                 <TextBlock Name="RegisterHeading" Text="{DynamicResource Ui.Account.CreateAccount}" FontSize="20" FontWeight="SemiBold" IsVisible="False" />
                 <TextBlock Name="RegisterSubtitle" Classes="accountMuted" IsVisible="False" />
               </StackPanel>
@@ -389,104 +363,6 @@
                       Click="OnMembershipRetryClick" AutomationProperties.Name="{DynamicResource Ui.Account.RetryDevices}" />
             </Grid>
           </Border>
-          <Border Name="MembershipPlansCard" Classes="accountSection expanderSection">
-            <Grid>
-              <TextBlock Name="PlansTitleText" Text="{DynamicResource Ui.Account.Plans}" IsVisible="False" />
-              <TextBlock Name="PlansRegionText" IsVisible="False" />
-              <Expander Name="MembershipPlansExpander" Classes="settingsExpander accountExpander" IsExpanded="False"
-                        AutomationProperties.Name="{DynamicResource Ui.Account.Plans}">
-                <StackPanel Name="MembershipPlansPanel" Spacing="12" IsVisible="{Binding IsExpanded, ElementName=MembershipPlansExpander}">
-                  <Border Name="MembershipStatusBanner" Classes="accountNoticeBanner" IsVisible="False">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                      <TextBlock Name="MembershipStatus" Classes="accountMuted" VerticalAlignment="Center" IsVisible="False" />
-                      <Button Name="MembershipPanelRetryButton" Grid.Column="1" Content="{DynamicResource Ui.Account.Retry}"
-                              Classes="accountInlineRetry" VerticalAlignment="Center" IsVisible="False"
-                              Click="OnMembershipRetryClick" AutomationProperties.Name="{DynamicResource Ui.Account.RetryMembership}" />
-                    </Grid>
-                  </Border>
-                  <StackPanel Spacing="5">
-                    <TextBlock Name="PlansSubtitleText" Classes="accountMuted" />
-                    <TextBlock Name="PurchaseTermsText" Text="{DynamicResource Ui.Account.NoRefundPolicy}" Classes="accountMuted" FontSize="12" />
-                  </StackPanel>
-                  <Grid Name="PlanCardsGrid" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
-                    <Border Name="FreePlanCard" Grid.Row="0" Grid.Column="0" Classes="flatMetric accountCard accountPlanCard" BorderThickness="1">
-                      <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
-                        <StackPanel Spacing="6">
-                          <TextBlock Text="Free" Classes="accountPlanName" />
-                          <TextBlock Name="FreeTaglineText" Classes="accountMuted" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Spacing="6">
-                          <TextBlock Text="¥0" Classes="accountPlanPrice" />
-                          <TextBlock Text="{DynamicResource Ui.Account.FreePeriod}" Classes="accountMuted" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="2" Spacing="12">
-                          <Border Height="1" Background="{DynamicResource HairlineBrush}" />
-                          <StackPanel Name="FreeBenefitsPanel" Spacing="10" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="3" Spacing="12">
-                          <Border Height="1" Background="{DynamicResource HairlineBrush}" />
-                          <TextBlock Name="FreeFooterText" Classes="accountMuted" FontSize="11" MinHeight="48" />
-                        </StackPanel>
-                        <Button Name="FreePlanButton" Grid.Row="4" Content="{DynamicResource Ui.Account.FreePeriod}" Classes="quiet"
-                                HorizontalAlignment="Stretch" IsEnabled="False" />
-                      </Grid>
-                    </Border>
-                    <Border Name="TrialCard" Grid.Row="0" Grid.Column="1" Classes="flatMetric accountCard accountPlanCard" BorderThickness="1">
-                      <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
-                        <StackPanel Spacing="6">
-                          <TextBlock Name="TrialTitleText" Classes="accountPlanName" />
-                          <TextBlock Name="TrialTaglineText" Classes="accountMuted" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Spacing="6">
-                          <TextBlock Text="¥0" Classes="accountPlanPrice" />
-                          <TextBlock Name="TrialPeriodText" Classes="accountMuted" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="2" Spacing="12">
-                          <Border Height="1" Background="{DynamicResource HairlineBrush}" />
-                          <StackPanel Name="TrialBenefitsPanel" Spacing="10" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="3" Spacing="12">
-                          <Border Height="1" Background="{DynamicResource HairlineBrush}" />
-                          <StackPanel Spacing="6" MinHeight="48">
-                            <TextBlock Name="TrialFooterText" Classes="accountMuted" FontSize="11" />
-                            <TextBlock Name="TrialStatusText" Classes="accountMuted" FontSize="11" IsVisible="False" />
-                          </StackPanel>
-                        </StackPanel>
-                        <Button Name="TrialClaimButton" Grid.Row="4" Classes="quiet" HorizontalAlignment="Stretch"
-                                IsEnabled="False" Click="OnTrialClaimClick" />
-                      </Grid>
-                    </Border>
-                    <Border Name="LifetimePlanCard" Grid.Row="0" Grid.Column="2" Classes="flatMetric accountCard accountPlanCard" BorderThickness="1">
-                      <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
-                        <StackPanel Spacing="6">
-                          <TextBlock Name="LifetimeNameText" Classes="accountPlanName" />
-                          <TextBlock Name="LifetimeTaglineText" Classes="accountMuted" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Spacing="6">
-                          <TextBlock Name="LifetimePriceText" Text="¥88" Classes="accountPlanPrice" />
-                          <TextBlock Name="LifetimePeriodText" Classes="accountMuted" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="2" Spacing="12">
-                          <Border Height="1" Background="{DynamicResource HairlineBrush}" />
-                          <StackPanel Name="LifetimeBenefitsPanel" Spacing="10" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="3" Spacing="12">
-                          <Border Height="1" Background="{DynamicResource HairlineBrush}" />
-                          <TextBlock Name="LifetimeFooterText" Classes="accountMuted" FontSize="11" MinHeight="48" />
-                        </StackPanel>
-                        <Button Name="LifetimeRightsButton" Grid.Row="4"
-                                Classes="settingsActionSave" HorizontalAlignment="Stretch" IsEnabled="False" Click="OnMembershipRetryClick" />
-                      </Grid>
-                    </Border>
-                  </Grid>
-                  <TextBlock Name="PlanEntitlementHintText" Classes="accountMuted" FontSize="11" />
-                </StackPanel>
-              </Expander>
-              <Button Name="MembershipRetryButton" Content="{DynamicResource Ui.Account.Retry}" Classes="accountInlineRetry"
-                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,32,0" IsVisible="False"
-                      Click="OnMembershipRetryClick" AutomationProperties.Name="{DynamicResource Ui.Account.RetryMembership}" />
-            </Grid>
-          </Border>
         </StackPanel>
         <Border Name="AccountSettingsCard" Classes="accountSection" Padding="0,14,0,4" IsVisible="False">
           <StackPanel Spacing="0">
@@ -531,9 +407,11 @@
               </StackPanel>
             </Expander>
             <Border Classes="accountSection" Margin="0,10,0,0" Padding="8,14,8,4">
-              <Grid Name="CloseAccountRow" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
-                <TextBlock Text="{DynamicResource Ui.Account.CloseAccountSummary}" Classes="accountMuted" VerticalAlignment="Center" />
-                <Button Name="CloseAccountButton" Grid.Row="0" Grid.Column="1" Content="{DynamicResource Ui.Account.CloseAccount}"
+              <Grid Name="CloseAccountRow">
+                <Button Name="CloseAccountButton" Content="{DynamicResource Ui.Account.CloseAccount}"
+                        ToolTip.Tip="{DynamicResource Ui.Account.CloseAccountSummary}"
+                        ToolTip.Placement="TopEdgeAlignedRight"
+                        ToolTip.VerticalOffset="-6"
                         Classes="destructive" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnCloseAccountClick" />
               </Grid>
             </Border>

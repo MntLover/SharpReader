@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -51,7 +52,7 @@ public sealed partial class SettingsTests
             await Until(() => page.FindControl<Button>("SubmitButton")!.IsEnabled);
             var expected = savedRegion ?? AccountRegion.International;
             Assert.Equal((int)expected, page.FindControl<ComboBox>("RegionBox")!.SelectedIndex);
-            Assert.Equal(UiText.Get(AccountRegions.DisplayName(expected)), page.FindControl<TextBlock>("PlansRegionText")!.Text);
+            AssertNoRetiredAccountControls(page);
             Assert.Equal(expected, (await accounts.GetStatusAsync()).Region);
             if (savedRegion is { } original)
                 Assert.Equal($"{{\"activeRegion\":{(int)original}}}", await File.ReadAllTextAsync(sessionPath));
@@ -272,8 +273,6 @@ public sealed partial class SettingsTests
             await Until(() => Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
             Assert.Contains("Free", Get<TextBlock>("MembershipSummary").Text);
             Assert.Equal("2 / 6 台", Get<TextBlock>("DeviceCountText").Text);
-            Assert.Equal("¥88", Get<TextBlock>("LifetimePriceText").Text);
-            Assert.Contains("直接绑定账号", Get<TextBlock>("PlanEntitlementHintText").Text);
             Get<Expander>("DevicesExpander").IsExpanded = true;
             await Render();
             var kick = Get<StackPanel>("DeviceListPanel").GetVisualDescendants().OfType<Button>()
@@ -283,7 +282,7 @@ public sealed partial class SettingsTests
             Assert.Equal(handler.OtherDeviceId, handler.LastKickedDevice);
             Assert.True((await accounts.GetStatusAsync()).IsLoggedIn);
             var checks = handler.DeviceStatusChecks;
-            Get<Button>("LifetimeRightsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Get<Button>("MembershipRefreshButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => handler.DeviceStatusChecks > checks && Get<StackPanel>("MembershipPanel").IsEnabled);
             Assert.False(handler.LifetimeFeatures);
             AssertNoRetiredAccountRequests(handler);
@@ -343,7 +342,7 @@ public sealed partial class SettingsTests
     [InlineData("zh-CN", 1024, 664, AppTheme.Green)]
     [InlineData("en-US", 1294, 818, AppTheme.Beige)]
     [InlineData("en-US", 1024, 664, AppTheme.Classic)]
-    public Task AccountPlansShowFreeTrialAndLifetimeWithoutOfficialCloud(string language, int width, int height, AppTheme theme) => Run(async () =>
+    public Task AccountCenterHidesMembershipPlansAndShowsCloseAccountToolTipAcrossLanguagesAndThemes(string language, int width, int height, AppTheme theme) => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
         var app = (Libzora.App)Application.Current!;
@@ -361,54 +360,35 @@ public sealed partial class SettingsTests
         {
             MountAccountCenter(scope, page);
             await Until(() => Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+            AssertNoRetiredAccountControls(page);
             AssertAccountHasNoOfficialCloudControls(page);
             Assert.Equal(language == "en-US" ? "Trial" : MemberEntitlements.TierName("trial"), Get<TextBlock>("TierBadgeText").Text);
-            Assert.Equal("¥88", Get<TextBlock>("LifetimePriceText").Text);
-            Assert.True(Get<Button>("LifetimeRightsButton").IsEnabled);
-            var plansExpander = Get<Expander>("MembershipPlansExpander");
-            Assert.False(plansExpander.IsExpanded);
+            var devicesExpander = Get<Expander>("DevicesExpander");
+            Assert.False(devicesExpander.IsExpanded);
             await Render();
-            var expectedHeaderPrefix = $"{Get<TextBlock>("PlansTitleText").Text} · {Get<TextBlock>("PlansRegionText").Text} · ";
-            Assert.StartsWith(expectedHeaderPrefix, plansExpander.Header?.ToString());
-            Assert.Contains(language == "en-US" ? "Trial" : "试用", plansExpander.Header?.ToString());
-            Assert.False(Get<StackPanel>("MembershipPlansPanel").IsVisible);
-            var headerToggle = plansExpander.GetVisualDescendants().OfType<ToggleButton>()
+            Assert.Equal(UiText.Get("已登录设备 · {0} 台", 2), devicesExpander.Header?.ToString());
+            Assert.False(Get<StackPanel>("DevicesContentPanel").IsVisible);
+            var headerToggle = devicesExpander.GetVisualDescendants().OfType<ToggleButton>()
                 .Single(control => control.Name == "PART_HeaderSite");
             headerToggle.IsChecked = true;
             await Render();
-            Assert.True(plansExpander.IsExpanded);
-            Assert.True(Get<StackPanel>("MembershipPlansPanel").IsVisible);
+            Assert.True(devicesExpander.IsExpanded);
+            Assert.True(Get<StackPanel>("DevicesContentPanel").IsVisible);
             scope.Call("ShowLibraryPage");
-            Assert.False(plansExpander.IsExpanded);
+            Assert.False(devicesExpander.IsExpanded);
             scope.Call("ShowStage3Page", scope.Get<ContentControl>("AccountCenterHost"), scope.Get<Button>("AccountNavigationButton"));
             headerToggle.IsChecked = true;
             Assert.Equal(UiText.Get("{0} / {1} 台", 2, 6), Get<TextBlock>("DeviceCountText").Text);
             Assert.Equal(6, Get<StackPanel>("DeviceSlotsPanel").Children.Count);
-            Assert.Equal(BenefitText(Get<StackPanel>("TrialBenefitsPanel")), BenefitText(Get<StackPanel>("LifetimeBenefitsPanel")));
-            Assert.Contains(UiText.Get("多端进度、书签、批注和书籍同步"), BenefitText(Get<StackPanel>("TrialBenefitsPanel")));
-            Assert.Contains(UiText.Get("自备 S3 / WebDAV 多端同步"), BenefitText(Get<StackPanel>("LifetimeBenefitsPanel")));
-            Assert.DoesNotContain(BenefitText(Get<StackPanel>("FreeBenefitsPanel")), text => text.Contains("S3", StringComparison.OrdinalIgnoreCase));
-            Assert.False(string.IsNullOrWhiteSpace(Get<TextBlock>("PurchaseTermsText").Text));
-            Assert.Null(page.FindControl<TextBlock>("NoRefundPolicyText"));
+            Assert.Single(Get<Grid>("CloseAccountRow").Children);
+            var expectedSummary = language == "en-US"
+                ? "All devices will be signed out. Your local library is kept."
+                : "注销后所有设备将退出登录，本地书库不受影响。";
+            Assert.Equal(expectedSummary, ToolTip.GetTip(Get<Button>("CloseAccountButton"))?.ToString());
             await Render();
             AssertWithinAccountViewport(Get<Button>("SignOutButton"), Get<ScrollViewer>("AccountScrollViewer"));
             Assert.Equal(Colors.Transparent, ColorOf(page.Background));
             Capture(scope.Window, $"account-membership-{language}-{width}x{height}-{theme}");
-            Get<StackPanel>("MembershipPlansPanel").BringIntoView();
-            await Render();
-            var viewport = Get<ScrollViewer>("AccountScrollViewer");
-            foreach (var name in new[] { "FreePlanCard", "TrialCard", "LifetimePlanCard" })
-            {
-                var card = Get<Border>(name);
-                var position = card.TranslatePoint(default, viewport)!.Value;
-                Assert.True(position.X >= 0 && position.X + card.Bounds.Width <= viewport.Bounds.Width + 1, name);
-            }
-            Capture(scope.Window, $"account-plans-{language}-{width}x{height}-{theme}");
-            Get<Button>("LifetimeRightsButton").BringIntoView();
-            await Render();
-            foreach (var name in new[] { "FreePlanButton", "TrialClaimButton", "LifetimeRightsButton" })
-                AssertWithinAccountViewport(Get<Button>(name), viewport);
-            Capture(scope.Window, $"account-plan-actions-{language}-{width}x{height}-{theme}");
         }
         finally
         {
@@ -465,7 +445,6 @@ public sealed partial class SettingsTests
                 ? expectedTier switch { "trial" => "Trial", "lifetime" => "Lifetime", _ => "Free" }
                 : MemberEntitlements.TierName(expectedTier);
             Assert.Equal(expectedBadge, page.FindControl<TextBlock>("TierBadgeText")!.Text);
-            Assert.Equal(expectedTier != "lifetime", page.FindControl<Button>("LifetimeRightsButton")!.IsEnabled);
             var expectsNotice = expectedTier == "free" || expectedTier == "trial" && expiryDays <= 30;
             Assert.Equal(expectsNotice, page.FindControl<Border>("ExpiryNoticeBorder")!.IsVisible);
             if (expectsNotice)
@@ -478,6 +457,7 @@ public sealed partial class SettingsTests
                 Assert.DoesNotContain(language == "en-US" ? "renewal" : "续费", message);
                 Assert.Contains(language == "en-US" ? expectedTier == "free" ? "are not deleted" : "will not be deleted" : "不会删除", message);
             }
+            AssertNoRetiredAccountControls(page);
             AssertAccountHasNoOfficialCloudControls(page);
         }
         finally { UnmountAccountCenter(scope, page); }
@@ -501,7 +481,8 @@ public sealed partial class SettingsTests
             await Until(() => page.FindControl<StackPanel>("DeviceListPanel")!.Children.Count == 2 && page.FindControl<StackPanel>("MembershipPanel")!.IsEnabled);
             AssertNoRetiredAccountControls(page);
             AssertAccountHasNoOfficialCloudControls(page);
-            var refresh = page.FindControl<Button>("LifetimeRightsButton")!;
+            var refresh = page.FindControl<Button>("MembershipRefreshButton")!;
+            Assert.True(refresh.IsVisible);
             Assert.True(refresh.IsEnabled);
             Assert.Null(refresh.Tag);
             Assert.Equal("Free", page.FindControl<TextBlock>("TierBadgeText")!.Text);
@@ -512,7 +493,7 @@ public sealed partial class SettingsTests
             handler.LifetimeFeatures = true;
             await page.RefreshAsync();
             Assert.Equal(UiText.Get(MemberEntitlements.TierName("lifetime")), page.FindControl<TextBlock>("TierBadgeText")!.Text);
-            Assert.False(refresh.IsEnabled);
+            Assert.True(refresh.IsEnabled);
             AssertNoRetiredAccountRequests(handler);
             Assert.Equal(region, (await accounts.GetStatusAsync()).Region);
         }
@@ -552,9 +533,13 @@ public sealed partial class SettingsTests
             Get<Button>("PasswordSaveButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => Get<Border>("AccountSettingsCard").IsEnabled && Get<StackPanel>("DeviceListPanel").Children.Count == 1);
             Assert.Equal("", Get<TextBox>("CurrentPasswordBox").Text);
+            Assert.Single(Get<Grid>("CloseAccountRow").Children);
+            Assert.Equal("注销后所有设备将退出登录，本地书库不受影响。", ToolTip.GetTip(Get<Button>("CloseAccountButton"))?.ToString());
             Get<Button>("CloseAccountButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => scope.Window.OwnedWindows.OfType<AccountClosureWindow>().Any());
             var confirmation = scope.Window.OwnedWindows.OfType<AccountClosureWindow>().Single();
+            Assert.Equal("注销后所有设备将退出登录，本地书库不受影响。", confirmation.FindControl<TextBlock>("ClosureSummaryText")!.Text);
+            Assert.False(string.IsNullOrWhiteSpace(confirmation.FindControl<TextBlock>("ClosureWarningText")!.Text));
             await Render();
             Capture(confirmation, "account-closure-confirmation");
             confirmation.FindControl<TextBox>("ClosurePasswordBox")!.Text = "fictional-new-reader-password";
@@ -597,27 +582,12 @@ public sealed partial class SettingsTests
             MountAccountCenter(scope, dialog);
             await Until(() => dialog.FindControl<StackPanel>("MembershipPanel") is { IsVisible: true, IsEnabled: true }
                 && dialog.FindControl<StackPanel>("DeviceListPanel")!.Children.Count == 2);
-            var claim = dialog.FindControl<Button>("TrialClaimButton")!;
-            Assert.True(claim.IsEnabled);
+            AssertNoRetiredAccountControls(dialog);
+            Assert.Null(dialog.FindControl<Button>("TrialClaimButton"));
             Assert.Null(handler.TrialClaimedAt);
             AssertAccountHasNoOfficialCloudControls(dialog);
             await dialog.RefreshAsync();
             Assert.Null(handler.TrialClaimedAt);
-            Assert.True(claim.IsEnabled);
-
-            claim.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Until(() => handler.TrialClaimedAt is not null
-                && dialog.FindControl<StackPanel>("MembershipPanel")!.IsEnabled);
-            Assert.False(claim.IsEnabled);
-            Assert.Equal(handler.Now.AddDays(7), handler.TrialExpiresAt);
-            Assert.True(dialog.FindControl<TextBlock>("TrialStatusText")!.IsVisible);
-            Assert.Contains(language == "en-US" ? "Trial" : "试用期至", dialog.FindControl<TextBlock>("TrialStatusText")!.Text);
-            Assert.Equal(language == "en-US" ? "Trial" : MemberEntitlements.TierName("trial"), dialog.FindControl<TextBlock>("TierBadgeText")!.Text);
-            Assert.True(dialog.FindControl<Button>("LifetimeRightsButton")!.IsEnabled);
-            var claimedAt = handler.TrialClaimedAt;
-            claim.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await dialog.RefreshAsync();
-            Assert.Equal(claimedAt, handler.TrialClaimedAt);
             AssertAccountHasNoOfficialCloudControls(dialog);
         }
         finally { UnmountAccountCenter(scope, dialog); }
@@ -642,9 +612,6 @@ public sealed partial class SettingsTests
             await Until(() => dialog.FindControl<StackPanel>("DeviceListPanel")!.Children.Count == 2 && dialog.FindControl<StackPanel>("MembershipPanel")!.IsEnabled);
             AssertAccountHasNoOfficialCloudControls(dialog);
             Assert.Equal(MemberEntitlements.TierName("trial"), dialog.FindControl<TextBlock>("TierBadgeText")!.Text);
-            Assert.True(dialog.FindControl<Button>("LifetimeRightsButton")!.IsEnabled);
-            Assert.Null(dialog.FindControl<Button>("LifetimeRightsButton")!.Tag);
-            Assert.False(dialog.FindControl<TextBlock>("MembershipStatus")!.IsVisible);
             AssertNoRetiredAccountControls(dialog);
             AssertNoRetiredAccountRequests(handler);
         }
@@ -711,7 +678,8 @@ public sealed partial class SettingsTests
         {
             MountAccountCenter(scope, page);
             await Until(() => page.FindControl<StackPanel>("DeviceListPanel")!.Children.Count == 2 && page.FindControl<StackPanel>("MembershipPanel")!.IsEnabled);
-            var refresh = page.FindControl<Button>("LifetimeRightsButton")!;
+            var refresh = page.FindControl<Button>("MembershipRefreshButton")!;
+            Assert.True(refresh.IsVisible);
             Assert.True(refresh.IsEnabled);
             Assert.Null(refresh.Tag);
             refresh.Tag = kind;
@@ -764,9 +732,6 @@ public sealed partial class SettingsTests
         finally { UnmountAccountCenter(scope, page); }
     });
 
-    private static string[] BenefitText(StackPanel panel) => panel.GetVisualDescendants()
-        .OfType<TextBlock>().Select(text => text.Text ?? "").ToArray();
-
     [Fact]
     public Task MembershipEndpointMissingDegradesLocallyWithoutHeaderErrorAndRetriesSectionOnly() => Run(async () =>
     {
@@ -781,7 +746,8 @@ public sealed partial class SettingsTests
         try
         {
             MountAccountCenter(scope, page);
-            await Until(() => Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            await Until(() => Get<Button>("DevicesRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            AssertNoRetiredAccountControls(page);
             Assert.True(Get<Border>("AccountCard").IsVisible);
             Assert.False(Get<TextBlock>("StatusText").IsVisible);
             Assert.True(string.IsNullOrEmpty(Get<TextBlock>("StatusText").Text));
@@ -791,13 +757,10 @@ public sealed partial class SettingsTests
             Assert.True(Get<Button>("DevicesRetryButton").IsVisible);
             Assert.False(Get<Grid>("DevicesCapacityRow").IsVisible);
             Assert.Equal("", Get<TextBlock>("DeviceCountText").Text);
-            Assert.False(Get<Expander>("MembershipPlansExpander").IsExpanded);
-            Assert.Equal(UiText.Get("会员信息暂不可用"), Get<Expander>("MembershipPlansExpander").Tag?.ToString());
-            Assert.True(Get<Button>("MembershipRetryButton").IsVisible);
 
             handler.ReturnMembershipNotFound = false;
             handler.DeferDevices = true;
-            Get<Button>("MembershipRetryButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Get<Button>("DevicesRetryButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await handler.DevicesStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(Get<StackPanel>("MembershipPanel").IsEnabled);
             Assert.True(Get<ProgressBar>("MembershipLoadingBar").IsVisible);
@@ -807,12 +770,10 @@ public sealed partial class SettingsTests
             Assert.True(Get<StackPanel>("RegionPanel").IsEnabled);
 
             handler.ReleaseDevices.TrySetResult(true);
-            await Until(() => Get<StackPanel>("MembershipPanel").IsEnabled && !Get<Button>("MembershipRetryButton").IsVisible);
+            await Until(() => Get<StackPanel>("MembershipPanel").IsEnabled && !Get<Button>("DevicesRetryButton").IsVisible);
             Assert.False(Get<TextBlock>("StatusText").IsVisible);
             Assert.Equal(UiText.Get("已登录设备 · {0} 台", 2), Get<Expander>("DevicesExpander").Header);
-            Assert.Contains(UiText.Get("试用剩余 {0} 天", 7), Get<Expander>("MembershipPlansExpander").Header?.ToString());
             Assert.False(Get<Button>("DevicesRetryButton").IsVisible);
-            Assert.False(Get<Button>("MembershipRetryButton").IsVisible);
         }
         finally
         {
@@ -838,17 +799,16 @@ public sealed partial class SettingsTests
         try
         {
             MountAccountCenter(scope, page);
-            await Until(() => Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            await Until(() => Get<Button>("DevicesRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled);
+            AssertNoRetiredAccountControls(page);
             Assert.False(Get<TextBlock>("StatusText").IsVisible);
             Assert.Equal(UiText.Get("会员信息读取超时"), Get<TextBlock>("MembershipSummary").Text);
             Assert.Equal(UiText.Get("设备信息读取超时"), Get<Expander>("DevicesExpander").Tag?.ToString());
-            Assert.Equal(UiText.Get("会员信息读取超时"), Get<Expander>("MembershipPlansExpander").Tag?.ToString());
 
             handler.HangDevices = false;
-            Get<Button>("MembershipRetryButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            await Until(() => !Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("DeviceListPanel").Children.Count == 2);
+            Get<Button>("DevicesRetryButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => !Get<Button>("DevicesRetryButton").IsVisible && Get<StackPanel>("DeviceListPanel").Children.Count == 2);
             Assert.Equal(UiText.Get("已登录设备 · {0} 台", 2), Get<Expander>("DevicesExpander").Header);
-            Assert.Contains(UiText.Get("永久买断"), Get<Expander>("MembershipPlansExpander").Header?.ToString());
             Assert.False(Get<TextBlock>("StatusText").IsVisible);
         }
         finally { UnmountAccountCenter(scope, page); }
@@ -868,7 +828,8 @@ public sealed partial class SettingsTests
         try
         {
             MountAccountCenter(scope, page);
-            await Until(() => Get<TextBlock>("StatusText").IsVisible && Get<Button>("MembershipRetryButton").IsVisible);
+            await Until(() => Get<TextBlock>("StatusText").IsVisible && Get<Button>("DevicesRetryButton").IsVisible);
+            AssertNoRetiredAccountControls(page);
             Assert.True(Get<Border>("AccountCard").IsVisible);
             Assert.Equal(UiText.Get("会员信息暂不可用"), Get<TextBlock>("MembershipSummary").Text);
             Assert.NotEqual(UiText.Get("正在读取会员信息…"), Get<TextBlock>("MembershipSummary").Text);
@@ -877,12 +838,10 @@ public sealed partial class SettingsTests
     });
 
     [Theory]
-    [InlineData("free", 0, "Free")]
-    [InlineData("trial", 120, "试用剩余 5 天")]
-    [InlineData("trial", 12, "试用不足 1 天")]
-    [InlineData("lifetime", 0, "永久买断")]
-    public Task CollapsedHeadersShowDeviceCountAndPlanSummariesForFreeTrialAndLifetime(
-        string tier, int trialHours, string expectedSummary) => Run(async () =>
+    [InlineData("free", 0)]
+    [InlineData("trial", 120)]
+    [InlineData("lifetime", 0)]
+    public Task CollapsedHeaderShowsDeviceCountAndTierBadgeForFreeTrialAndLifetime(string tier, int trialHours) => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
         using var handler = new MembershipHttpHandler
@@ -899,8 +858,9 @@ public sealed partial class SettingsTests
         {
             MountAccountCenter(scope, page);
             await Until(() => Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+            AssertNoRetiredAccountControls(page);
             Assert.Equal("已登录设备 · 2 台", Get<Expander>("DevicesExpander").Header);
-            Assert.Contains(expectedSummary, Get<Expander>("MembershipPlansExpander").Header?.ToString());
+            Assert.Equal(UiText.Get(MemberEntitlements.TierName(tier)), Get<TextBlock>("TierBadgeText").Text);
         }
         finally { UnmountAccountCenter(scope, page); }
     });
@@ -922,14 +882,14 @@ public sealed partial class SettingsTests
             {
                 MountAccountCenter(scope, page);
                 await Until(() => notFound
-                    ? Get<Button>("MembershipRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled
+                    ? Get<Button>("DevicesRetryButton").IsVisible && Get<StackPanel>("MembershipPanel").IsEnabled
                     : Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+                AssertNoRetiredAccountControls(page);
 
                 scope.Window.Width = 1200;
                 scope.Window.Height = 780;
                 await Render();
                 Assert.Equal(0, Grid.GetRow(Get<StackPanel>("HeaderActionsPanel")));
-                if (!notFound) Assert.Equal(3, Get<Grid>("PlanCardsGrid").ColumnDefinitions.Count);
                 Capture(scope.Window, $"after-normal-{caseName}");
 
                 scope.Window.MinWidth = 680;
@@ -939,25 +899,20 @@ public sealed partial class SettingsTests
                 Assert.Equal(1, Grid.GetRow(Get<StackPanel>("HeaderActionsPanel")));
                 AssertWithinControl(Get<StackPanel>("HeaderActionsPanel"), Get<Grid>("AccountPageLayout"));
                 AssertHorizontalFit(Get<Button>("CloseAccountButton"), Get<ScrollViewer>("AccountScrollViewer"));
-                if (notFound) AssertWithinAccountViewport(Get<Button>("MembershipRetryButton"), Get<ScrollViewer>("AccountScrollViewer"));
+                if (notFound) AssertWithinAccountViewport(Get<Button>("DevicesRetryButton"), Get<ScrollViewer>("AccountScrollViewer"));
                 Capture(scope.Window, $"after-narrow-{caseName}");
 
                 if (!notFound)
                 {
                     Get<Expander>("DevicesExpander").IsExpanded = true;
-                    Get<Expander>("MembershipPlansExpander").IsExpanded = true;
                     await Render();
-                    Assert.Single(Get<Grid>("PlanCardsGrid").ColumnDefinitions);
-                    AssertHorizontalFit(Get<Border>("FreePlanCard"), Get<ScrollViewer>("AccountScrollViewer"));
-                    AssertHorizontalFit(Get<Border>("TrialCard"), Get<ScrollViewer>("AccountScrollViewer"));
-                    AssertHorizontalFit(Get<Border>("LifetimePlanCard"), Get<ScrollViewer>("AccountScrollViewer"));
+                    Assert.True(Get<StackPanel>("DevicesContentPanel").IsVisible);
                     Capture(scope.Window, "after-narrow-expanded");
 
                     scope.Window.MinWidth = 1024;
                     scope.Window.Width = 1200;
                     scope.Window.Height = 960;
                     await Render();
-                    Assert.Equal(3, Get<Grid>("PlanCardsGrid").ColumnDefinitions.Count);
                     Capture(scope.Window, "after-normal-expanded");
                 }
             }
@@ -976,6 +931,74 @@ public sealed partial class SettingsTests
             var pos = control.TranslatePoint(default, viewport)!.Value;
             Assert.True(pos.X >= -1 && pos.X + control.Bounds.Width <= viewport.Bounds.Width + 1,
                 $"{control.Name}: {pos}, {control.Bounds.Size} vs {viewport.Bounds.Size}");
+        }
+    });
+
+    [Fact]
+    public Task DesktopAccountCenterNoPlansCloseToolTipAndClosureDialogProof() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var app = (Libzora.App)Application.Current!;
+        using var handler = new MembershipHttpHandler { LifetimeFeatures = false };
+        using var http = new HttpClient(handler);
+        using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, email: handler.User.Email);
+        scope.Window.Width = 1200;
+        scope.Window.Height = 780;
+        var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+            AssertNoRetiredAccountControls(page);
+            AssertAccountHasNoOfficialCloudControls(page);
+            Assert.Single(Get<Grid>("CloseAccountRow").Children);
+
+            await Render();
+            Capture(scope.Window, "desktop-account-center-normal");
+
+            var closeButton = Get<Button>("CloseAccountButton");
+            Assert.Equal("注销后所有设备将退出登录，本地书库不受影响。", ToolTip.GetTip(closeButton)?.ToString());
+            app.ApplyLanguage("en-US");
+            await Render();
+            Assert.Equal("All devices will be signed out. Your local library is kept.", ToolTip.GetTip(closeButton)?.ToString());
+            app.ApplyLanguage("zh-CN");
+            await Render();
+            Assert.Equal("注销后所有设备将退出登录，本地书库不受影响。", ToolTip.GetTip(closeButton)?.ToString());
+
+            closeButton.BringIntoView();
+            ToolTip.SetShowDelay(closeButton, 0);
+            ToolTip.SetBetweenShowDelay(closeButton, 0);
+            scope.Window.MouseMove(new Point(10, 10));
+            await Render();
+            var point = closeButton.TranslatePoint(new Point(closeButton.Bounds.Width / 2, closeButton.Bounds.Height / 2), scope.Window)!.Value;
+            scope.Window.MouseMove(point);
+            await Until(() => ToolTip.GetIsOpen(closeButton));
+            await Render();
+            Assert.True(ToolTip.GetIsOpen(closeButton));
+            Capture(scope.Window, "desktop-account-center-close-tooltip");
+
+            closeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => scope.Window.OwnedWindows.OfType<AccountClosureWindow>().Any());
+            var confirmation = scope.Window.OwnedWindows.OfType<AccountClosureWindow>().Single();
+            Assert.Equal("注销后所有设备将退出登录，本地书库不受影响。", confirmation.FindControl<TextBlock>("ClosureSummaryText")!.Text);
+            Assert.False(string.IsNullOrWhiteSpace(confirmation.FindControl<TextBlock>("ClosureWarningText")!.Text));
+            await Render();
+            Capture(confirmation, "desktop-account-closure-dialog");
+            confirmation.FindControl<Button>("ClosureCancelButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => !scope.Window.OwnedWindows.Any());
+
+            Get<Button>("SignOutButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => Get<StackPanel>("SignInPanel").IsVisible && Get<Button>("SubmitButton").IsEnabled);
+            AssertNoRetiredAccountControls(page);
+            await Render();
+            Capture(scope.Window, "desktop-account-center-login");
+        }
+        finally
+        {
+            UnmountAccountCenter(scope, page);
+            app.ApplyLanguage("zh-CN");
         }
     });
 
