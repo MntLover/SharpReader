@@ -42,6 +42,7 @@ public partial class AccountCenterView : UserControl, IDisposable
     {
         _registrationAvailable = registrationAvailable;
         _accounts = accounts;
+        _avatarStore = new AccountAvatarStore(accounts.InstallationPaths);
         _membership = membership;
         PresentAccountSubtitles();
         PresentMembershipState();
@@ -61,6 +62,7 @@ public partial class AccountCenterView : UserControl, IDisposable
 
     internal void Deactivate()
     {
+        CloseAvatarPicker();
         CancelMembershipLoad();
         DevicesExpander.IsExpanded = false;
         ClearPasswords();
@@ -81,6 +83,7 @@ public partial class AccountCenterView : UserControl, IDisposable
     {
         if (_lifetime.IsCancellationRequested) return;
         PresentAccountSubtitles();
+        RefreshAvatarPickerLocalization();
         if (_status is { } status) Present(status);
         if (_memberStatus is { } member) PresentMembership(member);
         PresentLoginMode();
@@ -110,6 +113,7 @@ public partial class AccountCenterView : UserControl, IDisposable
             var status = await _accounts.GetStatusAsync(true, _lifetime.Token);
             SetAccountStatus("");
             Present(status);
+            await AwaitAvatarOperationSafeAsync();
             await LoadMembershipAsync(sectionOnly: false);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
@@ -163,6 +167,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         AccountRegionText.Text = UiText.Get(AccountRegions.DisplayName(status.Region));
         ProfileUsernameBox.Text = status.User?.Username ?? "";
         ProfileEmailBox.Text = status.User?.Email ?? "";
+        SyncAvatarForAccount(status);
         PresentMembershipState();
         if (status.IsLoggedIn) ClearPasswords();
         PresentEmailVerification();
@@ -208,6 +213,8 @@ public partial class AccountCenterView : UserControl, IDisposable
         SignInPanel.IsEnabled = !value;
         SubmitButton.IsEnabled = !value && !(Register && !_registrationAvailable);
         SignOutButton.IsEnabled = !value;
+        AvatarPickerButton.IsEnabled = !value;
+        if (value) CloseAvatarPicker();
         AccountSettingsCard.IsEnabled = !value;
         LoadingIndicator.IsVisible = value;
         UpdateMembershipInteractiveState();
@@ -268,6 +275,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         {
             Present(await _accounts.SelectRegionAsync((AccountRegion)RegionBox.SelectedIndex, _lifetime.Token));
             Present(await _accounts.GetStatusAsync(true, _lifetime.Token));
+            await AwaitAvatarOperationSafeAsync();
             await LoadMembershipAsync(sectionOnly: false);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
@@ -330,6 +338,7 @@ public partial class AccountCenterView : UserControl, IDisposable
                 return;
             }
             Present(await _accounts.SignInAsync(_status?.ServerUrl ?? "", UsernameBox.Text ?? "", PasswordBox.Text ?? "", cancellationToken: _lifetime.Token));
+            await AwaitAvatarOperationSafeAsync();
             SetAccountStatus(UiText.Get("登录成功。"));
             await LoadMembershipAsync(sectionOnly: false);
             if (_status?.IsLoggedIn == true && _memberStatus is { } member)

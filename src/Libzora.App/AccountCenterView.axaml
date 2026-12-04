@@ -127,7 +127,7 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="Path.accountIcon, Path.accountTierIcon, Path.accountDeviceIcon">
+    <Style Selector="Path.accountIcon, Path.accountDeviceIcon">
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
       <Setter Property="Stretch" Value="Uniform" />
@@ -136,7 +136,43 @@
       <Setter Property="StrokeLineCap" Value="Round" />
       <Setter Property="StrokeJoin" Value="Round" />
       <Setter Property="Fill" Value="{x:Null}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Path.accountTierIcon">
+      <Setter Property="MaxWidth" Value="22" />
+      <Setter Property="MaxHeight" Value="22" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Stroke" Value="{DynamicResource MutedInkBrush}" />
+      <Setter Property="StrokeThickness" Value="1.4" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Fill" Value="{x:Null}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.accountAvatarTrigger">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template" Value="{StaticResource ReaderToolbarButtonTemplate}" />
+    </Style>
+    <Style Selector="Button.accountAvatarTrigger:pointerover Border.accountAvatar">
+      <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="Button.accountAvatarTrigger:pressed Border.accountAvatar">
+      <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
+      <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.accountAvatarTrigger:focus-visible Border.accountAvatar">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="Button.accountAvatarTrigger:disabled">
+      <Setter Property="Opacity" Value="0.6" />
     </Style>
     <Style Selector="Border.accountAvatar">
       <Setter Property="Background" Value="{DynamicResource SoftHoverBrush}" />
@@ -212,9 +248,20 @@
         <Border Name="AccountCard" Classes="accountSection" Padding="8,14" IsVisible="False">
           <StackPanel Name="AccountPanel" IsVisible="False">
             <Grid Name="AccountIdentityGrid" ColumnDefinitions="44,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="10">
-              <Border Name="AvatarBorder" Classes="accountAvatar free" Width="44" Height="44" VerticalAlignment="Center">
-                <Path Name="MembershipAvatarIcon" Classes="accountTierIcon free" Width="22" Height="22" />
-              </Border>
+              <Button Name="AvatarPickerButton" Classes="accountAvatarTrigger"
+                      Width="44" Height="44" VerticalAlignment="Center" HorizontalAlignment="Center"
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                      Click="OnAvatarPickerClick"
+                      ToolTip.Tip="{DynamicResource Ui.Account.Avatar.ChangeHint}"
+                      AutomationProperties.Name="{DynamicResource Ui.Account.Avatar.Choose}">
+                <Border Name="AvatarBorder" Classes="accountAvatar free" Width="44" Height="44" ClipToBounds="True">
+                  <Grid Name="AvatarContentHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <Path Name="MembershipAvatarIcon" Classes="accountTierIcon free" />
+                    <local:AccountTreeAvatarView Name="SelectedAvatarArtwork" Width="42" Height="42"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False" />
+                  </Grid>
+                </Border>
+              </Button>
               <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                 <TextBlock Name="UsernameText" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 <StackPanel Orientation="Horizontal" Spacing="6">

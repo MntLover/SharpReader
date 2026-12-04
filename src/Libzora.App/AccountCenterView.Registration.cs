@@ -59,6 +59,7 @@ public partial class AccountCenterView
             var status = await _accounts.ConfirmRegistrationAsync(pending.RegistrationId, RegistrationCodeBox.Text ?? "", _lifetime.Token);
             ClearRegistration();
             Present(status);
+            await AwaitAvatarOperationSafeAsync();
             ClearPasswords();
             SetAccountStatus(UiText.Get("登录成功。"));
             await LoadMembershipAsync(sectionOnly: false);

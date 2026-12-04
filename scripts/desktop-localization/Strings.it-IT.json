@@ -2891,5 +2891,21 @@
   "MCP server 已安装": "MCP server è installato",
   "stdio 模式由客户端启动，请在客户端检查连接。": "In modalità stdio il client avvia il server; verifica la connessione nel client.",
   "注销账号": "Chiudi account",
-  "MCP 连接检查失败": "Verifica della connessione MCP non riuscita"
+  "MCP 连接检查失败": "Verifica della connessione MCP non riuscita",
+  "选择头像": "Scegli avatar",
+  "点击更换头像": "Fai clic per cambiare avatar",
+  "12 种内置树木头像，仅保存在本机": "12 avatar di alberi integrati, salvati localmente",
+  "恢复默认": "Ripristina predefinito",
+  "松树": "Pino",
+  "樟树": "Canforo",
+  "枫树": "Acero",
+  "柳树": "Salice",
+  "银杏": "Ginkgo",
+  "柏树": "Cipresso",
+  "樱花": "Ciliegio in fiore",
+  "竹": "Bambù",
+  "棕榈": "Palma",
+  "梅树": "Susino in fiore",
+  "白桦": "Betulla",
+  "猴面包树": "Baobab"
 }

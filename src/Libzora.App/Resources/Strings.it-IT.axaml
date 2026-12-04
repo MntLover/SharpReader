@@ -3774,4 +3774,21 @@ Installare ora?</x:String>
     <x:String x:Key="Ui.Auto.EE6B136093135AFF">Limite dispositivi raggiunto</x:String>
     <x:String x:Key="Ui.Auto.5929A499EA23AAC7">Prova · {0} giorni rimasti</x:String>
     <x:String x:Key="Ui.Auto.11C1EF5903380BBF">Prova · meno di 1 giorno</x:String>
+    <x:String x:Key="Ui.Account.Avatar.Choose">Scegli avatar</x:String>
+    <x:String x:Key="Ui.Account.Avatar.ChangeHint">Fai clic per cambiare avatar</x:String>
+    <x:String x:Key="Ui.Auto.E3CFC03028C9D822">Scegli avatar</x:String>
+    <x:String x:Key="Ui.Auto.A1734A8C0E31D1AD">12 avatar di alberi integrati, salvati localmente</x:String>
+    <x:String x:Key="Ui.Auto.BA2E93E73037C71E">Ripristina predefinito</x:String>
+    <x:String x:Key="Ui.Auto.F7DAA331959541C0">Pino</x:String>
+    <x:String x:Key="Ui.Auto.93D89EC22B96EE2F">Canforo</x:String>
+    <x:String x:Key="Ui.Auto.BD819F205437917F">Acero</x:String>
+    <x:String x:Key="Ui.Auto.126BFA9E956C2C50">Salice</x:String>
+    <x:String x:Key="Ui.Auto.4D024E03D9FDB5B8">Ginkgo</x:String>
+    <x:String x:Key="Ui.Auto.03B245D8077FDAC3">Cipresso</x:String>
+    <x:String x:Key="Ui.Auto.A4BC0BB9B7DA608C">Ciliegio in fiore</x:String>
+    <x:String x:Key="Ui.Auto.0EDE0734DD4AB09C">Bambù</x:String>
+    <x:String x:Key="Ui.Auto.77942D489F0C6B77">Palma</x:String>
+    <x:String x:Key="Ui.Auto.295BDA1C3CAD2123">Susino in fiore</x:String>
+    <x:String x:Key="Ui.Auto.187BBCAC3D5C3AF7">Betulla</x:String>
+    <x:String x:Key="Ui.Auto.1EC087A5D0B20D92">Baobab</x:String>
 </ResourceDictionary>
