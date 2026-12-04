@@ -190,9 +190,13 @@ public partial class AccountCenterView : UserControl, IDisposable
         var user = _status?.User;
         var available = _status?.IsLoggedIn == true && user?.Email is not null;
         var verified = user?.EmailVerified == true;
-        EmailVerifiedText.Text = available
+        var verificationHint = available
             ? UiText.Get(verified ? "注册邮箱已验证。" : "注册邮箱尚未验证。验证后可找回密码。")
             : UiText.Get("此账号未设置注册邮箱，无法验证或找回密码。");
+        ToolTip.SetTip(ProfileEmailBox, available
+            ? UiText.Get("注册邮箱不可修改。") + "\n" + verificationHint
+            : verificationHint);
+        ToolTip.SetTip(SendEmailCodeButton, verificationHint);
         SendEmailCodeButton.IsVisible = available && !verified && !_emailCodeSent;
         EmailCodePanel.IsVisible = available && !verified && _emailCodeSent;
     }
@@ -238,6 +242,9 @@ public partial class AccountCenterView : UserControl, IDisposable
         ProfileFieldsGrid.ColumnDefinitions = new ColumnDefinitions(narrowFields ? "*" : "*,*");
         Grid.SetRow(ProfileEmailFieldPanel, narrowFields ? 1 : 0);
         Grid.SetColumn(ProfileEmailFieldPanel, narrowFields ? 0 : 1);
+        ProfileSubmitGrid.ColumnDefinitions = new ColumnDefinitions(narrowFields ? "*" : "*,*");
+        Grid.SetRow(ProfileSaveButton, narrowFields ? 1 : 0);
+        Grid.SetColumn(ProfileSaveButton, narrowFields ? 0 : 1);
         PasswordFieldsGrid.ColumnDefinitions = new ColumnDefinitions(narrowFields ? "*" : "*,*");
         Grid.SetRow(ConfirmNewPasswordFieldPanel, narrowFields ? 1 : 0);
         Grid.SetColumn(ConfirmNewPasswordFieldPanel, narrowFields ? 0 : 1);
