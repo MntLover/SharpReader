@@ -397,7 +397,7 @@
     <!-- The content reaches the client-area edges. Resize handles are layered
          over those edges instead of reserving a transparent outer gutter; on
          Windows that gutter can be composed as an opaque white strip. -->
-    <Grid>
+    <Grid x:Name="ShellOverlayHost">
         <Border x:Name="WindowShadowHost"
                 Margin="0"
                 Background="{DynamicResource PaperBrush}"
@@ -853,6 +853,11 @@
                     </Border>
                 </Grid>
             </Border>
+
+            <!-- Every feature page declares itself in column 1; the zero-width
+                 leading column keeps that declaration unchanged while grouping
+                 the pages in one host that the shell can switch as a unit. -->
+            <Grid x:Name="PageHost" Grid.Column="1" ColumnDefinitions="0,*" RowDefinitions="*">
 
             <ContentControl x:Name="AccountCenterHost" Grid.Column="1" IsVisible="False"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
@@ -4615,6 +4620,7 @@
                 </StackPanel>
             </Grid>
 
+            </Grid>
         </Grid>
         <!-- Stage 4: the EPUB reader surface. Two native webview hosts
              stay attached so the next chapter can be prepared offscreen.

@@ -68,11 +68,30 @@ translations keyed by the Chinese source; edit those files, then regenerate.
 `MainWindow` is one partial class spread across files grouped by feature. Name
 pattern: `MainWindow.<Area><Aspect>.cs`.
 
+### Shell layout
+
+`MainWindow.axaml` is a two-column shell: `LibrarySidebar` (left navigation)
+and `PageHost` (right-hand pages). Every page (`LibraryWorkspace`, `DevicePage`,
+`DeviceResourcePage`, `ReadingMaterialsPage`, `ReadingDashboardPage`,
+`SettingsPage`, `AccountCenterHost`) still declares `Grid.Column="1"`;
+`PageHost` keeps that declaration and reserves its first column at zero width.
+`ShellOverlayHost` is the outer overlay grid that owns onboarding, the zen
+controls popup and the reader transition layers.
+
+The reader runs in its own top-level window (`ReaderWindow`). Its visual tree
+stays in `MainWindow.axaml` so the shelf transitions keep working:
+`EnterReaderWindow` re-parents `ReaderThemeScope` into `ReaderContentHost`
+after the opening animation, and `MoveReaderSurfaceToShell` puts it back before
+the closing animation. Use `ReaderChromeWindow` / `ReaderTopLevel` for window
+chrome, focus, clipboard and scaling so they follow the active window.
+
 ### Reader
 
 | File | Responsibility |
 | --- | --- |
 | `MainWindow.Reader.cs`, `MainWindow.Reader.*.cs` | Reader window assembly, chapters, hosts and shared lifecycle. |
+| `ReaderWindow.axaml`, `ReaderWindow.axaml.cs` | Independent reader window: content host, self-drawn Windows/Linux caption row, macOS native traffic lights, edge resizing, and close forwarding to `MainWindow`. |
+| `MainWindow.ReaderWindow.cs` | Moves the reader surface and zen popup between `MainWindow` and `ReaderWindow`, routes keys/activation, and exposes `ReaderChromeWindow` / `ReaderTopLevel`. |
 | `MainWindow.ReaderInteraction.cs` | Reader state, records, small shared helpers. |
 | `MainWindow.ReaderScripts*.cs` | JavaScript injected into the reader document (core, vertical, debug). |
 | `MainWindow.ReaderHostSetup.cs` | Host/surface configuration, bundled fonts. |
@@ -84,7 +103,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.ReaderOpenTransition.cs` | Cover lift + paper crossfade reader open/close transitions. |
 | `MainWindow.ReaderPageStats.cs` | Page counts, position, progress. |
 | `MainWindow.ReaderToolbar.cs` | Toolbar menus (flow, animation, bookmarks). |
-| `MainWindow.ReaderZenMode.cs` | Zen mode and window chrome. |
+| `MainWindow.ReaderZenMode.cs` | Zen mode and window chrome; targets `ReaderChromeWindow` so fullscreen/native style changes follow the reader window. |
 | `MainWindow.ReaderSelectionPopup.cs` | Selection action bar. |
 | `MainWindow.ReaderHighlightPalette.cs` | Annotation inline underline style, color swatch palette, and card converters. |
 | `MainWindow.ReaderImageZoom.cs` | Double-click illustration lightbox and zoom/pan overlay. |

@@ -43,6 +43,13 @@ public partial class MainWindow
 
     private void MinimizeWindowButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        // The zen popup is re-parented into the reader window, so its caption
+        // buttons must act on that window rather than the hidden shell.
+        if (_readerWindow is { IsVisible: true } readerWindow)
+        {
+            readerWindow.WindowState = WindowState.Minimized;
+            return;
+        }
         if (WindowState == WindowState.Minimized || _windowMinimizeAnimationInProgress)
             return;
 

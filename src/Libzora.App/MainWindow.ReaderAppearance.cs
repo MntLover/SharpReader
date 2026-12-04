@@ -117,6 +117,11 @@ public partial class MainWindow
         ReaderAppearanceResources.Populate(Resources, appearance, pureBlack);
         ApplyReaderTocFontSize();
         ReaderAppearanceResources.PopulateControls(ReaderThemeScope.Resources, appearance, pureBlack);
+        if (_readerWindow is { } readerWindow)
+        {
+            ReaderAppearanceResources.Populate(readerWindow.Resources, appearance, pureBlack);
+            ReaderAppearanceResources.PopulateControls(readerWindow.Resources, appearance, pureBlack);
+        }
         ReaderThemeScope.RequestedThemeVariant = (appearance.Theme == ReaderTheme.Ink || pureBlack)
             ? ThemeVariant.Dark
             : ThemeVariant.Light;

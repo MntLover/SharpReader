@@ -268,7 +268,7 @@ public partial class MainWindow
 
     private bool IsReaderTextInputFocused()
     {
-        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        var focused = ReaderTopLevel?.FocusManager?.GetFocusedElement();
         return focused is TextBox or ComboBox;
     }
 

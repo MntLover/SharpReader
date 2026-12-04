@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Libzora.Core;
 
 namespace Libzora;
@@ -64,6 +65,13 @@ public partial class MainWindow
     private async Task CloseReaderCoreAsync(bool animate)
     {
         if (Interlocked.Exchange(ref _readerCloseInProgress, 1) != 0) return;
+        // Bring the reader surface back into the shell first: the close
+        // animation overlays it on the shelf and only runs inside one window.
+        if (_readerWindow is { IsVisible: true })
+        {
+            MoveReaderSurfaceToShell();
+            await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Loaded);
+        }
         // Preserve the reading viewport until its progress has been saved.
         _readerToolbarAutoHideEnabled = false;
         _readerToolbarHideTimer?.Stop();
@@ -233,6 +241,7 @@ public partial class MainWindow
         ReaderRoot.IsVisible = false;
         LibraryRoot.IsVisible = true;
         WindowBrandText.IsVisible = false;
+        ExitReaderWindow();
         ReaderLayoutSettingsPopup.IsOpen = false;
         CloseReaderImageZoom();
         ReaderInPageSearchBar.IsVisible = false;

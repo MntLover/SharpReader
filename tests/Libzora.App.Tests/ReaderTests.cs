@@ -418,7 +418,16 @@ internal sealed class ReaderTestWindow(MainWindow window, AppPaths paths, string
 {
     public MainWindow Window => window;
     public AppPaths Paths => paths;
-    public T Get<T>(string name) where T : Control => window.FindControl<T>(name)!;
+    public T Get<T>(string name) where T : Control
+    {
+        if (window.FindControl<T>(name) is { } control) return control;
+        // The reader surface moves into its own top-level window after opening.
+        var readerWindow = typeof(MainWindow)
+            .GetField("_readerWindow", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(window) as Window;
+        if (readerWindow?.FindControl<T>(name) is { } hosted) return hosted;
+        throw new InvalidOperationException($"Control '{name}' was not found in the shell or reader window.");
+    }
     public T Field<T>(string name) => (T)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
     public T Property<T>(string name) => (T)typeof(MainWindow).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
     public void Set(string name, object? value) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, value);
@@ -463,11 +472,8 @@ internal sealed class ReaderTestWindow(MainWindow window, AppPaths paths, string
 
     public async ValueTask DisposeAsync()
     {
-        if (window.IsVisible)
-        {
-            Set("_allowWindowCloseForS3Sync", true);
-            window.Close();
-        }
+        Set("_allowWindowCloseForS3Sync", true);
+        window.Close();
         await Task.Delay(30);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { Directory.Delete(directory, recursive: true); }

@@ -323,6 +323,7 @@ public partial class MainWindow
 
     private async void MainWindow_Closed(object? sender, EventArgs e)
     {
+        CloseReaderWindowForShutdown();
         _accountCenterView?.Dispose();
         _backgroundTaskFlyout?.Hide();
         _settingsSearchCancellation?.Cancel();

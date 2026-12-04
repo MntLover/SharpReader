@@ -172,7 +172,7 @@ public partial class MainWindow
             return;
         }
 
-        var windowScaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
+        var windowScaling = ReaderTopLevel?.RenderScaling ?? 1d;
         if (ReaderFootnoteHostPopup.IsOpen
             && _readerFootnoteAnchorScreenPoint is { } anchor
             && Math.Abs(cursor.X - anchor.X) <= 24 * windowScaling

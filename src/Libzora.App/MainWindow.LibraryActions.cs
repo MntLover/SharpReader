@@ -299,18 +299,21 @@ public partial class MainWindow
         }
         _bookOpenInProgress++;
         StartReaderOpenTransition(card, requestedFile);
+        var enterZenMode = false;
         try
         {
             await OpenBookCoreAsync(card, requestedFile, restoreProgress, initialLocation);
-            if (_openReaderInZenMode && ReaderRoot.IsVisible && !_readerZenMode)
-            {
-                _openReaderInZenMode = false;
-                ToggleReaderZenMode();
-            }
+            enterZenMode = _openReaderInZenMode && ReaderRoot.IsVisible && !_readerZenMode;
+            if (enterZenMode) _openReaderInZenMode = false;
         }
         finally
         {
             await CompleteReaderOpenTransitionAsync();
+            // The opening animation plays in the shell; only then does the
+            // reader surface move into its own window.
+            if (ReaderRoot.IsVisible) EnterReaderWindow();
+            if (enterZenMode && ReaderRoot.IsVisible && !_readerZenMode)
+                ToggleReaderZenMode();
             _bookOpenInProgress--;
         }
     }

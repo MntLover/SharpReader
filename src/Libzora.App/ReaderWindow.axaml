@@ -1,0 +1,135 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="Libzora.ReaderWindow"
+        Title="Libzora"
+        Width="1294" Height="799.736" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="Manual"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        UseLayoutRounding="True"
+        ShowInTaskbar="True"
+        WindowDecorations="None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        FontFamily="{DynamicResource DefaultAppFontFamily}">
+    <Window.Resources>
+        <!-- Zen owns its caption controls; omit Fluent's fullscreen popover. -->
+        <ControlTheme x:Key="ReaderZenWindowDecorations" TargetType="chrome:WindowDrawnDecorations">
+            <Setter Property="Template">
+                <WindowDrawnDecorationsTemplate>
+                    <chrome:WindowDrawnDecorationsContent />
+                </WindowDrawnDecorationsTemplate>
+            </Setter>
+        </ControlTheme>
+    </Window.Resources>
+
+    <!-- The reader surface itself is mounted into ReaderContentHost at runtime
+         so opening and closing keep the existing cross-window transition. -->
+    <Grid x:Name="ReaderWindowRoot" Background="{DynamicResource ReaderPageBrush}">
+        <Border x:Name="ReaderWindowFrame"
+                BorderBrush="{DynamicResource InkBrush}"
+                BorderThickness="1">
+            <ContentControl x:Name="ReaderContentHost"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+        </Border>
+
+        <!-- Self-drawn caption row for Windows/Linux. macOS keeps its native
+             traffic lights and hides these controls. -->
+        <Grid x:Name="ReaderWindowChrome"
+              Height="38"
+              VerticalAlignment="Top"
+              ColumnDefinitions="*,Auto"
+              Background="Transparent"
+              ZIndex="50">
+            <Border x:Name="ReaderWindowDragRegion"
+                    Background="Transparent"
+                    PointerPressed="ReaderWindowDragRegion_PointerPressed" />
+            <StackPanel x:Name="ReaderWindowCaptionButtons"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="0">
+                <Button x:Name="MinimizeWindowButton"
+                        Classes="caption"
+                        Click="MinimizeWindowButton_Click"
+                        AutomationProperties.Name="{DynamicResource Ui.Auto.AC29E57A46F41C30}">
+                    <Path Data="M 0,5 H 10" />
+                </Button>
+                <Button x:Name="MaximizeWindowButton"
+                        Classes="caption"
+                        Click="MaximizeWindowButton_Click"
+                        AutomationProperties.Name="{DynamicResource Ui.Auto.82C4AA13B7CA109E}">
+                    <Path x:Name="MaximizeWindowGlyph" Data="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z" />
+                </Button>
+                <Button x:Name="CloseWindowButton"
+                        Classes="caption"
+                        Click="CloseWindowButton_Click"
+                        AutomationProperties.Name="{DynamicResource Ui.Auto.3FD47EDCE45B3603}">
+                    <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Invisible resize handles around the window edge. They hand the
+             gesture to the platform so native window resizing stays atomic. -->
+        <Grid x:Name="ReaderWindowResizeLayer">
+            <Rectangle Fill="Transparent"
+                       Width="8"
+                       HorizontalAlignment="Left"
+                       Cursor="SizeWestEast"
+                       Tag="Left"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Width="8"
+                       HorizontalAlignment="Right"
+                       Cursor="SizeWestEast"
+                       Tag="Right"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Height="8"
+                       VerticalAlignment="Top"
+                       Cursor="SizeNorthSouth"
+                       Tag="Top"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Height="8"
+                       VerticalAlignment="Bottom"
+                       Cursor="SizeNorthSouth"
+                       Tag="Bottom"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Width="14"
+                       Height="14"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Top"
+                       Cursor="TopLeftCorner"
+                       Tag="TopLeft"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Width="14"
+                       Height="14"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Top"
+                       Cursor="TopRightCorner"
+                       Tag="TopRight"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Width="14"
+                       Height="14"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Bottom"
+                       Cursor="BottomLeftCorner"
+                       Tag="BottomLeft"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent"
+                       Width="14"
+                       Height="14"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Bottom"
+                       Cursor="BottomRightCorner"
+                       Tag="BottomRight"
+                       PointerPressed="ReaderWindowResize_PointerPressed" />
+        </Grid>
+    </Grid>
+</Window>

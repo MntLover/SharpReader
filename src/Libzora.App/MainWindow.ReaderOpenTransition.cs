@@ -20,7 +20,8 @@ public partial class MainWindow
     /// </summary>
     private void StartReaderOpenTransition(BookCardViewModel card, BookFile? requestedFile)
     {
-        if (_readerOpenTransition is not null || ReaderRoot.IsVisible)
+        if (_readerOpenTransition is not null || ReaderRoot.IsVisible
+            || _readerWindow is { IsVisible: true })
             return;
 
         var file = requestedFile ?? ReaderBookSelectionPolicy.SelectPreferred(
@@ -117,6 +118,7 @@ public partial class MainWindow
     private ReaderBookTransitionState? PrepareReaderCloseTransition(BookCardViewModel? card)
     {
         ResetReaderOpenTransition();
+        if (_readerWindow is { IsVisible: true }) return null;
         if (!ReaderRoot.IsVisible || _lifetimeCancellation.IsCancellationRequested)
             return null;
 

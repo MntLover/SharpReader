@@ -177,7 +177,7 @@ public partial class MainWindow
     {
         var result = ReaderTranslationResultText.Text?.Trim() ?? string.Empty;
         if (result.Length == 0) return;
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        if (ReaderTopLevel?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(result);
             SetReaderTranslationStatus(() => T("译文已复制"));
