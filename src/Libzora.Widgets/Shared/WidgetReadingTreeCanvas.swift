@@ -18,32 +18,37 @@ struct KkReadingTreeCanvas: View {
             let viewport = KkTreeSkeleton.viewport(in: size)
             let rect = viewport.frame
             let unit = viewport.unit
+            let treeUnit = unit * KkTreeSkeleton.treeScale
             let groundY = rect.minY + rect.height * 0.87
-            let centerX = rect.midX
+            let centerX = rect.midX - rect.width * 0.018
             let sun = KkTreeSkeleton.sunPlacement(in: size)
 
             drawGround(in: &context, rect: rect, groundY: groundY, palette: palette)
 
             switch profile.stage {
             case .seed:
-                drawSeed(in: &context, centerX: centerX, groundY: groundY, unit: unit, palette: palette)
+                drawSeed(in: &context, centerX: centerX, groundY: groundY, unit: treeUnit, palette: palette)
             case .sprout:
-                drawSprout(in: &context, centerX: centerX, groundY: groundY, unit: unit, palette: palette)
+                drawSprout(in: &context, centerX: centerX, groundY: groundY, unit: treeUnit, palette: palette)
             case .seedling, .sapling, .leafy, .lush, .ancient:
-                drawTree(in: &context, size: size, unit: unit, sun: sun, palette: palette)
+                drawTree(in: &context, size: size, unit: treeUnit, sun: sun, palette: palette)
             }
 
-            if profile.isThriving && profile.stage.rawValue >= KkTreeStage.seedling.rawValue {
+            if profile.isThriving && profile.stage.rawValue >= KkTreeStage.seedling.rawValue
+                && profile.atmosphere.phenology.foliageRetention >= 0.4 {
                 drawFloatingMotes(in: &context, rect: rect, groundY: groundY, unit: unit, sun: sun, palette: palette)
             }
 
             if profile.atmosphere.enabled {
                 drawSeasonalParticles(in: &context, rect: rect, groundY: groundY, unit: unit, sun: sun, palette: palette)
+                drawFestivalScenes(in: &context, rect: rect, palette: palette)
             }
 
             // Draw sun (light), crescent moon (dark), or Mid-Autumn full moon unobstructed in upper-right sky.
-            if profile.hasReadToday || profile.atmosphere.showsFullMoon {
-                drawCelestialBody(in: &context, sun: sun, isDark: scheme == .dark, palette: palette)
+            let term = profile.atmosphere.enabled ? profile.atmosphere.solarTerm : nil
+            if profile.atmosphere.showsFullMoon
+                || (term != .winterSolstice && (profile.hasReadToday || term == .summerSolstice)) {
+                drawCelestialBody(in: &context, sun: sun, isDark: scheme == .dark && term != .summerSolstice, palette: palette)
             }
         }
         .accessibilityHidden(true)
@@ -66,7 +71,7 @@ struct KkReadingTreeCanvas: View {
                 endRadius: sun.haloRadius))
 
         if profile.atmosphere.showsFullMoon {
-            let fullRadius = sun.coreRadius * 1.12
+            let fullRadius = sun.coreRadius * 1.75
             let coreRect = CGRect(
                 x: sun.center.x - fullRadius,
                 y: sun.center.y - fullRadius,
@@ -176,6 +181,7 @@ struct KkReadingTreeCanvas: View {
 
         // Pair of cotyledon leaves.
         let leafLen = unit * (0.14 + 0.04 * profile.stageProgress)
+            * CGFloat(max(0.72, profile.atmosphere.phenology.leafScale))
         let leafWid = leafLen * 0.52
         drawLeaf(in: &context, origin: top, angle: -2.45, length: leafLen, width: leafWid,
                  fill: palette.leafLight, vein: palette.trunk.opacity(0.35))
@@ -184,7 +190,7 @@ struct KkReadingTreeCanvas: View {
 
         // Early finished books appear as small fallen/resting fruits near the base.
         if profile.renderedFruits > 0 {
-            let fruitR = max(2.6, unit * 0.028)
+            let fruitR = KkTreeDrawingMetrics(unit: unit).sproutFruitRadius
             for idx in 0..<profile.renderedFruits {
                 let fx = centerX + (idx == 0 ? -unit * 0.14 : unit * 0.15)
                 let fy = groundY - fruitR * 0.95
@@ -202,6 +208,7 @@ struct KkReadingTreeCanvas: View {
         drawFoliageLeaves(
             in: &context,
             nodes: skeleton.canopyNodes,
+            viewport: skeleton.viewport,
             sun: sun,
             unit: unit,
             palette: palette,
@@ -219,10 +226,15 @@ struct KkReadingTreeCanvas: View {
         drawFoliageLeaves(
             in: &context,
             nodes: skeleton.canopyNodes,
+            viewport: skeleton.viewport,
             sun: sun,
             unit: unit,
             palette: palette,
             backLayer: false)
+
+        // Seasonal buds, flowers and frost stay separate from reading-derived
+        // flower/fruit accents; they never change the accumulated reading data.
+        drawPhenologyOnTree(in: &context, skeleton: skeleton, unit: unit, sun: sun, palette: palette)
 
         // 4. Flower-to-fruit lifecycle accents ("花果同枝") nestled along outer & drooping boughs.
         drawCanopyAccents(
@@ -315,35 +327,47 @@ struct KkReadingTreeCanvas: View {
     private func drawFoliageLeaves(
         in context: inout GraphicsContext,
         nodes: [KkTreeCanopyNode],
+        viewport: CGRect,
         sun: KkSunPlacement,
         unit: CGFloat,
         palette: TreePalette,
         backLayer: Bool
     ) {
         guard !nodes.isEmpty else { return }
-        var rng = KkSeededGenerator(seed: backLayer ? 0x4261636B : 0x4C656166)
         let density = profile.foliageDensity
-        let perNodeBase = backLayer ? (2.3 + density * 3.5) : (3.0 + density * 4.5)
+        let phenology = profile.atmosphere.phenology
+        let perNodeBase = backLayer ? (2.0 + density * 2.5) : (3.0 + density * 3.0)
         let leavesPerNode = max(2, Int(perNodeBase.rounded()))
-        let leafSizeBase = unit * (backLayer ? 0.056 : 0.044)
+        let leafSizeBase = unit * (backLayer ? 0.055 : 0.050) * CGFloat(phenology.leafScale)
         let sunExclusion = sun.coreRadius + leafSizeBase * 1.15
 
-        for node in nodes {
-            for idx in 0..<leavesPerNode {
-                let threshold = Double(idx) / Double(max(1, leavesPerNode))
+        for (nodeIndex, node) in nodes.enumerated() {
+            let layerSeed: UInt64 = backLayer ? 0x4261636B : 0x4C656166
+            let nodeSeed = layerSeed &+ UInt64(nodeIndex) &* 0x9E3779B97F4A7C15
+            // Use the same retention mask throughout the year: spring fills
+            // existing twigs, autumn sheds them, winter exposes the same tree.
+            if !phenology.retainsFoliage(at: nodeIndex) { continue }
+            var rng = KkSeededGenerator(seed: nodeSeed)
+            let nodeLeafCount = node.isDrooping ? min(leavesPerNode, backLayer ? 3 : 4) : leavesPerNode
+            for idx in 0..<nodeLeafCount {
+                let threshold = Double(idx) / Double(max(1, nodeLeafCount))
                 if threshold > density + 0.28 { continue }
 
                 let spread = (CGFloat(rng.nextUnit()) - 0.5) * (node.isDrooping ? 1.50 : 2.50)
-                let radial = unit * (0.008 + CGFloat(rng.nextUnit()) * (node.isDrooping ? 0.050 : 0.078)) * node.weight
+                let radial = unit * (0.008 + CGFloat(rng.nextUnit()) * (node.isDrooping ? 0.026 : 0.078)) * node.weight
                 let pos = CGPoint(
                     x: node.point.x + cos(node.angle + spread) * radial,
                     y: node.point.y + sin(node.angle + spread) * radial)
-                // Drooping sprays angle their leaves gently downward like willow/banyan shoots.
-                let leafAngle = node.isDrooping
-                    ? (node.angle * 0.65 + (.pi * 0.5) * 0.35 + (CGFloat(rng.nextUnit()) - 0.5) * 0.65)
-                    : (node.angle + spread * 0.72)
-                let length = leafSizeBase * (0.76 + CGFloat(rng.nextUnit()) * 0.52)
-                let width = length * 0.52
+                // A compact outward sweep forms a soft fringe, not vertical leaf chains.
+                let leafAngle = (node.isDrooping
+                    ? (node.angle * 0.84 + (.pi * 0.5) * 0.16 + (CGFloat(rng.nextUnit()) - 0.5) * 0.45)
+                    : (node.angle + spread * 0.72)) + CGFloat(phenology.leafTilt)
+                let length = leafSizeBase * (0.76 + CGFloat(rng.nextUnit()) * 0.52) * (node.isDrooping ? 0.84 : 1)
+                let width = length * CGFloat(phenology.leafAspect) * (node.isDrooping ? 0.85 : 1)
+                let leafBounds = KkTreeBotanicalGeometry.leafBounds(origin: pos, angle: leafAngle, length: length, width: width)
+                if !viewport.insetBy(dx: unit * 0.008, dy: unit * 0.008).contains(leafBounds) { continue }
+                let fringeFloor = viewport.minY + viewport.height * 0.87 - unit * 0.085
+                if node.isDrooping && leafBounds.maxY > fringeFloor { continue }
                 let tip = CGPoint(x: pos.x + cos(leafAngle) * length, y: pos.y + sin(leafAngle) * length)
                 let mid = CGPoint(x: (pos.x + tip.x) * 0.5, y: (pos.y + tip.y) * 0.5)
                 if isInsideSunDisc(pos, sun: sun, padding: sun.coreRadius * 0.9)
@@ -393,7 +417,8 @@ struct KkReadingTreeCanvas: View {
         let fruitAccents = accents.filter { $0.kind.isFruitLike }
 
         var placedPoints: [CGPoint] = []
-        let minSpacing = max(4.6, unit * 0.052)
+        let metrics = KkTreeDrawingMetrics(unit: unit)
+        let minSpacing = metrics.accentSpacing
 
         func nonOverlappingCenter(candidate: CGPoint) -> CGPoint {
             var pt = candidate
@@ -415,7 +440,7 @@ struct KkReadingTreeCanvas: View {
         // 1. Buds and full blossoms perched evenly across upper outer twigs.
         if !blossomAccents.isEmpty {
             let slots = evenlySpacedIndices(count: blossomAccents.count, poolSize: activeBlossomPool.count, offset: 0)
-            let baseR = max(2.4, unit * 0.025)
+            let baseR = metrics.blossomRadius
             for (i, accent) in blossomAccents.enumerated() {
                 let node = activeBlossomPool[slots[i]]
                 let offset = CGFloat((i % 3) - 1) * unit * 0.018
@@ -446,7 +471,7 @@ struct KkReadingTreeCanvas: View {
         // 2. Developing young fruits, ripening fruits, and ripe/heirloom fruits hanging across both sides.
         if !fruitAccents.isEmpty {
             let slots = evenlySpacedIndices(count: fruitAccents.count, poolSize: activeFruitPool.count, offset: 1)
-            let fruitBaseR = max(2.7, unit * 0.030)
+            let fruitBaseR = metrics.fruitRadius
             for (i, accent) in fruitAccents.enumerated() {
                 let node = activeFruitPool[slots[i]]
                 let xShift = CGFloat((i % 3) - 1) * unit * 0.018
@@ -505,295 +530,9 @@ struct KkReadingTreeCanvas: View {
         }
     }
 
-    // MARK: - Botanical Primitives
-
-    func drawLeaf(in context: inout GraphicsContext, origin: CGPoint, angle: CGFloat,
-                  length: CGFloat, width: CGFloat, fill: Color, vein: Color?) {
-        let tip = CGPoint(x: origin.x + cos(angle) * length, y: origin.y + sin(angle) * length)
-        let mid = CGPoint(x: (origin.x + tip.x) * 0.5, y: (origin.y + tip.y) * 0.5)
-        let perp = angle + .pi / 2
-        let c1 = CGPoint(x: mid.x + cos(perp) * width, y: mid.y + sin(perp) * width)
-        let c2 = CGPoint(x: mid.x - cos(perp) * width, y: mid.y - sin(perp) * width)
-
-        var path = Path()
-        path.move(to: origin)
-        path.addQuadCurve(to: tip, control: c1)
-        path.addQuadCurve(to: origin, control: c2)
-        path.closeSubpath()
-
-        context.fill(path, with: .color(fill))
-        if let vein {
-            var midrib = Path()
-            midrib.move(to: origin)
-            midrib.addLine(to: CGPoint(x: origin.x + cos(angle) * length * 0.78,
-                                       y: origin.y + sin(angle) * length * 0.78))
-            context.stroke(midrib, with: .color(vein), style: StrokeStyle(lineWidth: 0.7, lineCap: .round))
-        }
-    }
-
-    /// Closed/half-opening pink bud cupped by green sepals at the tip of a twiglet.
-    private func drawFlowerBud(
-        in context: inout GraphicsContext,
-        at center: CGPoint,
-        angle: CGFloat,
-        radius: CGFloat,
-        maturity: Double,
-        palette: TreePalette
-    ) {
-        let dir = sin(angle) > 0.25 ? -.pi * 0.38 : angle
-        let ux = cos(dir)
-        let uy = sin(dir)
-        let px = -uy
-        let py = ux
-
-        // Tiny stem.
-        let base = CGPoint(x: center.x - ux * radius * 0.65, y: center.y - uy * radius * 0.65)
-        let stalkStart = CGPoint(x: base.x - ux * radius * 0.55, y: base.y - uy * radius * 0.55)
-        var stem = Path()
-        stem.move(to: stalkStart)
-        stem.addLine(to: base)
-        context.stroke(stem, with: .color(palette.leafDark), style: StrokeStyle(lineWidth: 0.85, lineCap: .round))
-
-        // Swelling teardrop bud.
-        let spread = CGFloat(0.58 + maturity * 0.16)
-        let tip = CGPoint(x: base.x + ux * radius * 1.45, y: base.y + uy * radius * 1.45)
-        let midX = base.x + ux * radius * 0.65
-        let midY = base.y + uy * radius * 0.65
-        let spreadPx = px * radius * spread
-        let spreadPy = py * radius * spread
-        let budCtrl1 = CGPoint(x: midX + spreadPx, y: midY + spreadPy)
-        let budCtrl2 = CGPoint(x: midX - spreadPx, y: midY - spreadPy)
-        var bud = Path()
-        bud.move(to: base)
-        bud.addQuadCurve(to: tip, control: budCtrl1)
-        bud.addQuadCurve(to: base, control: budCtrl2)
-        bud.closeSubpath()
-        context.fill(bud, with: .color(palette.budTip))
-
-        // Cupping green sepal leaves around the base of the bud.
-        let sepalTipForwardX = base.x + ux * radius * 0.62
-        let sepalTipForwardY = base.y + uy * radius * 0.62
-        let sepalCtrlForwardX = base.x + ux * radius * 0.25
-        let sepalCtrlForwardY = base.y + uy * radius * 0.25
-        let sepalMid = CGPoint(x: base.x + ux * radius * 0.35, y: base.y + uy * radius * 0.35)
-        for side in [-1.0 as CGFloat, 1.0 as CGFloat] {
-            let sideRadius = side * radius
-            let sepalTip = CGPoint(
-                x: sepalTipForwardX + px * sideRadius * 0.46,
-                y: sepalTipForwardY + py * sideRadius * 0.46)
-            let sepalCtrl = CGPoint(
-                x: sepalCtrlForwardX + px * sideRadius * 0.42,
-                y: sepalCtrlForwardY + py * sideRadius * 0.42)
-            var sepal = Path()
-            sepal.move(to: base)
-            sepal.addQuadCurve(to: sepalTip, control: sepalCtrl)
-            sepal.addLine(to: sepalMid)
-            sepal.closeSubpath()
-            context.fill(sepal, with: .color(palette.leafDark))
-        }
-    }
-
-    /// 5-petal blossom with sunlit tint and dotted golden stamens.
-    private func drawBlossom(
-        in context: inout GraphicsContext,
-        at center: CGPoint,
-        radius: CGFloat,
-        rotation: CGFloat,
-        palette: TreePalette
-    ) {
-        let petalCount = 5
-        for idx in 0..<petalCount {
-            let theta = rotation + CGFloat(idx) * ((.pi * 2) / CGFloat(petalCount))
-            let basePt = CGPoint(x: center.x + cos(theta) * (radius * 0.14), y: center.y + sin(theta) * (radius * 0.14))
-            let tipPt = CGPoint(x: center.x + cos(theta) * (radius * 1.15), y: center.y + sin(theta) * (radius * 1.15))
-            let midPt = CGPoint(x: (basePt.x + tipPt.x) * 0.55, y: (basePt.y + tipPt.y) * 0.55)
-            let perp = theta + .pi / 2
-            let petalHalfW = radius * 0.54
-
-            var petal = Path()
-            petal.move(to: basePt)
-            petal.addQuadCurve(
-                to: tipPt,
-                control: CGPoint(x: midPt.x + cos(perp) * petalHalfW, y: midPt.y + sin(perp) * petalHalfW))
-            petal.addQuadCurve(
-                to: basePt,
-                control: CGPoint(x: midPt.x - cos(perp) * petalHalfW, y: midPt.y - sin(perp) * petalHalfW))
-            petal.closeSubpath()
-            context.fill(petal, with: .color(palette.blossom))
-        }
-
-        let coreR = radius * 0.34
-        let coreRect = CGRect(x: center.x - coreR, y: center.y - coreR, width: coreR * 2, height: coreR * 2)
-        context.fill(Path(ellipseIn: coreRect), with: .color(palette.blossomCore))
-
-        // Delicate stamen dots encircling the golden heart.
-        let stamenR = max(0.45, radius * 0.10)
-        for idx in 0..<5 {
-            let theta = rotation + CGFloat(idx) * ((.pi * 2) / 5) + 0.3
-            let sx = center.x + cos(theta) * (radius * 0.44)
-            let sy = center.y + sin(theta) * (radius * 0.44)
-            context.fill(
-                Path(ellipseIn: CGRect(x: sx - stamenR, y: sy - stamenR, width: stamenR * 2, height: stamenR * 2)),
-                with: .color(palette.blossomStamen))
-        }
-    }
-
-    /// Small tender green young fruit right after petal fall, with persistent calyx and optional falling petal.
-    private func drawYoungFruit(
-        in context: inout GraphicsContext,
-        at center: CGPoint,
-        radius: CGFloat,
-        hasDriftingPetal: Bool,
-        palette: TreePalette
-    ) {
-        // Curved twiglet stem from branch above.
-        var stem = Path()
-        stem.move(to: CGPoint(x: center.x, y: center.y - radius * 0.72))
-        stem.addQuadCurve(
-            to: CGPoint(x: center.x + radius * 0.18, y: center.y - radius * 1.45),
-            control: CGPoint(x: center.x - radius * 0.10, y: center.y - radius * 1.10))
-        context.stroke(stem, with: .color(palette.trunk.opacity(0.75)),
-                       style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
-
-        let bodyRect = CGRect(
-            x: center.x - radius * 0.94,
-            y: center.y - radius,
-            width: radius * 1.88,
-            height: radius * 2.02)
-        context.fill(
-            Path(ellipseIn: bodyRect),
-            with: .radialGradient(
-                Gradient(colors: [palette.youngFruitLight, palette.youngFruit]),
-                center: CGPoint(x: center.x + radius * 0.30, y: center.y - radius * 0.30),
-                startRadius: 0,
-                endRadius: radius * 1.25))
-        context.stroke(Path(ellipseIn: bodyRect), with: .color(palette.youngFruitBorder), lineWidth: 0.45)
-
-        // Persistent blossom calyx star at bottom of young fruit.
-        let calyxCenter = CGPoint(x: center.x, y: center.y + radius * 0.92)
-        for dx in [-0.36 as CGFloat, 0.0, 0.36] {
-            var tick = Path()
-            tick.move(to: calyxCenter)
-            tick.addLine(to: CGPoint(x: calyxCenter.x + radius * dx, y: calyxCenter.y + radius * 0.28))
-            context.stroke(tick, with: .color(palette.youngFruitBorder), style: StrokeStyle(lineWidth: 0.6, lineCap: .round))
-        }
-
-        // Tiny drifting pink petal beside newly set green fruit.
-        if hasDriftingPetal {
-            let petalPos = CGPoint(x: center.x + radius * 1.25, y: center.y + radius * 0.95)
-            drawLeaf(
-                in: &context,
-                origin: petalPos,
-                angle: 0.95,
-                length: radius * 0.85,
-                width: radius * 0.42,
-                fill: palette.blossom.opacity(0.88),
-                vein: nil)
-        }
-    }
-
-    /// Ripening fruit transitioning in a sunlit gradient from chartreuse/amber to coral blush.
-    private func drawRipeningFruit(
-        in context: inout GraphicsContext,
-        at center: CGPoint,
-        radius: CGFloat,
-        maturity: Double,
-        palette: TreePalette
-    ) {
-        var stem = Path()
-        let stemTop = CGPoint(x: center.x + radius * 0.20, y: center.y - radius * 1.42)
-        stem.move(to: CGPoint(x: center.x, y: center.y - radius * 0.76))
-        stem.addQuadCurve(
-            to: stemTop,
-            control: CGPoint(x: center.x - radius * 0.08, y: center.y - radius * 1.15))
-        context.stroke(stem, with: .color(palette.trunk.opacity(0.75)),
-                       style: StrokeStyle(lineWidth: 0.85, lineCap: .round))
-
-        let w = radius * 2.04
-        let h = radius * 1.94
-        let bodyRect = CGRect(x: center.x - w * 0.5, y: center.y - h * 0.5, width: w, height: h)
-        let warmColor = maturity > 0.5 ? palette.ripeningBlush : palette.ripeningAmber
-
-        context.fill(
-            Path(ellipseIn: bodyRect),
-            with: .linearGradient(
-                Gradient(colors: [warmColor, palette.ripeningBase]),
-                startPoint: CGPoint(x: bodyRect.maxX, y: bodyRect.minY),
-                endPoint: CGPoint(x: bodyRect.minX, y: bodyRect.maxY)))
-        context.stroke(Path(ellipseIn: bodyRect), with: .color(palette.ripeningBorder), lineWidth: 0.5)
-
-        let glintR = radius * 0.25
-        let glintRect = CGRect(
-            x: center.x + radius * 0.16,
-            y: center.y - radius * 0.50,
-            width: glintR * 2,
-            height: glintR * 2)
-        context.fill(Path(ellipseIn: glintRect), with: .color(palette.fruitHighlight))
-    }
-
-    /// Full ripe (or prized heirloom) fruit with woody stem, tiny stem leaf, sunlit volume & bottom calyx.
-    private func drawRipeFruit(
-        in context: inout GraphicsContext,
-        at center: CGPoint,
-        radius: CGFloat,
-        heirloom: Bool,
-        palette: TreePalette
-    ) {
-        let stemTop = CGPoint(x: center.x + radius * 0.22, y: center.y - radius * 1.42)
-        var stem = Path()
-        stem.move(to: CGPoint(x: center.x, y: center.y - radius * 0.76))
-        stem.addQuadCurve(
-            to: stemTop,
-            control: CGPoint(x: center.x - radius * 0.06, y: center.y - radius * 1.15))
-        context.stroke(stem, with: .color(palette.trunk.opacity(0.80)),
-                       style: StrokeStyle(lineWidth: 0.9, lineCap: .round))
-
-        // Tiny crisp stem leaf sprouting beside the stalk.
-        drawLeaf(
-            in: &context,
-            origin: CGPoint(x: center.x + radius * 0.08, y: center.y - radius * 1.12),
-            angle: -0.52,
-            length: radius * 0.92,
-            width: radius * 0.36,
-            fill: palette.leafMid,
-            vein: nil)
-
-        // Subtle organic slightly wider-than-tall fruit silhouette.
-        let w = radius * 2.08
-        let h = radius * 1.94
-        let bodyRect = CGRect(x: center.x - w * 0.5, y: center.y - h * 0.5, width: w, height: h)
-        let sunColor = heirloom ? palette.heirloomSun : palette.fruitSun
-        let deepColor = heirloom ? palette.heirloomDeep : palette.fruit
-
-        context.fill(
-            Path(ellipseIn: bodyRect),
-            with: .radialGradient(
-                Gradient(colors: [sunColor, deepColor]),
-                center: CGPoint(x: center.x + radius * 0.28, y: center.y - radius * 0.28),
-                startRadius: 0,
-                endRadius: radius * 1.28))
-        context.stroke(
-            Path(ellipseIn: bodyRect),
-            with: .color(heirloom ? palette.heirloomBorder : palette.fruitBorder),
-            lineWidth: 0.5)
-
-        // Specular highlight toward upper-right sun + tiny calyx dimple at base.
-        let glintR = radius * 0.27
-        let glintRect = CGRect(
-            x: center.x + radius * 0.16,
-            y: center.y - radius * 0.52,
-            width: glintR * 2,
-            height: glintR * 2)
-        context.fill(Path(ellipseIn: glintRect), with: .color(palette.fruitHighlight))
-
-        let calyxR = max(0.55, radius * 0.13)
-        let calyxRect = CGRect(x: center.x - calyxR, y: center.y + radius * 0.80, width: calyxR * 2, height: calyxR)
-        context.fill(Path(ellipseIn: calyxRect), with: .color(palette.fruitBorder.opacity(0.75)))
-    }
-
     private func balancedSpanOrder(_ nodes: [KkTreeCanopyNode]) -> [KkTreeCanopyNode] {
         nodes.sorted {
-            if abs($0.point.x - $1.point.x) > 0.5 { return $0.point.x < $1.point.x }
+            if $0.point.x != $1.point.x { return $0.point.x < $1.point.x }
             return $0.point.y < $1.point.y
         }
     }
@@ -809,237 +548,5 @@ struct KkReadingTreeCanvas: View {
             indices.append(raw)
         }
         return indices
-    }
-}
-
-// MARK: - Palette
-
-struct TreePalette {
-    let trunk: Color
-    let faintInk: Color
-    let groundLine: Color
-    let groundWash: Color
-    let leafDark: Color
-    let leafMid: Color
-    let leafLight: Color
-    let budTip: Color
-    let blossom: Color
-    let blossomCore: Color
-    let blossomStamen: Color
-    let youngFruitLight: Color
-    let youngFruit: Color
-    let youngFruitBorder: Color
-    let ripeningBase: Color
-    let ripeningAmber: Color
-    let ripeningBlush: Color
-    let ripeningBorder: Color
-    let fruitSun: Color
-    let fruit: Color
-    let fruitBorder: Color
-    let fruitHighlight: Color
-    let heirloomSun: Color
-    let heirloomDeep: Color
-    let heirloomBorder: Color
-    let celestialHalo: Color
-    let celestialCore: Color
-    let fullMoonCore: Color
-    let paperHighlight: Color
-    let birdBody: Color
-    let birdWing: Color
-    let birdTail: Color
-    let birdBeak: Color
-    let soundWave: Color
-    let snowAccent: Color
-    let festiveRed: Color
-    let festiveGold: Color
-    let festiveBlue: Color
-
-    init(scheme: ColorScheme, isFullColor: Bool, atmosphere: KkTreeAtmosphere = .standard) {
-        if !isFullColor {
-            trunk = Color.primary.opacity(0.86)
-            faintInk = Color.primary.opacity(0.45)
-            groundLine = Color.primary.opacity(0.55)
-            groundWash = Color.primary.opacity(0.08)
-            leafDark = Color.primary.opacity(0.42)
-            leafMid = Color.primary.opacity(0.30)
-            leafLight = Color.primary.opacity(0.20)
-            budTip = Color.primary.opacity(0.62)
-            blossom = Color.primary.opacity(0.55)
-            blossomCore = Color.primary.opacity(0.90)
-            blossomStamen = Color.primary.opacity(0.70)
-            youngFruitLight = Color.primary.opacity(0.36)
-            youngFruit = Color.primary.opacity(0.52)
-            youngFruitBorder = Color.primary.opacity(0.75)
-            ripeningBase = Color.primary.opacity(0.56)
-            ripeningAmber = Color.primary.opacity(0.68)
-            ripeningBlush = Color.primary.opacity(0.76)
-            ripeningBorder = Color.primary.opacity(0.84)
-            fruitSun = Color.primary.opacity(0.72)
-            fruit = Color.primary.opacity(0.88)
-            fruitBorder = Color.primary.opacity(0.95)
-            fruitHighlight = Color.primary.opacity(0.25)
-            heirloomSun = Color.primary.opacity(0.80)
-            heirloomDeep = Color.primary.opacity(0.95)
-            heirloomBorder = Color.primary.opacity(0.98)
-            celestialHalo = scheme == .dark ? Color.primary.opacity(0.14) : Color.primary.opacity(0.12)
-            celestialCore = scheme == .dark ? Color.primary.opacity(0.65) : Color.primary.opacity(0.30)
-            fullMoonCore = Color.primary.opacity(0.45)
-            paperHighlight = Color.primary.opacity(0.28)
-            birdBody = Color.primary.opacity(0.76)
-            birdWing = Color.primary.opacity(0.42)
-            birdTail = Color.primary.opacity(0.65)
-            birdBeak = Color.primary.opacity(0.88)
-            soundWave = Color.primary.opacity(0.58)
-            snowAccent = Color.primary.opacity(0.35)
-            festiveRed = Color.primary.opacity(0.72)
-            festiveGold = Color.primary.opacity(0.52)
-            festiveBlue = Color.primary.opacity(0.60)
-            return
-        }
-
-        let isDark = scheme == .dark
-        let seasonalLeaves: (Color, Color, Color)
-        if !atmosphere.enabled {
-            seasonalLeaves = isDark
-                ? (
-                    Color(red: 0.34, green: 0.50, blue: 0.39).opacity(0.88),
-                    Color(red: 0.46, green: 0.62, blue: 0.50).opacity(0.86),
-                    Color(red: 0.59, green: 0.73, blue: 0.61).opacity(0.84)
-                )
-                : (
-                    Color(red: 0.28, green: 0.43, blue: 0.33).opacity(0.88),
-                    Color(red: 0.40, green: 0.55, blue: 0.44).opacity(0.86),
-                    Color(red: 0.54, green: 0.67, blue: 0.56).opacity(0.84)
-                )
-        } else {
-            switch atmosphere.season {
-            case .spring:
-                seasonalLeaves = isDark
-                    ? (
-                        Color(red: 0.36, green: 0.56, blue: 0.38).opacity(0.88),
-                        Color(red: 0.52, green: 0.70, blue: 0.48).opacity(0.86),
-                        Color(red: 0.69, green: 0.80, blue: 0.58).opacity(0.84)
-                    )
-                    : (
-                        Color(red: 0.31, green: 0.50, blue: 0.33).opacity(0.88),
-                        Color(red: 0.46, green: 0.65, blue: 0.44).opacity(0.86),
-                        Color(red: 0.63, green: 0.77, blue: 0.56).opacity(0.84)
-                    )
-            case .summer:
-                seasonalLeaves = isDark
-                    ? (
-                        Color(red: 0.34, green: 0.50, blue: 0.39).opacity(0.88),
-                        Color(red: 0.46, green: 0.62, blue: 0.50).opacity(0.86),
-                        Color(red: 0.59, green: 0.73, blue: 0.61).opacity(0.84)
-                    )
-                    : (
-                        Color(red: 0.28, green: 0.43, blue: 0.33).opacity(0.88),
-                        Color(red: 0.40, green: 0.55, blue: 0.44).opacity(0.86),
-                        Color(red: 0.54, green: 0.67, blue: 0.56).opacity(0.84)
-                    )
-            case .autumn:
-                seasonalLeaves = isDark
-                    ? (
-                        Color(red: 0.66, green: 0.38, blue: 0.22).opacity(0.88),
-                        Color(red: 0.82, green: 0.54, blue: 0.25).opacity(0.86),
-                        Color(red: 0.90, green: 0.71, blue: 0.34).opacity(0.84)
-                    )
-                    : (
-                        Color(red: 0.58, green: 0.31, blue: 0.16).opacity(0.88),
-                        Color(red: 0.76, green: 0.47, blue: 0.19).opacity(0.86),
-                        Color(red: 0.86, green: 0.65, blue: 0.26).opacity(0.84)
-                    )
-            case .winter:
-                seasonalLeaves = isDark
-                    ? (
-                        Color(red: 0.24, green: 0.38, blue: 0.35).opacity(0.88),
-                        Color(red: 0.34, green: 0.48, blue: 0.45).opacity(0.86),
-                        Color(red: 0.48, green: 0.60, blue: 0.58).opacity(0.84)
-                    )
-                    : (
-                        Color(red: 0.20, green: 0.33, blue: 0.31).opacity(0.88),
-                        Color(red: 0.31, green: 0.44, blue: 0.41).opacity(0.86),
-                        Color(red: 0.45, green: 0.56, blue: 0.54).opacity(0.84)
-                    )
-            }
-        }
-
-        leafDark = seasonalLeaves.0
-        leafMid = seasonalLeaves.1
-        leafLight = seasonalLeaves.2
-
-        if isDark {
-            trunk = Color(red: 0.78, green: 0.76, blue: 0.71)
-            faintInk = KkTheme.faintInk(scheme)
-            groundLine = Color.white.opacity(0.28)
-            groundWash = Color.white.opacity(0.05)
-            budTip = Color(red: 0.96, green: 0.72, blue: 0.72).opacity(0.98)
-            blossom = Color(red: 0.98, green: 0.90, blue: 0.87).opacity(0.98)
-            blossomCore = Color(red: 0.90, green: 0.65, blue: 0.36)
-            blossomStamen = Color(red: 1.00, green: 0.87, blue: 0.54)
-            youngFruitLight = Color(red: 0.80, green: 0.90, blue: 0.44)
-            youngFruit = Color(red: 0.57, green: 0.75, blue: 0.32)
-            youngFruitBorder = Color(red: 0.32, green: 0.48, blue: 0.18).opacity(0.85)
-            ripeningBase = Color(red: 0.86, green: 0.80, blue: 0.34)
-            ripeningAmber = Color(red: 0.95, green: 0.70, blue: 0.32)
-            ripeningBlush = Color(red: 0.94, green: 0.52, blue: 0.32)
-            ripeningBorder = Color(red: 0.65, green: 0.41, blue: 0.22).opacity(0.75)
-            fruitSun = Color(red: 0.94, green: 0.52, blue: 0.36)
-            fruit = Color(red: 0.83, green: 0.37, blue: 0.25)
-            fruitBorder = Color(red: 0.62, green: 0.25, blue: 0.17).opacity(0.80)
-            fruitHighlight = Color(red: 0.99, green: 0.84, blue: 0.73).opacity(0.78)
-            heirloomSun = Color(red: 0.95, green: 0.71, blue: 0.34)
-            heirloomDeep = Color(red: 0.77, green: 0.36, blue: 0.24)
-            heirloomBorder = Color(red: 0.56, green: 0.26, blue: 0.16).opacity(0.85)
-            celestialHalo = Color(red: 0.84, green: 0.88, blue: 0.96).opacity(0.18)
-            celestialCore = Color(red: 0.96, green: 0.94, blue: 0.84).opacity(0.90)
-            fullMoonCore = Color(red: 0.98, green: 0.93, blue: 0.74).opacity(0.94)
-            paperHighlight = Color(red: 0.12, green: 0.12, blue: 0.12).opacity(0.65)
-            birdBody = Color(red: 0.44, green: 0.68, blue: 0.74)
-            birdWing = Color(red: 0.88, green: 0.83, blue: 0.71).opacity(0.82)
-            birdTail = Color(red: 0.32, green: 0.54, blue: 0.60)
-            birdBeak = Color(red: 0.95, green: 0.72, blue: 0.34)
-            soundWave = Color(red: 0.58, green: 0.80, blue: 0.82)
-            snowAccent = Color(red: 0.92, green: 0.95, blue: 0.99)
-            festiveRed = Color(red: 0.88, green: 0.30, blue: 0.24)
-            festiveGold = Color(red: 0.96, green: 0.78, blue: 0.36)
-            festiveBlue = Color(red: 0.42, green: 0.64, blue: 0.92)
-        } else {
-            trunk = Color(red: 0.18, green: 0.16, blue: 0.14)
-            faintInk = KkTheme.faintInk(scheme)
-            groundLine = Color.black.opacity(0.26)
-            groundWash = Color.black.opacity(0.04)
-            budTip = Color(red: 0.92, green: 0.60, blue: 0.60).opacity(0.98)
-            blossom = Color(red: 0.98, green: 0.88, blue: 0.85).opacity(0.98)
-            blossomCore = Color(red: 0.86, green: 0.54, blue: 0.26)
-            blossomStamen = Color(red: 0.99, green: 0.80, blue: 0.38)
-            youngFruitLight = Color(red: 0.76, green: 0.88, blue: 0.38)
-            youngFruit = Color(red: 0.51, green: 0.70, blue: 0.26)
-            youngFruitBorder = Color(red: 0.28, green: 0.44, blue: 0.14).opacity(0.84)
-            ripeningBase = Color(red: 0.84, green: 0.78, blue: 0.30)
-            ripeningAmber = Color(red: 0.94, green: 0.66, blue: 0.26)
-            ripeningBlush = Color(red: 0.90, green: 0.45, blue: 0.26)
-            ripeningBorder = Color(red: 0.60, green: 0.34, blue: 0.17).opacity(0.70)
-            fruitSun = Color(red: 0.90, green: 0.43, blue: 0.27)
-            fruit = Color(red: 0.75, green: 0.27, blue: 0.18)
-            fruitBorder = Color(red: 0.52, green: 0.18, blue: 0.11).opacity(0.72)
-            fruitHighlight = Color(red: 0.99, green: 0.84, blue: 0.74).opacity(0.88)
-            heirloomSun = Color(red: 0.91, green: 0.64, blue: 0.25)
-            heirloomDeep = Color(red: 0.70, green: 0.27, blue: 0.17)
-            heirloomBorder = Color(red: 0.49, green: 0.19, blue: 0.11).opacity(0.78)
-            celestialHalo = Color(red: 0.88, green: 0.70, blue: 0.38).opacity(0.22)
-            celestialCore = Color(red: 0.90, green: 0.68, blue: 0.32).opacity(0.62)
-            fullMoonCore = Color(red: 0.96, green: 0.83, blue: 0.46).opacity(0.82)
-            paperHighlight = Color.white.opacity(0.55)
-            birdBody = Color(red: 0.28, green: 0.51, blue: 0.58)
-            birdWing = Color(red: 0.85, green: 0.79, blue: 0.64).opacity(0.88)
-            birdTail = Color(red: 0.21, green: 0.40, blue: 0.47)
-            birdBeak = Color(red: 0.89, green: 0.57, blue: 0.24)
-            soundWave = Color(red: 0.28, green: 0.52, blue: 0.58)
-            snowAccent = Color(red: 0.94, green: 0.96, blue: 0.99)
-            festiveRed = Color(red: 0.78, green: 0.20, blue: 0.16)
-            festiveGold = Color(red: 0.89, green: 0.66, blue: 0.22)
-            festiveBlue = Color(red: 0.20, green: 0.41, blue: 0.73)
-        }
     }
 }

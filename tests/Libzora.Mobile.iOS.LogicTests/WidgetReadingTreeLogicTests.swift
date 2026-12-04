@@ -191,6 +191,29 @@ struct WidgetReadingTreeLogicTests {
                     check(sunDist >= skeleton.sun.clearanceRadius - 0.5,
                           "\(stage) canopy node clears sun disc (\(sunDist) vs \(skeleton.sun.clearanceRadius)) at \(canvasSize)")
                 }
+                for branch in skeleton.branches where branch.depth == stage.branchDepth && !branch.isDrooping {
+                    let matchingNodes = skeleton.canopyNodes.filter {
+                        !$0.isDrooping && $0.depth == branch.depth && $0.point == branch.end
+                    }
+                    check(matchingNodes.count == 1,
+                          "\(stage) records each terminal foliage anchor once, not twice")
+                }
+                for branch in skeleton.branches where branch.depth >= 3 && !branch.isDrooping {
+                    let length = hypot(branch.end.x - branch.start.x, branch.end.y - branch.start.y)
+                    check(length >= KkTreeSkeleton.viewport(in: canvasSize).unit * KkTreeSkeleton.treeScale * 0.018 - 0.0001,
+                          "\(stage) does not draw collapsed recursive forks at the crown rim")
+                }
+                for branch in skeleton.branches where branch.isDrooping {
+                    let descent = branch.end.y - branch.start.y
+                    check(descent > 0 && descent <= KkTreeSkeleton.viewport(in: canvasSize).unit * KkTreeSkeleton.treeScale * 0.065 + 0.0001,
+                          "\(stage) outer twigs form a short fringe, not long hanging tails")
+                    check(!skeleton.branches.contains { $0.isDrooping && $0.end == branch.start },
+                          "\(stage) does not cascade a second drooping branch below the first")
+                }
+                for node in skeleton.canopyNodes where node.isDrooping {
+                    check(skeleton.rootPoint.y - node.point.y >= skeleton.viewport.height * 0.10,
+                          "\(stage) hanging foliage anchors stay visibly above the ground")
+                }
                 let bounds = skeleton.canopyBounds
                 check(bounds.width >= previousCanopyWidth - 1.0,
                       "Canopy width grows across stages (\(stage) at \(canvasSize))")
@@ -199,8 +222,10 @@ struct WidgetReadingTreeLogicTests {
                 if stage.rawValue >= KkTreeStage.leafy.rawValue {
                     check(skeleton.hasDroopingBranches,
                           "\(stage) includes downward-drooping outer branches at \(canvasSize)")
-                    check(bounds.width >= skeleton.viewport.width * 0.56,
-                          "\(stage) spreads wide across the tree viewport instead of shooting straight up (\(bounds.width) vs \(skeleton.viewport.width))")
+                    check(bounds.width >= skeleton.viewport.width * 0.46 && bounds.width <= skeleton.viewport.width * 0.78,
+                          "\(stage) keeps a wide complete crown without filling the whole viewport")
+                    check(bounds.minY > skeleton.sun.center.y + skeleton.sun.coreRadius + skeleton.viewport.height * 0.025,
+                          "\(stage) crown sits below the sun in a separate sky band")
                 }
             }
         }
@@ -228,6 +253,59 @@ struct WidgetReadingTreeLogicTests {
             let mediumSunDx = (mediumSkeleton.sun.center.x - mediumSkeleton.viewport.minX) / mediumSkeleton.viewport.width
             check(abs(smallSunDx - mediumSunDx) < 0.001,
                   "\(stage) sun/moon placement matches across small and medium canvases")
+        }
+
+        // Flower paths must remain local to their center: the former absolute
+        // midpoint multiplier (0.55) stretched petals toward the lower-right.
+        for radius in [CGFloat(1.8), 3.2, 6.0] {
+            for rotation in [CGFloat(0.0), 0.55, 2.2] {
+                let reference = KkTreeBotanicalGeometry.blossomPetals(center: .zero, radius: radius, rotation: rotation)
+                check(reference.count == 5, "Blossom retains five petals")
+                for center in [CGPoint(x: 12, y: 20), CGPoint(x: 67, y: 64), CGPoint(x: 115, y: 101)] {
+                    let translated = KkTreeBotanicalGeometry.blossomPetals(center: center, radius: radius, rotation: rotation)
+                    for (original, petal) in zip(reference, translated) {
+                        let pairs = [(original.base, petal.base), (original.tip, petal.tip),
+                                     (original.control1, petal.control1), (original.control2, petal.control2)]
+                        for (point, moved) in pairs {
+                            check(abs(moved.x - center.x - point.x) < 0.0001
+                                  && abs(moved.y - center.y - point.y) < 0.0001,
+                                  "Petal geometry is translation-invariant at \(center)")
+                            check(hypot(moved.x - center.x, moved.y - center.y) <= radius * 1.15 + 0.0001,
+                                  "Petal and its controls stay inside the flower's local radius")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Expanded summer leaves keep their complete Bezier controls inside
+        // the viewport rather than clipping against a rectangular canvas edge.
+        let leafViewport = CGRect(x: 0, y: 0, width: 100, height: 100)
+        for angle in [CGFloat(-2.4), -0.2, 1.6] {
+            let bounds = KkTreeBotanicalGeometry.leafBounds(origin: CGPoint(x: 50, y: 50), angle: angle, length: 8, width: 4)
+            let moved = KkTreeBotanicalGeometry.leafBounds(origin: CGPoint(x: 60, y: 70), angle: angle, length: 8, width: 4)
+            check(leafViewport.contains(bounds), "Interior leaf remains fully inside its canvas")
+            check(abs(moved.minX - bounds.minX - 10) < 0.0001
+                  && abs(moved.minY - bounds.minY - 20) < 0.0001
+                  && abs(moved.width - bounds.width) < 0.0001 && abs(moved.height - bounds.height) < 0.0001,
+                  "Leaf bounds are translation-invariant")
+        }
+        let clippedLeaf = KkTreeBotanicalGeometry.leafBounds(origin: CGPoint(x: 2, y: 2), angle: -.pi * 0.75, length: 16, width: 6)
+        check(!leafViewport.contains(clippedLeaf), "Outward edge leaves are identified before drawing")
+
+        // Flower/fruit sizes and spacing scale uniformly with the same viewport
+        // as the branches, without fixed point-size floors in the Small widget.
+        let smallMetrics = KkTreeDrawingMetrics(unit: KkTreeSkeleton.viewport(in: smallSize).unit * KkTreeSkeleton.treeScale)
+        let mediumMetrics = KkTreeDrawingMetrics(unit: KkTreeSkeleton.viewport(in: mediumSize).unit * KkTreeSkeleton.treeScale)
+        let scaleRatio = KkTreeSkeleton.viewport(in: smallSize).scale / KkTreeSkeleton.viewport(in: mediumSize).scale
+        for (smallValue, mediumValue) in [
+            (smallMetrics.blossomRadius, mediumMetrics.blossomRadius),
+            (smallMetrics.fruitRadius, mediumMetrics.fruitRadius),
+            (smallMetrics.sproutFruitRadius, mediumMetrics.sproutFruitRadius),
+            (smallMetrics.accentSpacing, mediumMetrics.accentSpacing)
+        ] {
+            check(abs(smallValue / mediumValue - scaleRatio) < 0.0001,
+                  "Botanical ornament dimensions preserve the Small/Medium tree proportions")
         }
 
         // Night mode replaces the sun disc with a crescent moon vector path.
@@ -303,6 +381,116 @@ struct WidgetReadingTreeLogicTests {
               "Mid-Autumn with seasonal decorations enabled shows full moon")
         check(!KkTreeAtmosphere.resolve(for: gDate(2026, 12, 25), enabled: false).enabled,
               "Disabling seasonal decorations suppresses seasonal and festival overlays")
+
+        // Festival readability is based on distinct silhouettes and substantial
+        // canonical artwork, not one more 2pt dot on an arbitrary branch tip.
+        var festivalMotifs: Set<KkTreeFestivalMotif> = []
+        for festival in KkTreeFestival.allCases where festival != .none {
+            guard let scene = KkTreeFestivalScene.forFestival(festival) else {
+                fatalError("Missing festival composition: \(festival)")
+            }
+            festivalMotifs.insert(scene.motif)
+            check(CGRect(origin: .zero, size: KkTreeSkeleton.canonicalCanvasSize).contains(scene.primaryBounds),
+                  "\(festival) primary artwork stays inside the canonical canvas")
+            check(min(scene.primaryBounds.width, scene.primaryBounds.height) >= 23,
+                  "\(festival) primary artwork is large enough to read in a Small widget")
+            let small = scene.mappedBounds(in: smallSize)
+            let medium = scene.mappedBounds(in: mediumSize)
+            check(abs(small.width / medium.width - scaleRatio) < 0.0001
+                  && abs(small.height / medium.height - scaleRatio) < 0.0001,
+                  "\(festival) composition scales uniformly across widget sizes")
+        }
+        check(festivalMotifs.count == 16, "All 16 festivals have different semantic hero silhouettes")
+        check(KkTreeFestivalScene.forFestival(.none) == nil, "Ordinary days have no festival artwork")
+
+        // The actual tree carries the seasonal identity. Supporting atmosphere
+        // is deliberately bounded; no detached oversized leaf/flower/twig badges.
+        for term in KkTreeSolarTerm.allCases {
+            let scene = KkTreeSolarTermScene(term: term)
+            check((0...7).contains(scene.rainCount) && (0...2).contains(scene.breezeCount)
+                  && (0...4).contains(scene.fallingLeafCount) && (0...6).contains(scene.grassCount)
+                  && (0...4).contains(scene.wheatCount) && (0...9).contains(scene.snowCount)
+                  && (0...0.3).contains(scene.shadowLength),
+                  "\(term) atmosphere stays quiet and bounded around the tree")
+        }
+        check(KkTreeSolarTermScene(term: .startOfSpring).fallingLeafCount == 0
+              && KkTreeSolarTermScene(term: .springEquinox).fallingLeafCount == 0
+              && KkTreeSolarTermScene(term: .grainRain).fallingLeafCount == 0,
+              "Spring only grows buds and blooms on branches, without ground leaf/flower badges")
+        check(KkTreeSolarTermScene(term: .majorSnow).snowCount > KkTreeSolarTermScene(term: .minorSnow).snowCount,
+              "Winter snow varies without a giant snowflake icon")
+        check(KkTreeSolarTerm.majorSnow.phenology.snowCover >= KkTreeSolarTerm.minorSnow.phenology.snowCover * 3,
+              "Major Snow has a clearly heavier snow cover than Minor Snow")
+        var previousGold = 0.0
+        for term in [KkTreeSolarTerm.startOfAutumn, .endOfHeat, .whiteDew, .autumnEquinox, .coldDew, .frostDescent] {
+            let gold = term.autumnGoldFraction!
+            check(gold >= previousGold && gold <= 1, "Autumn gold fraction progresses rather than changing all at once")
+            previousGold = gold
+        }
+        check(KkTreeSolarTerm.springEquinox.autumnGoldFraction == nil, "Spring has no autumn recoloring")
+
+        // Every term changes the visible phenotype, not just the palette.
+        check(Set(KkTreeSolarTerm.allCases.map { $0.phenology }).count == 24,
+              "All 24 terms have distinct crown/leaf/bud/snow combinations")
+        let spring = KkTreeSolarTerm.springEquinox.phenology
+        let summer = KkTreeSolarTerm.summerSolstice.phenology
+        let autumn = KkTreeSolarTerm.autumnEquinox.phenology
+        let winter = KkTreeSolarTerm.majorSnow.phenology
+        let springLeaves = (0..<256).filter { spring.retainsFoliage(at: $0) }.count
+        let summerLeaves = (0..<256).filter { summer.retainsFoliage(at: $0) }.count
+        let autumnLeaves = (0..<256).filter { autumn.retainsFoliage(at: $0) }.count
+        let winterLeaves = (0..<256).filter { winter.retainsFoliage(at: $0) }.count
+        check(summerLeaves == 256 && winterLeaves < 30,
+              "Summer fills the canopy while winter genuinely exposes branches")
+        check(springLeaves < summerLeaves && autumnLeaves < summerLeaves && winterLeaves < springLeaves,
+              "Seasonal silhouettes differ even without color")
+        check(!winter.retainsFoliage(at: -1), "Invalid foliage index is safely ignored")
+        let growthBaseline = KkReadingTreeProfile(
+            totalSeconds: 240_000, todaySeconds: 1_200, streakDays: 4,
+            booksFinished: 6, annotationCount: 15, activeBookProgresses: [12, 64])
+        let baselineSkeleton = KkTreeSkeleton.generate(profile: growthBaseline, size: mediumSize)
+        for term in KkTreeSolarTerm.allCases {
+            let phenotype = term.phenology
+            check((0...1).contains(phenotype.foliageRetention) && (0.4...1.2).contains(phenotype.leafScale)
+                  && (0...1).contains(phenotype.snowCover) && (0...1).contains(phenotype.frost),
+                  "\(term) uses bounded botanical dimensions")
+            let atmosphere = KkTreeAtmosphere(season: term.season, festival: .none, enabled: true, solarTerm: term)
+            let seasonal = KkReadingTreeProfile(
+                totalSeconds: 240_000, todaySeconds: 1_200, streakDays: 4,
+                booksFinished: 6, annotationCount: 15, activeBookProgresses: [12, 64], atmosphere: atmosphere)
+            check(seasonal.stage == growthBaseline.stage && seasonal.stageProgress == growthBaseline.stageProgress
+                  && seasonal.remainingSecondsToNext == growthBaseline.remainingSecondsToNext
+                  && seasonal.accents == growthBaseline.accents && seasonal.foliageDensity == growthBaseline.foliageDensity,
+                  "\(term) changes appearance without reducing accumulated reading or flower/fruit achievements")
+            let geometry = KkTreeSkeleton.generate(profile: seasonal, size: mediumSize)
+            check(geometry.branches == baselineSkeleton.branches && geometry.canopyNodes == baselineSkeleton.canopyNodes,
+                  "\(term) retains the same grown tree under seasonal foliage")
+        }
+        let disabledWinter = KkTreeAtmosphere(season: .winter, festival: .christmas, enabled: false, solarTerm: .majorSnow)
+        check(disabledWinter.phenology == .evergreen && !disabledWinter.showsWinterSnow && !disabledWinter.showsFullMoon,
+              "Disabled atmosphere suppresses phenology and festival overlays consistently")
+        var shanghai = Calendar(identifier: .gregorian)
+        shanghai.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        var lunarShanghai = Calendar(identifier: .chinese)
+        lunarShanghai.timeZone = shanghai.timeZone
+        func localDate(_ year: Int, _ month: Int, _ day: Int) -> Date {
+            shanghai.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+        }
+        check(KkTreeAtmosphere.resolve(for: localDate(2026, 2, 3), calendar: shanghai).season == .winter
+              && KkTreeAtmosphere.resolve(for: localDate(2026, 2, 4), calendar: shanghai).season == .spring,
+              "Calendar tree season changes at Start of Spring, not a fixed March boundary")
+        let simultaneous = KkTreeAtmosphere.resolve(for: localDate(2020, 10, 1), calendar: shanghai)
+        check(Set(simultaneous.festivals) == Set([.midAutumn, .nationalDay]) && simultaneous.showsFullMoon,
+              "Coincident Mid-Autumn/National Day preserves both compositions and full moon")
+        let holidayOverlap = KkTreeAtmosphere.resolve(for: localDate(2025, 10, 6), calendar: shanghai)
+        check(Set(holidayOverlap.festivals) == Set([.midAutumn, .nationalDay]),
+              "National Day's festive week also preserves Mid-Autumn on October 6, 2025")
+        check(KkTreeFestival.resolve(for: localDate(2026, 3, 12), gregorian: shanghai, chinese: lunarShanghai) == .arborDay,
+              "Arbor Day has its own planted-sapling composition")
+        check(KkTreeFestival.resolve(for: localDate(2026, 5, 1), gregorian: shanghai, chinese: lunarShanghai) == .laborDay,
+              "Labor Day has its own grain-and-ribbon composition")
+        check(KkTreeFestival.resolve(for: localDate(2024, 4, 4), gregorian: shanghai, chinese: lunarShanghai) == .qingming,
+              "Qingming festival follows the astronomical term's local day in leap years")
 
         // Snapshot decoding stays backward-compatible when seasonalDecorations or listening fields are omitted.
         let legacyListeningSnapshotJson = """
