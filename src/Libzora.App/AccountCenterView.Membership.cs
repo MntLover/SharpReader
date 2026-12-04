@@ -120,7 +120,6 @@ public partial class AccountCenterView
         var expiring = tier == "trial" && member.FeatureExpiresAt is { } reminderAt
             && MemberEntitlements.TrialRenewalReminder(reminderAt, now) is not null;
         SetMembershipAppearance(tier);
-        TierBadgeText.Text = UiText.Get(MemberEntitlements.TierName(tier));
         MembershipSummary.Text = UiText.Get(tier switch
         {
             "trial" => "试用中 · 自备存储同步已解锁",
@@ -130,9 +129,6 @@ public partial class AccountCenterView
         MembershipHintText.Text = UiText.Get(tier is "trial" or "lifetime"
             ? "使用自己的 S3 / WebDAV，在多端同步书籍、阅读进度、书签和批注。"
             : "本地阅读、USB Kindle 同步、插件与自配 AI 接口永久免费。Free 不含多端同步。");
-        MembershipExpiryText.Text = tier == "trial" && member.FeatureExpiresAt is { } until
-            ? UiText.Get("试用至 {0:yyyy/MM/dd}", until.LocalDateTime)
-            : UiText.Get(tier == "lifetime" ? "永久有效" : expired ? "试用已到期" : "永久免费");
         ExpiryNoticeBorder.IsVisible = expired || expiring;
         ExpiryNoticeText.Text = expired
             ? MemberEntitlements.TrialExpiryMessage(member.FeatureExpiresAt!.Value, now)
@@ -164,8 +160,6 @@ public partial class AccountCenterView
         else
         {
             SetMembershipAppearance("free");
-            TierBadgeText.Text = UiText.Get("已登录");
-            MembershipExpiryText.Text = "";
             MembershipHintText.Text = "";
             MembershipSummary.Text = _membership is null
                 ? UiText.Get("账户已登录")
@@ -196,7 +190,7 @@ public partial class AccountCenterView
 
     private void SetMembershipAppearance(string tier)
     {
-        foreach (var control in new Control[] { AvatarBorder, MembershipAvatarIcon, TierBadgeBorder, TierBadgeText })
+        foreach (var control in new Control[] { AvatarBorder, MembershipAvatarIcon, TierBadgeBorder, MembershipSummary })
             AccountVisuals.SetTier(control, tier);
         MembershipAvatarIcon.Data = AccountVisuals.MembershipIcon(tier);
     }

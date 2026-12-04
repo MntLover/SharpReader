@@ -48,7 +48,9 @@ public sealed partial class SettingsTests
             var checks = handler.DeviceStatusChecks;
             Get<Button>("MembershipRefreshButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => handler.DeviceStatusChecks > checks && Get<StackPanel>("MembershipPanel").IsEnabled);
-            Assert.Equal("Free", Get<TextBlock>("TierBadgeText").Text);
+            Assert.Equal(UiText.Get("Free · 畅享本地阅读"), Get<TextBlock>("MembershipSummary").Text);
+            Assert.Contains("free", Get<Border>("TierBadgeBorder").Classes);
+            Assert.Contains("free", Get<TextBlock>("MembershipSummary").Classes);
             Assert.False(handler.LifetimeFeatures);
             Assert.Null(handler.TrialClaimedAt);
 
@@ -57,7 +59,9 @@ public sealed partial class SettingsTests
             checks = handler.DeviceStatusChecks;
             Get<Button>("MembershipRefreshButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await Until(() => handler.DeviceStatusChecks > checks && Get<StackPanel>("MembershipPanel").IsEnabled);
-            Assert.Equal(UiText.Get(MemberEntitlements.TierName("lifetime")), Get<TextBlock>("TierBadgeText").Text);
+            Assert.Equal(UiText.Get("永久买断 · 自备存储同步已解锁"), Get<TextBlock>("MembershipSummary").Text);
+            Assert.Contains("lifetime", Get<Border>("TierBadgeBorder").Classes);
+            Assert.Contains("lifetime", Get<TextBlock>("MembershipSummary").Classes);
             Assert.True(upgrades > 0);
             Assert.Equal(1, signIns);
             Assert.True(Get<Button>("MembershipRefreshButton").IsEnabled);
@@ -67,7 +71,9 @@ public sealed partial class SettingsTests
 
             handler.LifetimeFeatures = false;
             await page.RefreshAsync();
-            Assert.Equal("Free", Get<TextBlock>("TierBadgeText").Text);
+            Assert.Equal(UiText.Get("Free · 畅享本地阅读"), Get<TextBlock>("MembershipSummary").Text);
+            Assert.Contains("free", Get<Border>("TierBadgeBorder").Classes);
+            Assert.Contains("free", Get<TextBlock>("MembershipSummary").Classes);
             Assert.True(Get<Button>("MembershipRefreshButton").IsEnabled);
             Assert.True((await accounts.GetStatusAsync()).IsLoggedIn);
             Get<Button>("SignOutButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -105,7 +111,9 @@ public sealed partial class SettingsTests
             await Until(() => handler.DeviceStatusChecks > checks && page.FindControl<StackPanel>("MembershipPanel")!.IsEnabled);
             Assert.Equal(before, handler.ProExpiresAt);
             Assert.False(handler.LifetimeFeatures);
-            Assert.Equal(UiText.Get(MemberEntitlements.TierName("trial")), page.FindControl<TextBlock>("TierBadgeText")!.Text);
+            Assert.Equal(UiText.Get("试用中 · 自备存储同步已解锁"), page.FindControl<TextBlock>("MembershipSummary")!.Text);
+            Assert.Contains("trial", page.FindControl<Border>("TierBadgeBorder")!.Classes);
+            Assert.Contains("trial", page.FindControl<TextBlock>("MembershipSummary")!.Classes);
             AssertNoRetiredAccountRequests(handler);
             AssertAccountHasNoOfficialCloudControls(page);
         }
@@ -134,7 +142,9 @@ public sealed partial class SettingsTests
             Assert.True(page.FindControl<Button>("MembershipRefreshButton")!.IsEnabled);
             handler.LifetimeFeatures = true;
             await page.RefreshAsync();
-            Assert.Equal(UiText.Get(MemberEntitlements.TierName("lifetime")), page.FindControl<TextBlock>("TierBadgeText")!.Text);
+            Assert.Equal(UiText.Get("永久买断 · 自备存储同步已解锁"), page.FindControl<TextBlock>("MembershipSummary")!.Text);
+            Assert.Contains("lifetime", page.FindControl<Border>("TierBadgeBorder")!.Classes);
+            Assert.Contains("lifetime", page.FindControl<TextBlock>("MembershipSummary")!.Classes);
             Assert.Equal(0, signIns);
             Assert.Equal(settings, (await scope.Sync.LoadSettingsAsync()).Settings);
             Assert.True(page.FindControl<Button>("MembershipRefreshButton")!.IsEnabled);
@@ -160,14 +170,16 @@ public sealed partial class SettingsTests
             await Until(() => page.FindControl<StackPanel>("DeviceListPanel")!.Children.Count == 2 && page.FindControl<StackPanel>("MembershipPanel")!.IsEnabled);
             handler.Offline = true;
             await page.RefreshAsync();
-            Assert.Equal("Free", page.FindControl<TextBlock>("TierBadgeText")!.Text);
+            Assert.Equal(UiText.Get("Free · 畅享本地阅读"), page.FindControl<TextBlock>("MembershipSummary")!.Text);
+            Assert.Contains("free", page.FindControl<Border>("TierBadgeBorder")!.Classes);
             Assert.True((await accounts.GetStatusAsync()).IsLoggedIn);
             Assert.False(handler.LifetimeFeatures);
             Assert.True(page.FindControl<Button>("MembershipRefreshButton")!.IsEnabled);
             Assert.False(string.IsNullOrWhiteSpace(page.FindControl<TextBlock>("StatusText")!.Text));
             handler.Offline = false;
             await page.RefreshAsync();
-            Assert.Equal("Free", page.FindControl<TextBlock>("TierBadgeText")!.Text);
+            Assert.Equal(UiText.Get("Free · 畅享本地阅读"), page.FindControl<TextBlock>("MembershipSummary")!.Text);
+            Assert.Contains("free", page.FindControl<Border>("TierBadgeBorder")!.Classes);
             Assert.False(handler.LifetimeFeatures);
             AssertNoRetiredAccountRequests(handler);
             AssertNoRetiredAccountControls(page);
@@ -185,7 +197,7 @@ public sealed partial class SettingsTests
                      "PlanCardsGrid", "FreePlanCard", "FreePlanButton", "TrialCard", "TrialClaimButton",
                      "TrialStatusText", "LifetimePlanCard", "LifetimeRightsButton", "PlanEntitlementHintText",
                      "MembershipRetryButton", "MembershipPanelRetryButton", "MembershipStatusBanner", "MembershipStatus",
-                     "SignInSubtitle"
+                     "SignInSubtitle", "TierBadgeText", "MembershipExpiryText"
                  })
             Assert.Null(page.FindControl<Control>(name));
     }

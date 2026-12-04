@@ -223,18 +223,14 @@
                   <TextBlock Text="·" Classes="accountMuted" />
                   <TextBlock Name="AccountRegionText" Classes="accountMuted" />
                 </StackPanel>
-                <TextBlock Name="MembershipSummary" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding Text, ElementName=MembershipHintText}" />
+                <Border Name="TierBadgeBorder" Classes="accountTierBadge free" Padding="8,3" Margin="0,2,0,0"
+                        HorizontalAlignment="Left" ToolTip.Tip="{Binding Text, ElementName=MembershipHintText}">
+                  <TextBlock Name="MembershipSummary" Classes="accountTierName free" FontSize="12" FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis" />
+                </Border>
               </StackPanel>
               <StackPanel Name="AccountCardActions" Grid.Row="0" Grid.Column="2" Orientation="Horizontal" Spacing="10"
                           HorizontalAlignment="Right" VerticalAlignment="Center">
-                <StackPanel Spacing="3" VerticalAlignment="Center" HorizontalAlignment="Right">
-                  <Border Name="TierBadgeBorder" Classes="accountTierBadge free" Padding="8,3" HorizontalAlignment="Right">
-                    <TextBlock Name="TierBadgeText" Classes="accountTierName free" FontSize="12" FontWeight="SemiBold" />
-                  </Border>
-                  <TextBlock Name="MembershipExpiryText" Classes="accountMuted" FontSize="11" TextAlignment="Right"
-                             IsVisible="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
-                </StackPanel>
                 <Button Name="SignOutButton" Content="{DynamicResource Ui.Account.SignOut}" Classes="accountTextAction"
                         VerticalAlignment="Center" Click="OnSignOutClick" IsVisible="False" />
               </StackPanel>
