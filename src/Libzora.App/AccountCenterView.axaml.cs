@@ -31,10 +31,8 @@ public partial class AccountCenterView : UserControl, IDisposable
     {
         InitializeComponent();
         _registrationAvailable = false;
-        PresentPlanBenefits();
+        PresentAccountSubtitles();
         MembershipAvatarIcon.Data = AccountVisuals.User;
-        MembershipStatus.IsVisible = false;
-        MembershipStatusBanner.IsVisible = false;
         SizeChanged += (_, args) => ApplyResponsiveLayout(args.NewSize.Width);
         PresentMembershipState();
     }
@@ -45,7 +43,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         _registrationAvailable = registrationAvailable;
         _accounts = accounts;
         _membership = membership;
-        PresentPlanBenefits();
+        PresentAccountSubtitles();
         PresentMembershipState();
         accounts.DeviceInvalidated += OnDeviceInvalidated;
         UiText.LanguageChanged += OnLanguageChanged;
@@ -65,7 +63,6 @@ public partial class AccountCenterView : UserControl, IDisposable
     {
         CancelMembershipLoad();
         DevicesExpander.IsExpanded = false;
-        MembershipPlansExpander.IsExpanded = false;
         ClearPasswords();
         _registrationTimer?.Stop();
     }
@@ -83,11 +80,10 @@ public partial class AccountCenterView : UserControl, IDisposable
     private void OnLanguageChanged(object? sender, EventArgs e) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
         if (_lifetime.IsCancellationRequested) return;
-        PresentPlanBenefits();
+        PresentAccountSubtitles();
         if (_status is { } status) Present(status);
         if (_memberStatus is { } member) PresentMembership(member);
         PresentLoginMode();
-        PresentFeaturePlans();
         PresentMembershipState();
     });
 
@@ -137,17 +133,13 @@ public partial class AccountCenterView : UserControl, IDisposable
             _memberStatus = null;
             _membershipState = MembershipLoadState.Idle;
             _membershipError = "";
-            TrialClaimButton.IsEnabled = false;
-            TrialStatusText.IsVisible = false;
             ExpiryNoticeBorder.IsVisible = false;
             DeviceListPanel.Children.Clear();
             DeviceSlotsPanel.Children.Clear();
             DeviceCountText.Text = "";
             DeviceCapacityText.Text = "";
-            SetMembershipMessage("");
             ClearPasswords();
             DevicesExpander.IsExpanded = false;
-            MembershipPlansExpander.IsExpanded = false;
             ProfileExpander.IsExpanded = false;
             PasswordExpander.IsExpanded = false;
             AccountScrollViewer.ScrollToHome();
@@ -171,7 +163,6 @@ public partial class AccountCenterView : UserControl, IDisposable
         AccountRegionText.Text = UiText.Get(AccountRegions.DisplayName(status.Region));
         ProfileUsernameBox.Text = status.User?.Username ?? "";
         ProfileEmailBox.Text = status.User?.Email ?? "";
-        PresentFeaturePlans();
         PresentMembershipState();
         if (status.IsLoggedIn) ClearPasswords();
         PresentEmailVerification();
@@ -243,18 +234,7 @@ public partial class AccountCenterView : UserControl, IDisposable
         AccountCardActions.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         TierBadgeBorder.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         MembershipExpiryText.TextAlignment = narrowCard ? TextAlignment.Left : TextAlignment.Right;
-        Grid.SetRow(CloseAccountButton, narrowCard ? 1 : 0);
-        Grid.SetColumn(CloseAccountButton, narrowCard ? 0 : 1);
         CloseAccountButton.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-
-        var narrowPlans = width < 720;
-        PlanCardsGrid.ColumnDefinitions = new ColumnDefinitions(narrowPlans ? "*" : "*,*,*");
-        Grid.SetRow(FreePlanCard, 0);
-        Grid.SetColumn(FreePlanCard, 0);
-        Grid.SetRow(TrialCard, narrowPlans ? 1 : 0);
-        Grid.SetColumn(TrialCard, narrowPlans ? 0 : 1);
-        Grid.SetRow(LifetimePlanCard, narrowPlans ? 2 : 0);
-        Grid.SetColumn(LifetimePlanCard, narrowPlans ? 0 : 2);
 
         var narrowFields = width < 580;
         ProfileFieldsGrid.ColumnDefinitions = new ColumnDefinitions(narrowFields ? "*" : "*,*");
@@ -307,7 +287,6 @@ public partial class AccountCenterView : UserControl, IDisposable
     private void PresentLoginMode()
     {
         SignInHeading.IsVisible = !Register;
-        SignInSubtitle.IsVisible = !Register;
         RegisterHeading.IsVisible = Register;
         RegisterSubtitle.IsVisible = Register && _registrationAvailable;
         RegistrationNoticeBorder.IsVisible = Register && !_registrationAvailable;
