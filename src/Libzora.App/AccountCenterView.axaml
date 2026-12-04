@@ -365,28 +365,41 @@
             <TextBlock Text="{DynamicResource Ui.Account.ProfileSecurity}" Classes="accountGroupHeading" />
             <Expander Name="ProfileExpander" Classes="settingsExpander accountExpander compactHeader"
                       Header="{DynamicResource Ui.Account.EditProfile}" IsExpanded="False">
-              <StackPanel Spacing="10" Margin="0,4,0,0">
-                <Grid Name="ProfileFieldsGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
-                  <StackPanel Spacing="6"><TextBlock Text="{DynamicResource Ui.Account.Username}" FontSize="13" /><TextBox Name="ProfileUsernameBox" MaxLength="32" TextInputOptions.IsSensitive="True" /></StackPanel>
-                  <StackPanel Name="ProfileEmailFieldPanel" Grid.Row="0" Grid.Column="1" Spacing="6"><TextBlock Text="{DynamicResource Ui.Account.Email}" FontSize="13" /><TextBox Name="ProfileEmailBox" IsReadOnly="True" PlaceholderText="{DynamicResource Ui.Account.NoEmail}" TextInputOptions.IsSensitive="True" Background="{DynamicResource SoftHoverBrush}" Foreground="{DynamicResource MutedInkBrush}" /></StackPanel>
-                </Grid>
-                <TextBlock Text="{DynamicResource Ui.Account.UsernameHint}" Classes="accountMuted" FontSize="11" />
-                <StackPanel Spacing="6">
-                  <TextBlock Name="EmailVerifiedText" Classes="accountMuted" FontSize="11" TextWrapping="Wrap" />
-                  <Button Name="SendEmailCodeButton" Content="{DynamicResource Ui.Account.SendEmailCode}" Classes="accountTextAction"
-                          HorizontalAlignment="Left" Click="OnSendEmailCodeClick" IsVisible="False" />
-                  <StackPanel Name="EmailCodePanel" Orientation="Horizontal" Spacing="10" IsVisible="False">
-                    <TextBox Name="EmailCodeBox" MaxLength="8" Width="150" VerticalAlignment="Center"
-                             TextInputOptions.ContentType="Digits" TextInputOptions.AutoCapitalization="False"
-                             TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
-                    <Button Name="ConfirmEmailCodeButton" Content="{DynamicResource Ui.Account.ConfirmEmailCode}"
-                            Classes="settingsActionCancel" VerticalAlignment="Center" Click="OnConfirmEmailCodeClick" />
+              <StackPanel Spacing="12" Margin="0,4,0,0">
+                <Grid Name="ProfileFieldsGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="{DynamicResource Ui.Account.Username}" FontSize="13" />
+                    <TextBox Name="ProfileUsernameBox" MaxLength="32" TextInputOptions.IsSensitive="True"
+                             ToolTip.Tip="{DynamicResource Ui.Account.UsernameHint}" />
                   </StackPanel>
-                </StackPanel>
-                <TextBlock Text="{DynamicResource Ui.Account.EmailImmutable}" Classes="accountMuted" FontSize="11" />
-                <TextBlock Text="{DynamicResource Ui.Account.CurrentPassword}" FontSize="13" />
-                <TextBox Name="ProfilePasswordBox" PasswordChar="•" MaxLength="128" TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True" />
-                <Button Name="ProfileSaveButton" Content="{DynamicResource Ui.Account.SaveProfile}" Classes="settingsActionSave" HorizontalAlignment="Left" Click="OnProfileSaveClick" />
+                  <StackPanel Name="ProfileEmailFieldPanel" Grid.Row="0" Grid.Column="1" Spacing="6">
+                    <TextBlock Text="{DynamicResource Ui.Account.Email}" FontSize="13" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Name="ProfileEmailBox" IsReadOnly="True" PlaceholderText="{DynamicResource Ui.Account.NoEmail}"
+                               TextInputOptions.IsSensitive="True" Background="{DynamicResource SoftHoverBrush}"
+                               Foreground="{DynamicResource MutedInkBrush}" />
+                      <Button Name="SendEmailCodeButton" Grid.Column="1" Content="{DynamicResource Ui.Account.SendEmailCode}"
+                              Classes="accountInlineRetry" VerticalAlignment="Center" Click="OnSendEmailCodeClick" IsVisible="False"
+                              AutomationProperties.Name="{DynamicResource Ui.Account.SendEmailCode}" />
+                    </Grid>
+                    <StackPanel Name="EmailCodePanel" Orientation="Horizontal" Spacing="8" IsVisible="False">
+                      <TextBox Name="EmailCodeBox" MaxLength="8" Width="150" VerticalAlignment="Center"
+                               PlaceholderText="{DynamicResource Ui.Account.EmailCode}"
+                               TextInputOptions.ContentType="Digits" TextInputOptions.AutoCapitalization="False"
+                               TextInputOptions.ShowSuggestions="False" TextInputOptions.IsSensitive="True" />
+                      <Button Name="ConfirmEmailCodeButton" Content="{DynamicResource Ui.Account.ConfirmEmailCode}"
+                              Classes="accountInlineRetry" VerticalAlignment="Center" Click="OnConfirmEmailCodeClick" />
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+                <Grid Name="ProfileSubmitGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="10">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="{DynamicResource Ui.Account.CurrentPassword}" FontSize="13" />
+                    <TextBox Name="ProfilePasswordBox" PasswordChar="•" MaxLength="128" TextInputOptions.ContentType="Password" TextInputOptions.IsSensitive="True" />
+                  </StackPanel>
+                  <Button Name="ProfileSaveButton" Grid.Row="0" Grid.Column="1" Content="{DynamicResource Ui.Account.SaveProfile}"
+                          Classes="settingsActionSave" HorizontalAlignment="Left" VerticalAlignment="Bottom" Click="OnProfileSaveClick" />
+                </Grid>
               </StackPanel>
             </Expander>
             <Expander Name="PasswordExpander" Classes="settingsExpander accountExpander compactHeader"

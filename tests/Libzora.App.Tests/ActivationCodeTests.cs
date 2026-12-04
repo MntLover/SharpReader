@@ -197,7 +197,7 @@ public sealed partial class SettingsTests
                      "PlanCardsGrid", "FreePlanCard", "FreePlanButton", "TrialCard", "TrialClaimButton",
                      "TrialStatusText", "LifetimePlanCard", "LifetimeRightsButton", "PlanEntitlementHintText",
                      "MembershipRetryButton", "MembershipPanelRetryButton", "MembershipStatusBanner", "MembershipStatus",
-                     "SignInSubtitle", "TierBadgeText", "MembershipExpiryText"
+                     "SignInSubtitle", "TierBadgeText", "MembershipExpiryText", "EmailVerifiedText"
                  })
             Assert.Null(page.FindControl<Control>(name));
     }

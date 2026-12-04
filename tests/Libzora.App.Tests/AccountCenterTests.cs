@@ -1027,6 +1027,60 @@ public sealed partial class SettingsTests
         }
     });
 
+    [Fact]
+    public Task DesktopProfileExpanderOrganizesFieldsWithoutClutterAndKeepsVerificationInline() => Run(async () =>
+    {
+        await using var scope = await TestWindow.Create();
+        var app = (Libzora.App)Application.Current!;
+        using var handler = new MembershipHttpHandler { LifetimeFeatures = false };
+        using var http = new HttpClient(handler);
+        using var accounts = new AccountService(scope.Paths, new AccountTestProtector(), http);
+        await accounts.SignInAsync(AccountService.DefaultServerUrl, handler.User.Username, MembershipHttpHandler.Password, email: handler.User.Email);
+        scope.Window.Width = 1200;
+        scope.Window.Height = 780;
+        var page = new AccountCenterView(accounts, new DeviceMembershipService(accounts));
+        T Get<T>(string name) where T : Control => page.FindControl<T>(name)!;
+        try
+        {
+            MountAccountCenter(scope, page);
+            await Until(() => Get<StackPanel>("DeviceListPanel").Children.Count == 2 && Get<StackPanel>("MembershipPanel").IsEnabled);
+            Get<Expander>("ProfileExpander").IsExpanded = true;
+            await Render();
+
+            AssertNoRetiredAccountControls(page);
+            Assert.Equal(UiText.Get("3–32 位字母、数字、点、下划线或连字符"), ToolTip.GetTip(Get<TextBox>("ProfileUsernameBox"))?.ToString());
+            var emailTip = ToolTip.GetTip(Get<TextBox>("ProfileEmailBox"))?.ToString() ?? "";
+            Assert.Contains(UiText.Get("注册邮箱不可修改。"), emailTip);
+            Assert.Contains(UiText.Get("注册邮箱尚未验证。验证后可找回密码。"), emailTip);
+
+            var sendCodeButton = Get<Button>("SendEmailCodeButton");
+            Assert.True(sendCodeButton.IsVisible);
+            Assert.Contains(sendCodeButton, Get<StackPanel>("ProfileEmailFieldPanel").GetVisualDescendants());
+            Assert.Equal(UiText.Get("注册邮箱尚未验证。验证后可找回密码。"), ToolTip.GetTip(sendCodeButton)?.ToString());
+
+            Assert.Equal(2, Get<Grid>("ProfileFieldsGrid").ColumnDefinitions.Count);
+            Assert.Equal(2, Get<Grid>("ProfileSubmitGrid").ColumnDefinitions.Count);
+            Assert.Equal(0, Grid.GetRow(Get<Button>("ProfileSaveButton")));
+            Assert.Equal(1, Grid.GetColumn(Get<Button>("ProfileSaveButton")));
+            Capture(scope.Window, "desktop-account-profile-expanded");
+
+            scope.Window.MinWidth = 680;
+            scope.Window.Width = 760;
+            scope.Window.Height = 720;
+            await Render();
+            Assert.Single(Get<Grid>("ProfileFieldsGrid").ColumnDefinitions);
+            Assert.Single(Get<Grid>("ProfileSubmitGrid").ColumnDefinitions);
+            Assert.Equal(1, Grid.GetRow(Get<Button>("ProfileSaveButton")));
+            Assert.Equal(0, Grid.GetColumn(Get<Button>("ProfileSaveButton")));
+            Capture(scope.Window, "desktop-account-profile-narrow");
+        }
+        finally
+        {
+            UnmountAccountCenter(scope, page);
+            app.ApplyLanguage("zh-CN");
+        }
+    });
+
     private sealed class ConfigurableMembershipHandler(HttpMessageHandler inner) : DelegatingHandler(inner)
     {
         public bool ReturnMembershipNotFound { get; set; }
