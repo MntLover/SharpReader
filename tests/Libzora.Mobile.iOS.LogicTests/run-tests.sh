@@ -45,9 +45,21 @@ xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
   "$root/src/Libzora.Widgets/Shared/WidgetModels.swift" \
   "$root/src/Libzora.Widgets/Shared/WidgetContinueBooksLayout.swift" \
   "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeModel.swift" \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeGeometry.swift" \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeBotanicalGeometry.swift" \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeSolarTerms.swift" \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreePhenology.swift" \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeFestivalLayout.swift" \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeSolarTermScene.swift" \
   "$root/tests/Libzora.Mobile.iOS.LogicTests/WidgetReadingTreeLogicTests.swift" \
   -o "$output/widget-tree-tests"
 "$output/widget-tree-tests"
+
+xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
+  "$root/src/Libzora.Widgets/Shared/WidgetReadingTreeSolarTerms.swift" \
+  "$root/tests/Libzora.Mobile.iOS.LogicTests/WidgetSolarTermLogicTests.swift" \
+  -o "$output/widget-solar-term-tests"
+"$output/widget-solar-term-tests"
 
 xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
   "$root/src/Libzora.Mobile.iOS/NativeUI/NativeMarkdownParser.swift" \

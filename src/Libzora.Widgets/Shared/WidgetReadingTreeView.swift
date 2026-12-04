@@ -5,20 +5,11 @@ struct KkReadingTreeWidgetView: View {
     let entry: KkEntry
     @Environment(\.widgetFamily) private var family
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var lang: WidgetLanguage { WidgetLocalization.current }
     private var snapshot: KkSnapshot { entry.snapshot ?? KkSnapshot.sample(language: lang) }
     private var profile: KkReadingTreeProfile {
         KkReadingTreeProfile(snapshot: snapshot, date: entry.date, isPreview: entry.isPlaceholder || !entry.hasData)
-    }
-    private var isFullColor: Bool { renderingMode == .fullColor }
-    private var streakDotColor: Color {
-        let active = profile.streakDays > 0 || profile.hasReadToday
-        if isFullColor {
-            return active ? KkTheme.treeLeafAccent(scheme) : KkTheme.faintInk(scheme)
-        }
-        return Color.primary.opacity(active ? 0.75 : 0.4)
     }
 
     var body: some View {
@@ -95,7 +86,7 @@ struct KkReadingTreeWidgetView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.68)
                     Spacer(minLength: 6)
-                    vitalityBadge
+                    streakLabel
                 }
 
                 Spacer(minLength: 4)
@@ -159,21 +150,13 @@ struct KkReadingTreeWidgetView: View {
         .padding(.vertical, 13)
     }
 
-    private var vitalityBadge: some View {
-        HStack(spacing: 3.5) {
-            Circle()
-                .fill(streakDotColor)
-                .frame(width: 5, height: 5)
-            Text(WidgetLocalization.streakBadge(profile.streakDays, lang))
-                .kkLabelFont(9.5, weight: .medium)
-                .foregroundStyle(KkTheme.secondaryInk(scheme))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-        }
-        .layoutPriority(1)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2.5)
-        .background(KkTheme.track(scheme), in: Capsule())
+    private var streakLabel: some View {
+        Text(WidgetLocalization.streakBadge(profile.streakDays, lang))
+            .kkLabelFont(9.5, weight: .medium)
+            .foregroundStyle(KkTheme.secondaryInk(scheme))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .layoutPriority(1)
     }
 }
