@@ -232,8 +232,6 @@ public partial class AccountCenterView : UserControl, IDisposable
         Grid.SetColumn(AccountCardActions, narrowCard ? 1 : 2);
         Grid.SetColumnSpan(AccountCardActions, narrowCard ? 2 : 1);
         AccountCardActions.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        TierBadgeBorder.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        MembershipExpiryText.TextAlignment = narrowCard ? TextAlignment.Left : TextAlignment.Right;
         CloseAccountButton.HorizontalAlignment = narrowCard ? HorizontalAlignment.Left : HorizontalAlignment.Right;
 
         var narrowFields = width < 580;
