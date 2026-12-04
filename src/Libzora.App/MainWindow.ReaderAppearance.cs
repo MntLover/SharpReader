@@ -115,6 +115,13 @@ public partial class MainWindow
         var appearance = CurrentReaderAppearance;
         var pureBlack = IsReaderMangaBlackCanvas;
         ReaderAppearanceResources.Populate(Resources, appearance, pureBlack);
+        if (_readerWindow is { } readerWindow)
+        {
+            // The independent reader window owns its own title chrome, so its
+            // resource scope must track the reader palette too.
+            ReaderAppearanceResources.Populate(readerWindow.Resources, appearance, pureBlack);
+            ReaderAppearanceResources.PopulateControls(readerWindow.Resources, appearance, pureBlack);
+        }
         ApplyReaderTocFontSize();
         ReaderAppearanceResources.PopulateControls(ReaderThemeScope.Resources, appearance, pureBlack);
         ReaderThemeScope.RequestedThemeVariant = (appearance.Theme == ReaderTheme.Ink || pureBlack)

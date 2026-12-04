@@ -1,0 +1,100 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="Libzora.ReaderWindow"
+        Title="Libzora"
+        Width="1294"
+        Height="799.736"
+        MinWidth="720"
+        MinHeight="480"
+        WindowStartupLocation="Manual"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        UseLayoutRounding="True"
+        ShowInTaskbar="True"
+        WindowDecorations="None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1">
+
+    <Window.Resources>
+        <!-- Zen owns its caption controls; omit Fluent's fullscreen popover. -->
+        <ControlTheme x:Key="ReaderZenWindowDecorations" TargetType="chrome:WindowDrawnDecorations">
+            <Setter Property="Template">
+                <WindowDrawnDecorationsTemplate>
+                    <chrome:WindowDrawnDecorationsContent />
+                </WindowDrawnDecorationsTemplate>
+            </Setter>
+        </ControlTheme>
+    </Window.Resources>
+
+    <Grid x:Name="ReaderWindowRoot" Background="{DynamicResource ReaderPageBrush}">
+        <!-- The reader surface handed over by MainWindow at startup. -->
+        <ContentControl x:Name="ReaderContentHost"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch" />
+
+        <!-- Window chrome for the independent reader window. Zen mode hides
+             this row and uses the fullscreen reader surface directly. -->
+        <Grid x:Name="ReaderWindowChrome"
+              Classes="readerChrome"
+              Height="38"
+              VerticalAlignment="Top"
+              ColumnDefinitions="*,Auto"
+              Background="{DynamicResource ReaderPageBrush}"
+              ZIndex="50">
+            <Border x:Name="ReaderWindowDragRegion"
+                    Background="Transparent"
+                    PointerPressed="ReaderWindowDragRegion_PointerPressed" />
+            <StackPanel x:Name="ReaderWindowCaptionButtons"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="0">
+                <Button x:Name="ReaderWindowMinimizeButton"
+                        Classes="caption"
+                        Width="46"
+                        Height="38"
+                        Padding="0"
+                        AutomationProperties.Name="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
+                        Click="ReaderWindowMinimizeButton_Click">
+                    <Path Data="M 0,5 H 10" />
+                </Button>
+                <Button x:Name="ReaderWindowMaximizeButton"
+                        Classes="caption"
+                        Width="46"
+                        Height="38"
+                        Padding="0"
+                        AutomationProperties.Name="{DynamicResource Ui.Auto.82C4AA13B7CA109E}"
+                        Click="ReaderWindowMaximizeButton_Click">
+                    <Path x:Name="ReaderWindowMaximizeGlyph" Data="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z" />
+                </Button>
+                <Button x:Name="ReaderWindowCloseButton"
+                        Classes="caption"
+                        Width="46"
+                        Height="38"
+                        Padding="0"
+                        AutomationProperties.Name="{DynamicResource Ui.Auto.3FD47EDCE45B3603}"
+                        Click="ReaderWindowCloseButton_Click">
+                    <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Border x:Name="ReaderWindowFrame"
+                BorderBrush="{DynamicResource ReaderInkBrush}"
+                BorderThickness="1"
+                IsHitTestVisible="False"
+                ZIndex="1000" />
+
+        <!-- Invisible resize handles; the window is borderless. -->
+        <Grid x:Name="ReaderWindowResizeLayer">
+            <Rectangle Fill="Transparent" Width="8" HorizontalAlignment="Left" Cursor="SizeWestEast" Tag="Left" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Width="8" HorizontalAlignment="Right" Cursor="SizeWestEast" Tag="Right" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Height="8" VerticalAlignment="Top" Cursor="SizeNorthSouth" Tag="Top" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Height="8" VerticalAlignment="Bottom" Cursor="SizeNorthSouth" Tag="Bottom" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner" Tag="TopLeft" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner" Tag="TopRight" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner" Tag="BottomLeft" PointerPressed="ReaderWindowResize_PointerPressed" />
+            <Rectangle Fill="Transparent" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner" Tag="BottomRight" PointerPressed="ReaderWindowResize_PointerPressed" />
+        </Grid>
+    </Grid>
+</Window>

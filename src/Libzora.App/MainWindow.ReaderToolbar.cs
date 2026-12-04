@@ -349,9 +349,11 @@ public partial class MainWindow
     {
         if (!_readerZenMode)
         {
-            _readerWindowStateBeforeZen = WindowState;
-            _readerWindowDecorationsThemeBeforeZen = WindowDecorationsTheme;
-            WindowDecorationsTheme = (Avalonia.Styling.ControlTheme)Resources["ReaderZenWindowDecorations"]!;
+            var readerChromeWindow = ReaderChromeWindow;
+            _readerWindowStateBeforeZen = readerChromeWindow.WindowState;
+            _readerWindowDecorationsThemeBeforeZen = readerChromeWindow.WindowDecorationsTheme;
+            readerChromeWindow.WindowDecorationsTheme =
+                readerChromeWindow.Resources["ReaderZenWindowDecorations"] as Avalonia.Styling.ControlTheme;
             _readerAssistantVisibleBeforeZen = ReaderAssistantPanel.IsVisible;
             _readerTocExpandedBeforeZen = ReaderTocPanel.IsVisible;
             _readerTocMinimalBeforeZen = ReaderTocCompactPanel.IsVisible;
@@ -359,9 +361,9 @@ public partial class MainWindow
             _readerZenMode = true;
             // True fullscreen hides the taskbar. The empty decorations theme
             // removes Fluent's separate fullscreen caption popover.
-            ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaTitleBarHeightHint = 0;
-            WindowState = WindowState.FullScreen;
+            readerChromeWindow.ExtendClientAreaToDecorationsHint = true;
+            readerChromeWindow.ExtendClientAreaTitleBarHeightHint = 0;
+            readerChromeWindow.WindowState = WindowState.FullScreen;
             ApplyReaderZenWindowChrome();
             Dispatcher.UIThread.Post(
                 ApplyReaderZenWindowChrome,
@@ -451,18 +453,20 @@ public partial class MainWindow
     private void ExitReaderZenModeCore()
     {
         if (!_readerZenMode) return;
-        WindowState = _readerWindowStateBeforeZen;
-        WindowDecorationsTheme = _readerWindowDecorationsThemeBeforeZen;
+        var readerChromeWindow = ReaderChromeWindow;
+        readerChromeWindow.WindowState = _readerWindowStateBeforeZen;
+        readerChromeWindow.WindowDecorationsTheme = _readerWindowDecorationsThemeBeforeZen;
         // macOS restores its native traffic lights together with the title
         // row; Windows/Linux keep the self-drawn borderless frame.
-        ExtendClientAreaToDecorationsHint = MacTrafficLights.IsSupported;
-        ExtendClientAreaTitleBarHeightHint = MacTrafficLights.IsSupported
+        readerChromeWindow.ExtendClientAreaToDecorationsHint = MacTrafficLights.IsSupported;
+        readerChromeWindow.ExtendClientAreaTitleBarHeightHint = MacTrafficLights.IsSupported
             ? MacTrafficLights.TitleBarHeight
             : -1;
-        WindowDecorations = MacTrafficLights.IsSupported
+        readerChromeWindow.WindowDecorations = MacTrafficLights.IsSupported
             ? Avalonia.Controls.WindowDecorations.Full
             : Avalonia.Controls.WindowDecorations.None;
         _readerZenMode = false;
+        _readerWindow?.ShowReaderChrome(true);
         RestoreReaderWindowChromeAfterZen();
         ReaderWindowTitleBar.IsVisible = true;
         ReaderTocPanel.IsVisible = false;

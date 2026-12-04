@@ -233,7 +233,7 @@ public partial class MainWindow
             return;
         }
 
-        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        var handle = ReaderChromeWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         if (handle == IntPtr.Zero
             || !GetCursorPos(out var cursor)
             || !GetWindowRect(handle, out var window))
@@ -241,7 +241,7 @@ public partial class MainWindow
             return;
         }
 
-        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1d;
+        var scaling = ReaderTopLevel?.RenderScaling ?? 1d;
         if (_readerZenMode)
         {
             var activationWidth = ReaderZenActivationWidth * scaling;
@@ -349,10 +349,11 @@ public partial class MainWindow
         // the Windows build. ReaderZenControlsPopup remains independent and
         // continues to provide the custom zen exit row.
         ReaderWindowTitleBar.IsVisible = false;
+        _readerWindow?.ShowReaderChrome(false);
         // AppKit needs the native titled window to complete its fullscreen
         // transition. Fullscreen itself hides the native title bar and lights.
         if (!OperatingSystem.IsMacOS())
-            WindowDecorations = Avalonia.Controls.WindowDecorations.None;
+            ReaderChromeWindow.WindowDecorations = Avalonia.Controls.WindowDecorations.None;
 
         // FullScreen/Maximized can cause Windows to restore the native
         // overlapped-window styles after Avalonia has applied
@@ -361,7 +362,7 @@ public partial class MainWindow
         // only WS_CAPTION is insufficient: WS_SYSMENU plus the box styles can
         // still leave a thin native row with the window title and buttons.
         if (!OperatingSystem.IsWindows()) return;
-        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        var handle = ReaderChromeWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         if (handle == IntPtr.Zero) return;
         var style = GetReaderWindowStyle(handle, ReaderWindowStyleIndex);
         var zenStyle = style & ~ReaderWindowZenNativeChromeStyles;
@@ -387,7 +388,7 @@ public partial class MainWindow
     {
         if (!OperatingSystem.IsWindows() || _readerWindowStyleBeforeZen.HasValue)
             return;
-        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        var handle = ReaderChromeWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         if (handle != IntPtr.Zero)
             _readerWindowStyleBeforeZen = GetReaderWindowStyle(handle, ReaderWindowStyleIndex);
     }
@@ -433,7 +434,7 @@ public partial class MainWindow
         _readerWindowStyleBeforeZen = null;
         if (originalStyle is not { } style) return;
 
-        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        var handle = ReaderChromeWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
         if (handle == IntPtr.Zero) return;
         SetReaderWindowStyle(handle, ReaderWindowStyleIndex, style);
         SetWindowPos(
@@ -461,6 +462,8 @@ public partial class MainWindow
         ReaderZenTitleTocButton.IsVisible = false;
         ReaderZenTitleExitButton.IsVisible = false;
         SetWindowsCaptionButtonsVisible(visible);
+        _readerWindow?.ShowReaderChrome(visible);
+        _readerWindow?.ShowCaptionButtons(visible);
         if (_readerZenMode && visible)
         {
             // Anchor the fallback/native popup to the reader surface instead

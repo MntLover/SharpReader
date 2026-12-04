@@ -469,7 +469,7 @@ public partial class MainWindow
         _readerActivityClock = new ReadingActivityClock(now);
         _readerListeningClock = new ListeningActivityClock();
         _readerTimeAccumulator.Clear();
-        if (!IsActive)
+        if (!IsReaderActiveWindow)
             _readerActivityClock.Pause(now);
         if (_readerTts.State == TtsPlaybackState.Playing)
         {
@@ -480,7 +480,7 @@ public partial class MainWindow
 
     private void RecordReaderVisualActivity()
     {
-        if (!ReaderRoot.IsVisible || !IsActive || _readerListeningClock.IsPlaying) return;
+        if (!ReaderRoot.IsVisible || !IsReaderActiveWindow || _readerListeningClock.IsPlaying) return;
         var now = DateTimeOffset.UtcNow;
         _readerTimeAccumulator.Add(_readerActivityClock.CountUntil(now), _readerActivityClock.LastSlice);
         if (_readerTimeAccumulator.PendingTotalSeconds >= 30)
@@ -497,6 +497,9 @@ public partial class MainWindow
     private void OnReaderWindowDeactivated()
     {
         if (!ReaderRoot.IsVisible) return;
+        // The library window is hidden while a book is open; its deactivation
+        // must not pause reading time when the reader window still has focus.
+        if (_readerWindow?.IsActive == true) return;
         var now = DateTimeOffset.UtcNow;
         _readerTimeAccumulator.Add(_readerActivityClock.Pause(now), _readerActivityClock.LastSlice);
         if (_readerListeningClock.IsPlaying)
@@ -516,7 +519,7 @@ public partial class MainWindow
             _readerTimeAccumulator.Add(_readerActivityClock.Pause(now), _readerActivityClock.LastSlice);
             return;
         }
-        if (ReaderRoot.IsVisible && IsActive)
+        if (ReaderRoot.IsVisible && IsReaderActiveWindow)
             _readerActivityClock.Resume(now);
         if (state is TtsPlaybackState.Paused or TtsPlaybackState.Stopped or TtsPlaybackState.Error
             && _readerTimeAccumulator.PendingListeningSeconds > 0)

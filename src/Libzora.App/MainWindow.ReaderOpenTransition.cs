@@ -20,6 +20,9 @@ public partial class MainWindow
     /// </summary>
     private void StartReaderOpenTransition(BookCardViewModel card, BookFile? requestedFile)
     {
+        // While the reader lives in its own window there is no shared shelf
+        // surface to animate; the window is only visible once reading starts.
+        if (_readerWindow is { IsVisible: true }) return;
         if (_readerOpenTransition is not null || ReaderRoot.IsVisible)
             return;
 
@@ -117,6 +120,9 @@ public partial class MainWindow
     private ReaderBookTransitionState? PrepareReaderCloseTransition(BookCardViewModel? card)
     {
         ResetReaderOpenTransition();
+        // Closing happens across two windows; there is no shared shelf layer
+        // to glide the cover back onto.
+        if (_readerWindow is { IsVisible: true }) return null;
         if (!ReaderRoot.IsVisible || _lifetimeCancellation.IsCancellationRequested)
             return null;
 

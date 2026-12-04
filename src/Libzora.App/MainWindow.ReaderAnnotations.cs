@@ -490,7 +490,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(_readerPendingSelection)) return;
         try
         {
-            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard
+            var clipboard = ReaderTopLevel?.Clipboard
                 ?? throw new InvalidOperationException(T("当前窗口无法访问剪贴板。"));
             await clipboard.SetTextAsync(CurrentReaderHost is IPdfTextHost pdf
                 ? pdf.GetSelectedTextForCopy() : _readerPendingSelection);
@@ -697,7 +697,7 @@ public partial class MainWindow
         if (_readerBookCard is null) return;
         try
         {
-            var topLevel = TopLevel.GetTopLevel(this);
+            var topLevel = ReaderTopLevel;
             if (topLevel is null) return;
             var extension = markdown ? "md" : "txt";
             var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions

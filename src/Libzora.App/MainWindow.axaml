@@ -397,7 +397,7 @@
     <!-- The content reaches the client-area edges. Resize handles are layered
          over those edges instead of reserving a transparent outer gutter; on
          Windows that gutter can be composed as an opaque white strip. -->
-    <Grid>
+    <Grid x:Name="ShellOverlayHost">
         <Border x:Name="WindowShadowHost"
                 Margin="0"
                 Background="{DynamicResource PaperBrush}"
@@ -854,6 +854,13 @@
                 </Grid>
             </Border>
 
+            <!-- Right-hand Pages host. Each navigation destination lives here
+                 and is toggled by visibility; the sidebar on the left owns
+                 navigation, this container owns the active page. -->
+            <Grid x:Name="PageHost"
+                  Grid.Column="1"
+                  ColumnDefinitions="0,*"
+                  RowDefinitions="*">
             <ContentControl x:Name="AccountCenterHost" Grid.Column="1" IsVisible="False"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                             Background="Transparent" />
@@ -3650,6 +3657,7 @@
                         </StackPanel>
                     </Border>
                 </Grid>
+            </Grid>
             </Grid>
 
             <!-- Hidden progress adapter for legacy producers; displayed only in task history. -->

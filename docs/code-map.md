@@ -68,10 +68,32 @@ translations keyed by the Chinese source; edit those files, then regenerate.
 `MainWindow` is one partial class spread across files grouped by feature. Name
 pattern: `MainWindow.<Area><Aspect>.cs`.
 
+### Shell layout
+
+`MainWindow.axaml` root grid `ShellOverlayHost` hosts the borderless
+`WindowShadowHost` chrome. Inside it, `LibraryRoot` is the two-pane shell:
+`LibrarySidebar` on the left and `PageHost` on the right. Every navigation
+destination (`LibraryWorkspace`, `DevicePage`, `DeviceResourcePage`,
+`ReadingMaterialsPage`, `ReadingDashboardPage`, `SettingsPage`,
+`AccountCenterHost`) is a child of `PageHost` and is toggled by visibility.
+Keep new pages inside `PageHost` rather than adding siblings to `LibraryRoot`.
+
+### Reader window
+
+Reading runs in a dedicated top-level `ReaderWindow`
+(`ReaderWindow.axaml`), not as an overlay of the library shell. The reader
+visual tree is declared in `MainWindow.axaml` so the large reader partials keep
+their generated fields; `MainWindow.ReaderWindow.cs` detaches it into the
+reader window after the shelf-to-reader transition and moves it back before the
+close transition. Zen/fullscreen operations target the active reader window via
+`ReaderChromeWindow`, and key/activation events are forwarded back to the shell.
+
 ### Reader
 
 | File | Responsibility |
 | --- | --- |
+| `ReaderWindow.axaml`, `ReaderWindow.axaml.cs` | Independent reader top-level window: custom chrome, resize handles and key/activation forwarding. |
+| `MainWindow.ReaderWindow.cs` | Hands the reader surface between the library shell and `ReaderWindow`; owns `ReaderChromeWindow`/`ReaderTopLevel`. |
 | `MainWindow.Reader.cs`, `MainWindow.Reader.*.cs` | Reader window assembly, chapters, hosts and shared lifecycle. |
 | `MainWindow.ReaderInteraction.cs` | Reader state, records, small shared helpers. |
 | `MainWindow.ReaderScripts*.cs` | JavaScript injected into the reader document (core, vertical, debug). |

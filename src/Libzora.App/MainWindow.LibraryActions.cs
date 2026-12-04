@@ -299,18 +299,26 @@ public partial class MainWindow
         }
         _bookOpenInProgress++;
         StartReaderOpenTransition(card, requestedFile);
+        var enterZenMode = false;
         try
         {
             await OpenBookCoreAsync(card, requestedFile, restoreProgress, initialLocation);
-            if (_openReaderInZenMode && ReaderRoot.IsVisible && !_readerZenMode)
-            {
-                _openReaderInZenMode = false;
-                ToggleReaderZenMode();
-            }
+            enterZenMode = _openReaderInZenMode && ReaderRoot.IsVisible && !_readerZenMode;
         }
         finally
         {
             await CompleteReaderOpenTransitionAsync();
+            if (ReaderRoot.IsVisible)
+            {
+                // Reading continues in its own top-level window once the
+                // shelf-to-reader transition has finished.
+                EnterReaderWindow();
+                if (enterZenMode)
+                {
+                    _openReaderInZenMode = false;
+                    ToggleReaderZenMode();
+                }
+            }
             _bookOpenInProgress--;
         }
     }
