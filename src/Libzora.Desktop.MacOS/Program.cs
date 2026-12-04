@@ -169,28 +169,12 @@ internal static class Program
     {
         var configurationDirectory = MacOSAppData.PrepareConfigurationDirectory();
         var paths = new AppPaths(AppRootConfiguration.ResolveRoot(configurationDirectory, MacOSAppData.ResolveRoot()));
-        var metadata = new BookMetadataService();
-        var massStorage = new MassStorageKindleDeviceService(
-            paths,
-            metadata,
-            eject: MacOSKindleEjector.EjectAsync);
-        // Newer Kindles only expose MTP, which macOS cannot mount; libmtp
-        // provides the same access path calibre uses on this platform.
-        var mtp = new MtpKindleDeviceService(paths, metadata);
         // Read-aloud uses installed system voices plus any explicitly
         // downloaded offline voice packs; nothing leaves the device.
         var ttsEngine = new LocalTtsEngine(paths);
         var ttsPlayer = new MacOSTtsAudioPlayer();
         return new AppServices(
             SecretProtector: new MacOSSecretProtector(),
-            // IOKit USB notifications refresh the device list on plug/unplug.
-            CreateDeviceChangeNotifier: _ =>
-            {
-                var notifier = new MacOSDeviceChangeNotifier();
-                notifier.DeviceChanged += (_, _) => mtp.InvalidateDetectionCache();
-                return notifier;
-            },
-            KindleDeviceService: new MacOSKindleDeviceService(massStorage, mtp),
             UpdateInstaller: new MacOSAppUpdateInstaller(),
             TtsEngine: ttsEngine,
             TtsAudioPlayer: ttsPlayer,

@@ -131,6 +131,178 @@ public partial class MainWindow
         }
     }
 
+    private bool _dictionaryImportBusy;
+
+    private void DictionaryManagementSection_DragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = LibraryDropImportPolicy.CanAccept(e.DataTransfer)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void DictionaryManagementSection_Drop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        try
+        {
+            var draggedPaths = LibraryDropImportPolicy.GetLocalPaths(e.DataTransfer);
+            if (draggedPaths.Length > 0)
+            {
+                // The source application may still hold a handle during the
+                // Drop event; let it finish before parsing the dictionary.
+                await Dispatcher.UIThread.InvokeAsync(() => { });
+                await ConfirmAndImportLocalDictionariesAsync(draggedPaths);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            DictionaryResultText.Text = T("字典导入失败：{0}", UiText.Localize(exception.Message));
+            await ShowMessageAsync(T("词典导入失败"), UiText.Localize(exception.Message));
+        }
+    }
+
+    private async Task ConfirmAndImportLocalDictionariesAsync(IEnumerable<string> selectedPaths)
+    {
+        if (_dictionaryImportBusy) return;
+        var discovery = await Task.Run(
+            () => DictionaryImportDiscovery.Inspect(selectedPaths, LocalDictionaryExtensions),
+            _lifetimeCancellation.Token);
+        if (discovery.DictionaryFiles.Count == 0)
+        {
+            var message = discovery.StylesheetFiles.Count > 0 || discovery.CompanionFiles.Count > 0
+                ? T("所选位置仅发现样式表或伴随文件，未找到可导入的词典文件。支持 MDX、AZW、MOBI、PRC、TXT、TSV 和 CSV。")
+                : T("所选位置没有找到可导入的词典文件。支持 MDX、AZW、MOBI、PRC、TXT、TSV 和 CSV。");
+            DictionaryResultText.Text = message;
+            await ShowMessageAsync(T("无法导入词典"), message);
+            return;
+        }
+
+        var summary = discovery.BuildConfirmationMessage(T);
+        var confirmed = await ConfirmAsync(
+            T("确认导入词典"),
+            summary,
+            primaryText: T("确认导入"),
+            cancelText: T("取消"),
+            cancellationToken: _lifetimeCancellation.Token);
+        if (!confirmed)
+        {
+            DictionaryResultText.Text = T("已取消词典导入。");
+            return;
+        }
+
+        await ImportLocalDictionaryPathsAsync(discovery.DictionaryFiles);
+    }
+
+    private static bool IsSupportedLocalDictionaryPath(string path) =>
+        LocalDictionaryExtensions.Contains(Path.GetExtension(path));
+
+    private async Task ImportLocalDictionaryPathsAsync(IEnumerable<string> sourcePaths)
+    {
+        var paths = sourcePaths
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Where(IsSupportedLocalDictionaryPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (paths.Length == 0)
+        {
+            var message = T("没有找到可导入的词典文件。");
+            DictionaryResultText.Text = message;
+            await ShowMessageAsync(T("词典导入失败"), message);
+            return;
+        }
+
+        if (_dictionaryImportBusy) return;
+        _dictionaryImportBusy = true;
+        ImportDictionaryButton.IsEnabled = false;
+        DictionaryImportProgressPanel.IsVisible = true;
+        DictionaryImportProgressBar.IsIndeterminate = true;
+        DictionaryImportStatusText.Text = T("读取词典");
+        var importClock = System.Diagnostics.Stopwatch.StartNew();
+        var status = T("读取词典");
+        var statusTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        statusTimer.Tick += (_, _) => DictionaryImportStatusText.Text = status + "\n" + T("已用时间：{0}", importClock.Elapsed.ToString(@"hh\:mm\:ss"));
+        statusTimer.Start();
+        try
+        {
+            var knownIds = (await _dictionaryService.ListAsync(_lifetimeCancellation.Token))
+                .Select(dictionary => dictionary.Id)
+                .ToHashSet(StringComparer.Ordinal);
+            var importedCount = 0;
+            var skippedDuplicateCount = 0;
+            var failures = new List<string>();
+            foreach (var path in paths)
+            {
+                try
+                {
+                    var fileIndex = Array.IndexOf(paths, path) + 1;
+                    var progress = new Progress<DictionaryImportProgress>(update =>
+                    {
+                        status = $"{fileIndex}/{paths.Length} · {Path.GetFileName(path)}\n{T(update.Stage)} · {update.EntryCount:N0} " + T("词条")
+                            + (update.Percent is { } percent ? $" · {percent:F0}%" : "")
+                            + (string.IsNullOrWhiteSpace(update.Detail) ? "" : "\n" + UiText.Localize(update.Detail));
+                        DictionaryImportStatusText.Text = status + "\n" + T("已用时间：{0}", importClock.Elapsed.ToString(@"hh\:mm\:ss"));
+                        DictionaryImportProgressBar.IsIndeterminate = update.Percent is null;
+                        DictionaryImportProgressBar.Value = update.Percent ?? 0;
+                    });
+                    var imported = await RecordResourceOperationAsync(T("导入本地词典"), Path.GetFileNameWithoutExtension(path), token => Task.Run(() => _dictionaryService.ImportAsync(path,
+                        cancellationToken: token, progress: progress), token), _lifetimeCancellation.Token,
+                        localizedTitleFactory: () => T("导入本地词典"));
+                    if (knownIds.Add(imported.Id)) importedCount++;
+                    else skippedDuplicateCount++;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(T("{0}：{1}", Path.GetFileName(path), UiText.Localize(exception.Message)));
+                }
+            }
+
+            await RefreshManagedResourcesAsync(_lifetimeCancellation.Token);
+            var resultLines = new List<string>();
+            if (importedCount > 0)
+                resultLines.Add(T("成功导入 {0} 个词典。", importedCount));
+            if (skippedDuplicateCount > 0)
+                resultLines.Add(T("跳过 {0} 个重复词典。", skippedDuplicateCount));
+            if (failures.Count > 0)
+            {
+                resultLines.Add(T("有 {0} 个词典导入失败：", failures.Count));
+                resultLines.AddRange(failures);
+            }
+
+            var resultMessage = string.Join(Environment.NewLine, resultLines);
+            var resultTitle = T("词典导入完成");
+            if (failures.Count > 0)
+            {
+                if (importedCount + skippedDuplicateCount == 0)
+                    resultTitle = T("词典导入失败");
+            }
+            else if (skippedDuplicateCount > 0 && importedCount == 0)
+            {
+                resultTitle = T("已跳过重复词典");
+            }
+            else if (importedCount > 0 && skippedDuplicateCount == 0)
+            {
+                resultTitle = T("词典导入成功");
+            }
+            DictionaryResultText.Text = resultMessage;
+            await ShowMessageAsync(resultTitle, resultMessage);
+        }
+        finally
+        {
+            statusTimer.Stop();
+            _dictionaryImportBusy = false;
+            ImportDictionaryButton.IsEnabled = true;
+            DictionaryImportProgressPanel.IsVisible = false;
+        }
+    }
+
     private async void RemoveDictionaryButton_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is not Control { DataContext: DictionaryDefinition dictionary }) return;

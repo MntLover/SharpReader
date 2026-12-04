@@ -176,9 +176,7 @@ public sealed partial class SettingsTests
     public Task TaskHistoryAnimatesAndShowsActualProgress() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();
-        Assert.Contains(scope.Get<Button>("BackgroundTaskHistoryButton").GetVisualAncestors(),
-            ancestor => ReferenceEquals(ancestor, scope.Get<Border>("DeviceStatusBox")));
-        Assert.Equal(2, Grid.GetColumn(scope.Get<Button>("BackgroundTaskHistoryButton")));
+        Assert.Equal(1, Grid.GetColumn(scope.Get<Button>("BackgroundTaskHistoryButton")));
         var button = scope.Get<Button>("BackgroundTaskStatusButton");
         Assert.False(button.IsVisible);
         scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
@@ -266,7 +264,7 @@ public sealed partial class SettingsTests
         { Key = Avalonia.Input.Key.Escape });
         await Until(() => scope.Get<ScrollViewer>("SettingsScrollViewer").IsVisible);
         Assert.True(scope.Get<ScrollViewer>("SettingsScrollViewer").IsVisible);
-        Assert.True(scope.Get<WrapPanel>("SettingsCategoryButtons").IsVisible);
+        Assert.True(scope.Get<StackPanel>("SettingsChildren").IsVisible);
     });
 
     [Fact]

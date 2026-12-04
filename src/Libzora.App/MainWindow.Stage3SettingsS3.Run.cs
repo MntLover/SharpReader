@@ -269,11 +269,9 @@ public partial class MainWindow
     {
         if (!await FlushAppSettingsAsync()) return;
         var editVersion = _appSettingsEditVersion;
-        var previousEmail = _kindleEmailSettings;
         var refreshedSettings = await _appSettingsStore.LoadAsync(cancellationToken);
         var refreshedEmail = await _kindleEmailSettingsStore.LoadAsync(cancellationToken);
         var refreshedAi = await _aiSettingsStore.LoadAsync(cancellationToken);
-        var preserveEmail = !KindleEmailSettingsEqual(ReadKindleEmailDraft(), previousEmail);
         if (_appSettingsEditVersion != editVersion)
         {
             if (!await FlushAppSettingsAsync()) return;
@@ -282,7 +280,7 @@ public partial class MainWindow
         _kindleEmailSettings = refreshedEmail;
         _readerAiSettings = refreshedAi;
         if (Application.Current is App app) app.ApplyLanguage(_appSettings.UiLanguage);
-        PopulateSettingsControlsCore(_s3SettingsDirty, preserveEmail);
+        PopulateSettingsControlsCore(_s3SettingsDirty, false);
         ApplyReaderAiSettingsToControls();
         _s3RemoteSettingsChanged = false;
     }

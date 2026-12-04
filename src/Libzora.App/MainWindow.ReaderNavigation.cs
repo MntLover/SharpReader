@@ -20,7 +20,6 @@ public partial class MainWindow
             _readerReturnFocus = FocusManager?.GetFocusedElement() as Control;
             _readerReturnLabelSource = ReadingMaterialsPage.IsVisible ? "返回笔记"
                 : ReadingDashboardPage.IsVisible ? "返回阅读数据"
-                : DevicePage.IsVisible ? "返回设备书库"
                 : SettingsPage.IsVisible ? "返回设置" : "返回书库";
             UpdateReaderNavigationLabels();
         };

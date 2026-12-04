@@ -70,11 +70,6 @@ internal static class Program
         var ttsPlayer = new LinuxTtsAudioPlayer();
         return new AppServices(
             SecretProtector: new LinuxSecretProtector(),
-            CreateDeviceChangeNotifier: _ => null,
-            KindleDeviceService: new MassStorageKindleDeviceService(
-                paths,
-                new BookMetadataService(),
-                eject: LinuxKindleEjector.EjectAsync),
             ReaderHostFactory: () => new NativeWebViewReaderHost(),
             TtsEngine: ttsEngine,
             TtsAudioPlayer: ttsPlayer,

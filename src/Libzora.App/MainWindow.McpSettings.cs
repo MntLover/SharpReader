@@ -47,15 +47,9 @@ public partial class MainWindow
         McpTagsEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpCollectionsEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpBookFileEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
-        McpDeviceListEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
-        McpDeviceStatusEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
-        McpDeviceLibraryEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
-        McpEjectDeviceEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
-        McpSendToKindleEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpConvertBookEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpImportBookEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpDeleteBookEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
-        McpDeleteDeviceBookEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpCollectionManageEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpSearchBookContentEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
         McpAnnotationsEnabledCheck.IsCheckedChanged += (_, _) => McpSettingsControlChanged();
@@ -93,15 +87,9 @@ public partial class MainWindow
             McpTagsEnabledCheck.IsChecked = settings.TagsEnabled;
             McpCollectionsEnabledCheck.IsChecked = settings.CollectionsEnabled;
             McpBookFileEnabledCheck.IsChecked = settings.BookFileEnabled;
-            McpDeviceListEnabledCheck.IsChecked = settings.DeviceListEnabled;
-            McpDeviceStatusEnabledCheck.IsChecked = settings.DeviceStatusEnabled;
-            McpDeviceLibraryEnabledCheck.IsChecked = settings.DeviceLibraryEnabled;
-            McpEjectDeviceEnabledCheck.IsChecked = settings.EjectDeviceEnabled;
-            McpSendToKindleEnabledCheck.IsChecked = settings.SendToKindleEnabled;
             McpConvertBookEnabledCheck.IsChecked = settings.ConvertBookEnabled;
             McpImportBookEnabledCheck.IsChecked = settings.ImportBookEnabled;
             McpDeleteBookEnabledCheck.IsChecked = settings.DeleteBookEnabled;
-            McpDeleteDeviceBookEnabledCheck.IsChecked = settings.DeleteDeviceBookEnabled;
             McpCollectionManageEnabledCheck.IsChecked = settings.CollectionManageEnabled;
             McpSearchBookContentEnabledCheck.IsChecked = settings.SearchBookContentEnabled;
             McpAnnotationsEnabledCheck.IsChecked = settings.AnnotationsEnabled;
@@ -181,15 +169,9 @@ public partial class MainWindow
         TagsEnabled = McpTagsEnabledCheck.IsChecked != false,
         CollectionsEnabled = McpCollectionsEnabledCheck.IsChecked != false,
         BookFileEnabled = McpBookFileEnabledCheck.IsChecked != false,
-        DeviceListEnabled = McpDeviceListEnabledCheck.IsChecked != false,
-        DeviceStatusEnabled = McpDeviceStatusEnabledCheck.IsChecked != false,
-        DeviceLibraryEnabled = McpDeviceLibraryEnabledCheck.IsChecked != false,
-        EjectDeviceEnabled = McpEjectDeviceEnabledCheck.IsChecked != false,
-        SendToKindleEnabled = McpSendToKindleEnabledCheck.IsChecked != false,
         ConvertBookEnabled = McpConvertBookEnabledCheck.IsChecked != false,
         ImportBookEnabled = McpImportBookEnabledCheck.IsChecked != false,
         DeleteBookEnabled = McpDeleteBookEnabledCheck.IsChecked == true,
-        DeleteDeviceBookEnabled = McpDeleteDeviceBookEnabledCheck.IsChecked == true,
         CollectionManageEnabled = McpCollectionManageEnabledCheck.IsChecked == true,
         SearchBookContentEnabled = McpSearchBookContentEnabledCheck.IsChecked == true,
         AnnotationsEnabled = McpAnnotationsEnabledCheck.IsChecked == true,
@@ -458,24 +440,12 @@ public partial class MainWindow
             features.Add(("list_collections", T("书库合集")));
         if (settings.BookFileEnabled)
             features.Add(("get_book_file", T("书籍文件路径")));
-        if (settings.DeviceListEnabled)
-            features.Add(("list_devices", T("列出设备")));
-        if (settings.DeviceStatusEnabled)
-            features.Add(("device_status", T("设备状态")));
-        if (settings.DeviceLibraryEnabled)
-            features.Add(("list_device_library", T("设备书库")));
-        if (settings.EjectDeviceEnabled)
-            features.Add(("eject_device", T("安全弹出设备")));
-        if (settings.SendToKindleEnabled)
-            features.Add(("send_to_kindle", T("发送到 Kindle")));
         if (settings.ConvertBookEnabled)
             features.Add(("convert_book", T("格式转换")));
         if (settings.ImportBookEnabled)
             features.Add(("import_book", T("导入书库")));
         if (settings.DeleteBookEnabled)
             features.Add(("delete_book", T("移入回收站")));
-        if (settings.DeleteDeviceBookEnabled)
-            features.Add(("delete_device_book", T("删除设备书籍")));
         if (settings.CollectionManageEnabled)
             features.Add(("create/rename/delete_collection", T("收藏夹管理")));
         if (settings.SearchBookContentEnabled)

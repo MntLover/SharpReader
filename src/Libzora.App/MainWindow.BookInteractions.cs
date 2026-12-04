@@ -450,8 +450,7 @@ public partial class MainWindow
         if (!ReferenceEquals(e.Source, LibraryRoot)
             && !ReferenceEquals(e.Source, LibraryWorkspace)
             && !ReferenceEquals(e.Source, LibraryBody)
-            && !ReferenceEquals(e.Source, LibraryContentHost)
-            && !ReferenceEquals(e.Source, DevicePage))
+            && !ReferenceEquals(e.Source, LibraryContentHost))
             return;
 
         var rootPoint = e.GetPosition(LibraryRoot);
@@ -473,24 +472,16 @@ public partial class MainWindow
             _rubberBandGestureActive = true;
             e.Pointer.Capture(surface);
             surface.Focus();
-            return;
         }
+    }
 
-        if (DevicePage.IsVisible && !_deviceBooksShowingCache
-            && (DeviceBookGridScroll.IsVisible || DeviceBookListScroll.IsVisible)
-            && !_deviceRubberBandGestureActive)
+    private static bool IsButtonSource(object? source)
+    {
+        for (var current = source as Visual; current is not null; current = current.GetVisualParent())
         {
-            var scroll = ActiveDeviceBookScroll;
-            var point = e.GetPosition(scroll);
-            if (point.Y < 0 || point.Y > scroll.Bounds.Height) return;
-            SetDeviceRubberBandStart(point);
-            _deviceRubberBandSelecting = false;
-            _deviceRubberBandPressedOnCard = false;
-            _deviceRubberBandPointerSequenceHandled = false;
-            _deviceRubberBandGestureActive = true;
-            e.Pointer.Capture(scroll);
-            scroll.Focus();
+            if (current is Button) return true;
         }
+        return false;
     }
 
     private static IReadOnlyList<BookCardViewModel> GetShelfCardMembers(BookCardViewModel card) =>

@@ -182,78 +182,6 @@ public partial class MainWindow
         UpdateMultiSelectionUi();
     }
 
-    private void DeviceSeriesBadge_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control { DataContext: KindleBookCardViewModel card } || !card.IsSeriesStack)
-            return;
-        ShowDeviceSeriesOverlay(card);
-        e.Handled = true;
-    }
-
-    private MenuItem BuildDeviceSeriesMenu(KindleBookCardViewModel card) =>
-        CreateMenuItem(
-            T("展开系列：{0}", card.SeriesTitle ?? card.SeriesCountLabel),
-            () =>
-            {
-                ShowDeviceSeriesOverlay(card);
-                return Task.CompletedTask;
-            });
-
-    private void ShowDeviceSeriesOverlay(KindleBookCardViewModel stack)
-    {
-        ResetSeriesShelfSession();
-        if (SeriesShelfSelectButton is not null)
-            SeriesShelfSelectButton.IsVisible = false;
-        if (SeriesShelfActionsButton is not null)
-            SeriesShelfActionsButton.IsVisible = false;
-        var orderedMembers = OrderDeviceSeriesMembers(stack);
-        var centerIndex = 0;
-        for (var i = 0; i < orderedMembers.Count; i++)
-        {
-            if (ReferenceEquals(orderedMembers[i], stack))
-            {
-                centerIndex = i;
-                break;
-            }
-        }
-
-        var tiles = orderedMembers.Select(member =>
-        {
-            var volume = member;
-            var isCurrent = ReferenceEquals(volume, stack);
-            return BuildSeriesVolumeTile(
-                title: SeriesVolumeLabel(null, volume.Title),
-                authors: volume.Authors,
-                formatLabel: volume.FormatLabel,
-                getCover: () => volume.CoverImage,
-                coverNotifier: volume,
-                coverPropertyName: nameof(KindleBookCardViewModel.CoverImage),
-                readActionLabel: null,
-                currentLabel: T("当前封面"),
-                readingBadgeLabel: null,
-                isSelected: () => false,
-                isCurrent: () => isCurrent,
-                isMultiSelected: () => false,
-                registerStateUpdater: null,
-                statusBadges: BuildDeviceVolumeStatusBadges(volume),
-                onActivate: async () =>
-                {
-                    CloseSeriesShelfOverlay();
-                    await PromoteDeviceSeriesVolume(stack: stack, member: volume);
-                },
-                onOpenReader: null,
-                onContextRequested: (target, _) =>
-                    ShowDeviceSingleBookContextMenu(target, volume));
-        });
-
-        ShowSeriesShelfOverlay(
-            stack.SeriesTitle ?? stack.DisplayTitle,
-            stack.SeriesCountLabel,
-            tiles,
-            centerIndex,
-            orderedMembers.Count);
-    }
-
     private void ShowSeriesShelfOverlay(
         string title,
         string countLabel,
@@ -338,11 +266,9 @@ public partial class MainWindow
         if (!SeriesShelfOverlay.IsVisible) return;
 
         SeriesShelfOverlay.Margin = new Thickness(0);
-        Control shelfClip = LibraryWorkspace.IsVisible
-            ? (BookGrid.IsVisible ? (Control)BookGrid : BookList.IsVisible ? BookList : LibraryContentHost)
-            : (DeviceBookGridScroll.IsVisible ? DeviceBookGridScroll : DeviceBookListScroll);
+        Control shelfClip = BookGrid.IsVisible ? BookGrid : BookList.IsVisible ? BookList : LibraryContentHost;
 
-        var bottomOffset = LibraryWorkspace.IsVisible ? 28d : DevicePage.Margin.Bottom;
+        var bottomOffset = 28d;
         if (shelfClip.IsVisible
             && shelfClip.Bounds.Height > 0
             && LibraryRoot.Bounds.Height > 0

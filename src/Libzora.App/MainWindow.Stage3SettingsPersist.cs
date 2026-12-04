@@ -51,16 +51,11 @@ public partial class MainWindow
             PluginBackgroundTasksEnabled = PluginBackgroundTasksCheck.IsChecked != false,
             AutoUpdateCheckEnabled = AutoUpdateCheck.IsChecked != false,
             DevelopmentUpdateCheckEnabled = DevelopmentUpdateCheck.IsChecked == true,
-            AutoConnectDevice = AutoConnectDeviceCheck.IsChecked != false,
-            CompareKindleLibraryEnabled = CompareKindleLibraryCheck.IsChecked != false,
-            SendToKindleWebEnabled = SendToKindleWebEnabledCheck.IsChecked != false,
             GridGalleryDisplay = GridGalleryDisplayCheck.IsChecked == true,
             StackBookSeries = StackBookSeriesCheck.IsChecked != false,
             PromotedSeriesFronts = ViewModel.GetPromotedSeriesFronts(),
             LibraryViewMode = _lastNonCollectionLibraryViewMode.ToString(),
             LibrarySortMode = ViewModel.SortMode.ToString(),
-            DeviceLibraryViewMode = _deviceGridView ? "Grid" : "List",
-            DeviceBookSortMode = (DeviceBookSortBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "title",
             ShowSyncStatusIcon = ShowSyncStatusIconCheck.IsChecked != false,
             ShowLibraryPresenceIcon = ShowLibraryPresenceIconCheck.IsChecked != false,
             ShowUnearnedReadingMedals = _showUnearnedReadingMedals,
@@ -105,7 +100,6 @@ public partial class MainWindow
                 _pendingUpdateVersion = null;
                 HideUpdateBadge();
             }
-            var autoConnectChanged = _appSettings.AutoConnectDevice != settings.AutoConnectDevice;
             _appSettings = settings;
             await _appSettingsStore.SaveAsync(settings, _lifetimeCancellation.Token);
             _appSettingsSavedVersion = version;
@@ -120,11 +114,6 @@ public partial class MainWindow
             if (_appSettingsStartupSettled && !_s3SyncExitInProgress && _appSettingsAutoSaveShowStatus)
                 ShowSettingsSavedStatus();
             _appSettingsAutoSaveShowStatus = true;
-            if (autoConnectChanged && settings.AutoConnectDevice && !_s3SyncExitInProgress)
-            {
-                _ignoredDeviceId = null;
-                _ = RefreshDevicesAsync(scanBooks: DevicePage.IsVisible, _lifetimeCancellation.Token);
-            }
             return true;
         }
         catch (Exception exception)
@@ -257,13 +246,11 @@ public partial class MainWindow
         _applicationShuttingDown = true;
         _stage3Timer.Stop();
         _readingDashboardRefreshTimer.Stop();
-        _deviceChangeDebounceTimer.Stop();
         _s3SyncTimer.Stop();
         _s3LocalChangeSyncTimer.Stop();
         CancelQuietly(_appSettingsAutoSaveCancellation);
         CancelQuietly(_s3SyncCancellation);
         CancelQuietly(_s3SyncExitCancellation);
-        CancelQuietly(_deviceBookScanCancellation);
         CancelQuietly(_calibreDetectionCancellation);
         AppRestartRequest.Request();
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

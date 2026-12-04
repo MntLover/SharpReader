@@ -100,20 +100,12 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.ReaderNavigation.cs` | Return-to-library navigation and native menus. |
 | `MainWindow.ReaderSeries.cs` | In-reader series volume switcher menu and end-of-book next-volume prompt. |
 
-### Stage 3 (devices, dashboard, settings)
+### Stage 3 (dashboard, settings)
 
 | File | Responsibility |
 | --- | --- |
 | `MainWindow.Stage3.cs` | Page switching, task spinners, toasts. |
-| `MainWindow.Stage3Devices.cs` | Device discovery, connection state, caches. |
-| `MainWindow.Stage3DeviceBooks.cs` | Device book list, selection, filtering, paging. Device list rows reuse the computer library's `bookRow` / `flatRow` styles in `App.axaml`: no per-row separators, rectangular hover/selection fill with unchanged text styling, and plain-click front-volume selection. Both lists keep a single higher-contrast rule fixed at the viewport bottom in list view. Regressions: `LibraryRowInteractionTests.cs`, `KindleLibraryLayoutTests.cs`. |
-| `MainWindow.Stage3DeviceTransfer*.cs` | Send books to Kindle over USB or email. |
-| `MainWindow.Stage3DeviceExport.cs` | Export and delete device books; batch imports keep one aggregate progress/result task rather than per-book history rows (`DeviceBatchImportTaskTests.cs`). |
-| `MainWindow.KindleAnnotationSync.cs` | Kindle USB highlights, notes and bookmarks sync UI. |
-| `MainWindow.KindleFullSync.cs` | Unified Kindle USB two-way sync, rechecking bookmarks/highlights/notes for newly shared books after transfer. |
-| `MainWindow.KindleDiffDetails.cs` | Per-book Kindle sync difference details overlay shown from annotation and two-way sync confirmation prompts. |
-| `MainWindow.Stage3ReadingMaterials.cs`, `.Actions.cs`, `.Kindle.cs`, `.Projection.cs`, `.BookDeletion.cs` | Collected highlights, bookmarks and notes; source/type filtering, proven dual-source display merging with selectable underlying records and distinct source badges, delete/export actions, coalesced page loads, cancellable Kindle text reads and version-checked persisted clipping reuse. Book headers use a quiet NotesHairline bottom rule (no rectangular fill) that switches to NotesEmphasis while the pointer is anywhere in the group or the row is selected, with hover cleared on scroll and page leave, and reuse `LibraryRowText_LayoutUpdated` ellipsis tooltips; explicit book deletion uses `SqliteBookLibraryService.Deletion.cs` to permanently clear related reading data in the same trash transaction while keeping ordinary shelf deletion unchanged. |
-| `MainWindow.Stage3DeviceResources.cs` | Device fonts and dictionaries. |
+| `MainWindow.Stage3ReadingMaterials.cs`, `.Actions.cs`, `.BookDeletion.cs` | Collected local highlights, bookmarks and notes; source/type filtering, delete/export actions and coalesced page loads. Book headers use a quiet NotesHairline bottom rule (no rectangular fill) that switches to NotesEmphasis while the pointer is anywhere in the group or the row is selected, with hover cleared on scroll and page leave, and reuse `LibraryRowText_LayoutUpdated` ellipsis tooltips; explicit book deletion uses `SqliteBookLibraryService.Deletion.cs` to permanently clear related reading data in the same trash transaction while keeping ordinary shelf deletion unchanged. |
 | `MainWindow.Stage3Dashboard.cs` | Reading dashboard, diagnostics, library trash. |
 | `MainWindow.Stage3ReaderAiSettings.cs` | Reader AI settings. |
 | `MainWindow.Stage3SettingsS3*.cs` | S3 settings, connection profiles, local change tracking, sync runs. |
@@ -123,7 +115,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.Stage3SettingsPersist.cs` | Settings read/save and data-root migration. |
 | `MainWindow.Stage3Backup.cs` | Encrypted backup export/import. |
 | `MainWindow.Settings.Storage.cs`, `StorageUsageService.cs` (Infrastructure) | Active-region storage breakdown and guarded reader-cache/log cleanup. |
-| `Stage3*ViewModels.cs`, `KindleBookCardViewModel.cs` | Device-side view models. |
+| `Stage3*ViewModels.cs` | Reading-material view models. |
 
 ### Library and window shell
 
@@ -144,7 +136,7 @@ pattern: `MainWindow.<Area><Aspect>.cs`.
 | `MainWindow.LibrarySeries.cs`, `MainWindow.LibrarySeries.Selection.cs`, `MainWindow.LibrarySeries.Scroll.cs` | Series stack expansion, partial multi-select, keyboard navigation, horizontal drag/overscroll bounce, and front-volume promotion on the computer and device shelves. |
 | `MainWindow.BookInteractions*.cs` | Card/grid pointer handling, rubber band, collection drag, detail actions. Shelf marquee starts include the blank top margin below toolbar/filters, not just row-aligned gutters (`LibraryMarqueeHitAreaTests.cs`). |
 | `MainWindow.WindowChrome.cs` | Title bar, window-state animation, accessibility tooltips. |
-| `MainWindow.Settings*.cs`, `MainWindow.Plugins.cs` | Settings page shell (expanders, search, persistence, Kindle email) and plugin UI. |
+| `MainWindow.Settings*.cs`, `MainWindow.Plugins.cs` | Single-page settings shell: all categories render in one scrollable page, the sidebar settings children scroll to section anchors, and scrolling updates the selected child; also settings expanders, search, persistence and plugin UI. |
 | `LibraryViewModel.cs`, `BookCardViewModel.cs`, `SeriesShelfProjection.cs`, `BulkObservableCollection.cs`, `BookCollectionFolderViewModel.cs` | Library view models and series shelf projection. |
 
 ### Reflection editor
@@ -174,7 +166,7 @@ Large services are split by responsibility so one change opens one file:
 | `S3SyncService.Database*.cs` | connection, snapshot, apply-remote (sync core), merge, dedupe, blobs, SQL, tombstones |
 | `SqliteBookLibraryService.*.cs` | queries, import, mutations, trash, collections, file paths, readers, schema |
 | `AccountService.cs`, `AccountService.Registration.cs` (Infrastructure), `AccountRegistration.cs` (Core), `AccountAvatarStore.cs` (Infrastructure) | Region/endpoint-bound two-step registration: begin/resend remain anonymous and transient; only confirmed, email-verified sessions are persisted. `SignInAsync(register: true)` fails closed against legacy immediate-registration servers. `AccountRegionPaths.cs` / `AccountSessionStore.cs` default missing or invalid selections to International without rewriting saved regions; `AccountAvatarStore.cs` persists device-local per-user tree avatars strictly isolated by region (`account-avatars.json`); regression coverage: `tests/Libzora.Tests/AccountRegionDefaultsTests.cs`, `tests/Libzora.Tests/AccountAvatarStoreTests.cs`. |
-| `AccountCenterView.Registration.cs`, `AccountCenterView.Membership.cs`, `AccountCenterView.Avatar.cs`, `AccountAvatarCatalog.cs`, `AccountTreeAvatarView.cs`, `AccountTreeAvatarView.Species.cs` (desktop), `Mobile/Views/AccountPage.Registration.cs`, `NativeUI/NativeRegistrationPolicy.swift` / `NativeAccount.swift` | Registration form → eight-digit email code, expiry countdown, resend cooldown and return-to-edit; desktop account center also renders centered tier placeholders and a 12-tree local avatar picker (`AccountAvatarTests.cs`). Public registration remains off; Debug previews opt in with `LIBZORA_ENABLE_REGISTRATION=1` or iOS `--libzora-enable-registration`; Windows `LIBZORA_ACCOUNT_PREVIEW=1` bypasses the single-instance activation only in Debug, so launch from a fresh publish directory for isolated data. Real-server iOS tests require read-only `LIBZORA_TEST_OUTBOX_CHINA` / `LIBZORA_TEST_OUTBOX_INTERNATIONAL` directories and read only newly delivered JSON mail after submission. Tests: `AccountRegistrationTests.cs`, `AccountCenterRegistrationTests.cs`, `AccountRegistrationUiTests.cs`, `NativeRegistrationLogicTests.swift`, `NativeRegistrationTests.swift`; the native UI fixture `IOSNativeFrontend.RegistrationPreview.cs` is Debug-only and memory-only (`--libzora-test-registration`). |
+| `Mobile/Views/AccountPage.Registration.cs`, `NativeUI/NativeRegistrationPolicy.swift` / `NativeAccount.swift` | Mobile/iOS registration form → eight-digit email code, expiry countdown, resend cooldown and return-to-edit. Public registration remains off; Debug previews opt in with `LIBZORA_ENABLE_REGISTRATION=1` or iOS `--libzora-enable-registration`. Real-server iOS tests require read-only `LIBZORA_TEST_OUTBOX_CHINA` / `LIBZORA_TEST_OUTBOX_INTERNATIONAL` directories and read only newly delivered JSON mail after submission. Tests: `AccountRegistrationTests.cs`, `AccountRegistrationUiTests.cs`, `NativeRegistrationLogicTests.swift`, `NativeRegistrationTests.swift`; the native UI fixture `IOSNativeFrontend.RegistrationPreview.cs` is Debug-only and memory-only (`--libzora-test-registration`). |
 | `ReaderDataService.*.cs` | annotations, layout, stats, durable completion/migration (`.Completion.cs`), index, embeddings, search |
 | `ReadingTimeSlice.cs`, `ReadingActivityClock.cs` (Core), `ReadingTimeSyncTracker*.cs` | shared activity/listening clocks, UTC day splitting, accumulator and grow-only visual/listening counters, including backward-compatible listening migration |
 | `EpubReaderPreparationService.*.cs` | toc, navigation, chapter titles, duplicate cover normalization, index cache, extraction, XML, sanitizer, footnote-container detection |
@@ -275,7 +267,6 @@ Large services are split by responsibility so one change opens one file:
 | Book library list, grid, selection | `MainWindow.Library*.cs` |
 | Series stacking and volume promotion | `src/Libzora.Core/BookSeriesGrouping.cs`, `src/Libzora.App/SeriesShelfProjection.cs`, `MainWindow.LibrarySeries.cs` |
 | Book import pipeline | `MainWindow.LibraryImport.cs`, `src/Libzora.Application/` |
-| Kindle device transfer | `MainWindow.Stage3Device*.cs`, `src/Libzora.Infrastructure/` |
 | S3 / WebDAV / iCloud sync | `S3SyncService*.cs`, `MainWindow.Stage3SettingsS3*.cs`, `docs/icloud-sync.md` |
 | Backup and encryption | `MainWindow.Stage3Backup.cs`, `src/Libzora.Infrastructure/` |
 | SQLite schema or queries | `src/Libzora.Infrastructure/SqliteBookLibraryService*.cs` |
@@ -287,8 +278,7 @@ Large services are split by responsibility so one change opens one file:
 ## Build and test
 
 - Widget reading-tree regressions: `tests/Libzora.Mobile.iOS.LogicTests/WidgetReadingTreeLogicTests.swift` covers growth, scale-locked botanical geometry, crown/sky separation, seasonal retention, recognizable festival hero silhouettes/bounds and simultaneous holidays; `WidgetSolarTermLogicTests.swift` covers all 24 astronomical term dates, local civil-day/time-zone boundaries, leap years and rollover. Both are registered in `run-tests.sh`; native Swift/WidgetKit builds still require macOS/Xcode.
-- Kindle USB sync regressions: `tests/Libzora.App.Tests/KindleAnnotationProgressTests.cs`, `KindleBookmarkFullSyncTests.cs`, `KindleFullSyncCompletionTests.cs`, `KindleLibraryLayoutTests.cs`, and `tests/Libzora.Tests/KindleAnnotationTextCacheTests.cs` cover task ownership, modal safety, partial outcomes, post-import skipped annotations and exact-edition text reuse.
-- `tests/Libzora.App.Tests/KindleSettingsExitTests.cs` verifies that changing Kindle delivery settings does not create an unrelated cloud-sync draft or block quitting when no sync key is configured.
+- Kindle USB sync regressions: `tests/Libzora.Tests/KindleAnnotationTextCacheTests.cs` covers exact-edition text reuse for the retained Infrastructure services.
 
 ```bash
 # Desktop (macOS example)

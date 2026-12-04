@@ -50,21 +50,13 @@ public partial class MainWindow
         CollectionsMutuallyExclusiveCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
         ReadingMaterialsCollapsedByDefaultCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
         AutoGenerateReaderFormatsCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
-        CompareKindleLibraryCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
-        SendToKindleWebEnabledCheck.IsCheckedChanged += (_, _) =>
-        {
-            UpdateLibraryUi();
-            ScheduleAppSettingsAutoSave();
-        };
         GridGalleryDisplayCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
         StackBookSeriesCheck.IsCheckedChanged += (_, _) =>
         {
             ViewModel.SetStackBookSeries(StackBookSeriesCheck.IsChecked != false);
-            RebuildDeviceShelfBooks(StackBookSeriesCheck.IsChecked != false);
             SyncCardSelectionVisuals();
             ScheduleAppSettingsAutoSave();
         };
-        AutoConnectDeviceCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
         AutoBackupCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
         DeleteBookAnnotationsCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();
         ShowSyncStatusIconCheck.IsCheckedChanged += (_, _) => ScheduleAppSettingsAutoSave();

@@ -51,7 +51,7 @@ public sealed partial class SettingsTests
             Capture(scope.Window, $"{language}-onboarding-{step}");
         }
 
-        await scope.Call<Task>("CompleteOnboardingAsync", (object?)null);
+        await scope.Call<Task>("CompleteOnboardingAsync");
         await Render();
         Assert.False(scope.Get<Control>("OnboardingOverlay").IsVisible);
         Assert.True((await new Libzora.Infrastructure.AppSettingsStore(scope.Paths).LoadAsync()).DeferTtsInstallationUntilUse);

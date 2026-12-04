@@ -108,20 +108,6 @@ public partial class MainWindow
         SyncAllSeriesShelfTileStates();
     }
 
-    private async void SeriesShelfSendSelectedButton_Click(object? sender, RoutedEventArgs e)
-    {
-        var volumes = GetSeriesShelfSelectedVolumes();
-        if (volumes.Count == 0) return;
-        await SendBooksToKindleAsync(volumes);
-    }
-
-    private async void SeriesShelfEmailSelectedButton_Click(object? sender, RoutedEventArgs e)
-    {
-        var volumes = GetSeriesShelfSelectedVolumes();
-        if (volumes.Count == 0) return;
-        await SendBooksByEmailAsync(volumes);
-    }
-
     private async void SeriesShelfMarkFinishedSelectedButton_Click(object? sender, RoutedEventArgs e)
     {
         var volumes = GetSeriesShelfSelectedVolumes();
@@ -339,40 +325,6 @@ public partial class MainWindow
         return panel;
     }
 
-    private Control BuildDeviceVolumeStatusBadges(KindleBookCardViewModel volume)
-    {
-        var presenceTemplate = Resources.TryGetValue("LibraryPresenceGlyph", out var presRes)
-            ? presRes as Avalonia.Controls.Templates.IDataTemplate
-            : null;
-        var panel = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 2,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
-        };
-        if (presenceTemplate is not null)
-        {
-            var presenceControl = new ContentControl
-            {
-                DataContext = volume,
-                Content = volume,
-                Width = 22,
-                Height = 22,
-                Padding = new Thickness(0),
-                ContentTemplate = presenceTemplate,
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                IsVisible = volume.PresenceVisibility
-            };
-            ToolTip.SetTip(presenceControl, volume.PresenceLabel);
-            AutomationProperties.SetName(presenceControl, volume.PresenceLabel);
-            panel.Children.Add(presenceControl);
-        }
-        return panel;
-    }
 
     private static IReadOnlyList<BookCardViewModel> OrderLocalSeriesMembers(BookCardViewModel stack)
     {
@@ -399,38 +351,6 @@ public partial class MainWindow
             .ThenBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(card => card.Book.Id)
             .ToArray();
-    }
-
-    private static IReadOnlyList<KindleBookCardViewModel> OrderDeviceSeriesMembers(KindleBookCardViewModel stack)
-    {
-        var members = stack.SeriesMembers;
-        if (members.Count < 2) return members;
-
-        var candidates = BuildDeviceSeriesCandidates(members,
-            new Dictionary<string, (string? Series, double? SeriesIndex)>(StringComparer.OrdinalIgnoreCase));
-        var stacks = BookSeriesGrouping.Stacks(members.Select(card => candidates[card]));
-        if (stacks.Count == 1)
-        {
-            var byPath = members.ToDictionary(card => card.Book.RelativePath, StringComparer.Ordinal);
-            return stacks[0].Members.Select(member => byPath[member.Id]).ToArray();
-        }
-
-        return members
-            .OrderBy(card => card.Title, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(card => card.Book.RelativePath, StringComparer.Ordinal)
-            .ToArray();
-    }
-
-    private Task PromoteDeviceSeriesVolume(
-        KindleBookCardViewModel stack,
-        KindleBookCardViewModel member)
-    {
-        if (string.IsNullOrWhiteSpace(stack.SeriesKey)) return Task.CompletedTask;
-        _deviceSeriesFronts[stack.SeriesKey!] = member.Book.RelativePath;
-        RebuildDeviceShelfBooks();
-        _deviceMultiSelectAnchor = member;
-        UpdateDeviceBookSelectionUi();
-        return Task.CompletedTask;
     }
 
     private static string SeriesVolumeLabel(double? index, string title) =>

@@ -86,14 +86,6 @@ public partial class MainWindow
         {
             ScheduleReadingDashboardRefresh();
         }
-        else if (DeviceResourcePage.IsVisible
-            && CurrentDevice is not null
-            && !_deviceResourceBusy
-            && !_isTransferring
-            && !_deviceEjectInProgress)
-        {
-            _ = RefreshDeviceResourcesAsync(forceRefresh: true, preserveExisting: true);
-        }
     }
 
     private void RefreshReadingDashboardLocalizedText()

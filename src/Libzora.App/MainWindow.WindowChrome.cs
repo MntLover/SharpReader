@@ -312,10 +312,10 @@ public partial class MainWindow
 
     private void SidebarSectionButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (ReferenceEquals(sender, BookManagementSectionButton))
+        if (ReferenceEquals(sender, SettingsNavigationButton))
+            SettingsChildren.IsVisible = !SettingsChildren.IsVisible;
+        else if (ReferenceEquals(sender, BookManagementSectionButton))
             BookManagementChildren.IsVisible = !BookManagementChildren.IsVisible;
-        else if (ReferenceEquals(sender, DeviceManagementSectionButton))
-            DeviceManagementChildren.IsVisible = !DeviceManagementChildren.IsVisible;
         else if (ReferenceEquals(sender, ReadingSectionButton))
             ReadingChildren.IsVisible = !ReadingChildren.IsVisible;
 
@@ -324,17 +324,17 @@ public partial class MainWindow
 
     private void UpdateSidebarSectionVisuals()
     {
+        SettingsChevron.Data = Geometry.Parse(
+            SettingsChildren.IsVisible ? SidebarChevronDownData : SidebarChevronRightData);
         BookManagementChevron.Data = Geometry.Parse(
             BookManagementChildren.IsVisible ? SidebarChevronDownData : SidebarChevronRightData);
-        DeviceManagementChevron.Data = Geometry.Parse(
-            DeviceManagementChildren.IsVisible ? SidebarChevronDownData : SidebarChevronRightData);
         ReadingChevron.Data = Geometry.Parse(
             ReadingChildren.IsVisible ? SidebarChevronDownData : SidebarChevronRightData);
 
         var sectionButtons = new[]
         {
+            SettingsNavigationButton,
             BookManagementSectionButton,
-            DeviceManagementSectionButton,
             ReadingSectionButton
         };
         foreach (var button in sectionButtons)

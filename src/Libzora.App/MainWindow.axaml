@@ -525,7 +525,7 @@
                     Background="{DynamicResource SidebarBrush}"
                     BorderBrush="{DynamicResource HairlineBrush}"
                     BorderThickness="0,0,1,0">
-                <Grid x:Name="LibrarySidebarContent" RowDefinitions="Auto,*,Auto,Auto" Margin="18,30,18,18">
+                <Grid x:Name="LibrarySidebarContent" RowDefinitions="Auto,*,Auto" Margin="18,30,18,18">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel x:Name="SidebarBrandPanel"
                                     Grid.Column="0"
@@ -618,6 +618,35 @@
                                   VerticalScrollBarVisibility="Hidden"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="4">
+                            <!-- Settings live at the top of the navigation. Each
+                                 category scrolls the single settings page to its
+                                 section anchor. -->
+                            <StackPanel Spacing="2">
+                                <Button x:Name="SettingsNavigationButton"
+                                        Classes="sidebarSection"
+                                        Click="SidebarSectionButton_Click">
+                                    <Button.Content>
+                                        <Grid Classes="sidebarEntry" ColumnDefinitions="20,12,*,16">
+                                            <Path Classes="sidebarOutline" Data="{StaticResource SidebarSettingsGeometry}" />
+                                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.DF3D58C7D84B85F2}" />
+                                            <Path x:Name="SettingsChevron"
+                                                  Classes="sidebarChevron"
+                                                  Grid.Column="3"
+                                                  Data="M 4,6 L 8,10 L 12,6" />
+                                        </Grid>
+                                    </Button.Content>
+                                </Button>
+                                <StackPanel x:Name="SettingsChildren" Spacing="0">
+                                    <Button x:Name="SettingsGeneralButton" Classes="sidebarItem" Content="{DynamicResource Ui.Settings.Category.General}" Tag="General" Click="SettingsCategoryButton_Click" />
+                                    <Button x:Name="SettingsLibraryButton" Classes="sidebarItem" Content="{DynamicResource Ui.Settings.Category.Library}" Tag="Library" Click="SettingsCategoryButton_Click" />
+                                    <Button x:Name="SettingsReadingButton" Classes="sidebarItem" Content="{DynamicResource Ui.Settings.Category.Reading}" Tag="Reading" Click="SettingsCategoryButton_Click" />
+                                    <Button x:Name="SettingsDataButton" Classes="sidebarItem" Content="{DynamicResource Ui.Settings.Category.Data}" Tag="Data" Click="SettingsCategoryButton_Click" />
+                                    <Button x:Name="SettingsAdvancedButton" Classes="sidebarItem" Content="{DynamicResource Ui.Settings.Category.Advanced}" Tag="Advanced" Click="SettingsCategoryButton_Click" />
+                                    <Button x:Name="SettingsPluginsButton" Classes="sidebarItem" Content="{DynamicResource Ui.Plugins.Title}" Tag="Plugins" Click="SettingsCategoryButton_Click" />
+                                    <Button x:Name="SettingsAboutButton" Classes="sidebarItem" Content="{DynamicResource Ui.Settings.Category.About}" Tag="About" Click="SettingsCategoryButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+
                             <StackPanel Spacing="2">
                                 <Button x:Name="BookManagementSectionButton"
                                         Classes="sidebarSection"
@@ -651,56 +680,12 @@
                                             </Border>
                                         </Grid>
                                     </Button>
-                                    <Button x:Name="KindleBooksButton"
+                                    <Button x:Name="CollectionsNavigationButton"
                                             Classes="sidebarItem"
-                                            AutomationProperties.Name="{DynamicResource Ui.Auto.EC63017A628AB5D9}"
-                                            Click="KindleBooksButton_Click">
+                                            AutomationProperties.Name="{DynamicResource Ui.Auto.796D20E915884195}"
+                                            Click="CollectionsNavigationButton_Click">
                                         <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
-                                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.EC63017A628AB5D9}" />
-                                            <Border Grid.Column="3"
-                                                    Margin="6,0,0,0"
-                                                    HorizontalAlignment="Right"
-                                                    VerticalAlignment="Center"
-                                                    CornerRadius="0"
-                                                    Background="Transparent"
-                                                    Padding="0">
-                                                <TextBlock x:Name="DeviceBookCountText" Classes="sidebarCount" />
-                                            </Border>
-                                        </Grid>
-                                    </Button>
-                                </StackPanel>
-                            </StackPanel>
-
-                            <StackPanel Spacing="2">
-                                <Button x:Name="DeviceManagementSectionButton"
-                                        Classes="sidebarSection"
-                                        Click="SidebarSectionButton_Click">
-                                    <Button.Content>
-                                        <Grid Classes="sidebarEntry" ColumnDefinitions="20,12,*,16">
-                                            <Path Classes="sidebarOutline" Data="{StaticResource SidebarDevicesGeometry}" />
-                                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.7E708DD49F0A4215}" />
-                                            <Path x:Name="DeviceManagementChevron"
-                                                  Classes="sidebarChevron"
-                                                  Grid.Column="3"
-                                                  Data="M 6,4 L 10,8 L 6,12" />
-                                        </Grid>
-                                    </Button.Content>
-                                </Button>
-                                <StackPanel x:Name="DeviceManagementChildren" Spacing="0" IsVisible="False">
-                                    <Button x:Name="FontManagementButton"
-                                            Classes="sidebarItem"
-                                            AutomationProperties.Name="{DynamicResource Ui.Auto.A654447A8C906AB1}"
-                                            Click="FontManagementButton_Click">
-                                        <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
-                                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.A654447A8C906AB1}" />
-                                        </Grid>
-                                    </Button>
-                                    <Button x:Name="DictionaryManagementButton"
-                                            Classes="sidebarItem"
-                                            AutomationProperties.Name="{DynamicResource Ui.Auto.8B62411F753D8465}"
-                                            Click="DictionaryManagementButton_Click">
-                                        <Grid Classes="sidebarEntry" ColumnDefinitions="0,0,*,Auto">
-                                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.8B62411F753D8465}" />
+                                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.796D20E915884195}" />
                                         </Grid>
                                     </Button>
                                 </StackPanel>
@@ -743,120 +728,27 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <StackPanel Grid.Row="2" Spacing="4">
-                    <Button x:Name="AccountNavigationButton" Height="36" Classes="sidebarPrimaryItem"
-                            AutomationProperties.Name="{DynamicResource Ui.Account.Title}" Click="AccountNavigationButton_Click">
-                        <Grid Classes="sidebarEntry" ColumnDefinitions="20,12,*,16">
-                            <Path x:Name="AccountNavigationIcon" Classes="sidebarOutline accountTierIcon free"
-                                  Data="M12,3 A4,4 0 1 1 12,11 A4,4 0 1 1 12,3 M5,21 V20 Q5,13 12,13 Q19,13 19,20 V21" />
-                            <TextBlock x:Name="AccountNavigationText" Grid.Column="2" Classes="sidebarLabel"
-                                       Text="{DynamicResource Ui.Account.Login}" TextTrimming="CharacterEllipsis" />
-                        </Grid>
-                    </Button>
-                    <Button x:Name="SettingsNavigationButton"
-                            Height="36" Margin="0" Classes="sidebarPrimaryItem"
-                            AutomationProperties.Name="{DynamicResource Ui.Auto.DF3D58C7D84B85F2}"
-                            Click="SettingsButton_Click">
-                        <Grid Classes="sidebarEntry" ColumnDefinitions="20,12,*,16">
-                            <Path Classes="sidebarOutline" Data="{StaticResource SidebarSettingsGeometry}" />
-                            <TextBlock Grid.Column="2" Classes="sidebarLabel" Text="{DynamicResource Ui.Auto.DF3D58C7D84B85F2}" />
-                        </Grid>
-                    </Button>
-                    </StackPanel>
-
-                    <Border x:Name="DeviceStatusBox"
-                            Grid.Row="3"
-                            Padding="10"
-                            Background="Transparent">
-                        <StackPanel Spacing="5">
-                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="24,Auto" ColumnSpacing="6">
-                                <TextBlock x:Name="KindleStatusText"
-                                           Grid.Row="0"
-                                           Classes="kindleStatusTrigger"
-                                           Text="{DynamicResource Ui.Auto.92424890EA6A8543}"
-                                           FontWeight="Bold"
-                                           FontSize="12"
-                                           LineHeight="18"
-                                           MaxLines="1"
-                                           TextWrapping="NoWrap"
-                                           TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center"
-                                           Tapped="DeviceStatusBox_Tapped"
-                                           ToolTip.Tip="{ReflectionBinding Text, RelativeSource={RelativeSource Self}}" />
-                                <TextBlock x:Name="KindleConnectionText"
-                                            Grid.Row="1"
-                                            Margin="0,2,0,0"
-                                            Foreground="{DynamicResource MutedInkBrush}"
-                                            FontSize="10"
-                                            TextWrapping="Wrap"
-                                            IsVisible="False"
-                                            HorizontalAlignment="Stretch" />
-                <Button x:Name="BackgroundTaskHistoryButton" Grid.Column="2" Classes="eject"
-                        Width="25" MinWidth="25" Height="24" Padding="0" VerticalAlignment="Center"
-                        ToolTip.Tip="{DynamicResource Ui.Tasks.History}"
-                        AutomationProperties.Name="{DynamicResource Ui.Tasks.History}"
-                        Click="BackgroundTasksButton_Click">
-                    <Grid Classes="taskHistoryGlyph" Width="16" Height="16">
-                        <Path x:Name="TaskHistoryIdleIcon" Width="14" Height="14" Stretch="Uniform"
-                              HorizontalAlignment="Center" VerticalAlignment="Center"
-                              Stroke="{DynamicResource InkBrush}" StrokeThickness="1" Fill="Transparent"
-                              Data="M 12,3 A 9,9 0 1 1 12,21 A 9,9 0 1 1 12,3 M 12,7 V 12 L 16,14" />
-                        <Path x:Name="TaskHistoryActivityIcon" Width="14" Height="14" Stretch="Uniform"
-                              HorizontalAlignment="Center" VerticalAlignment="Center"
-                              Stroke="{DynamicResource InkBrush}" StrokeThickness="1" Fill="Transparent"
-                              RenderTransformOrigin="50%,50%" IsVisible="False"
-                              Data="M 12,3 A 9,9 0 1 1 3,12" />
+                    <Grid Grid.Row="2" Margin="0,8,0,0" ColumnDefinitions="*,Auto">
+                        <Button x:Name="BackgroundTaskHistoryButton" Grid.Column="1" Classes="eject"
+                                Width="25" MinWidth="25" Height="24" Padding="0" VerticalAlignment="Center"
+                                ToolTip.Tip="{DynamicResource Ui.Tasks.History}"
+                                AutomationProperties.Name="{DynamicResource Ui.Tasks.History}"
+                                Click="BackgroundTasksButton_Click">
+                            <Grid Classes="taskHistoryGlyph" Width="16" Height="16">
+                                <Path x:Name="TaskHistoryIdleIcon" Width="14" Height="14" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{DynamicResource InkBrush}" StrokeThickness="1" Fill="Transparent"
+                                      Data="M 12,3 A 9,9 0 1 1 12,21 A 9,9 0 1 1 12,3 M 12,7 V 12 L 16,14" />
+                                <Path x:Name="TaskHistoryActivityIcon" Width="14" Height="14" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{DynamicResource InkBrush}" StrokeThickness="1" Fill="Transparent"
+                                      RenderTransformOrigin="50%,50%" IsVisible="False"
+                                      Data="M 12,3 A 9,9 0 1 1 3,12" />
+                            </Grid>
+                        </Button>
                     </Grid>
-                </Button>
-                                <Border Grid.Column="1"
-                                        Grid.Row="0"
-                                        Classes="ejectHoverArea"
-                                        Width="25"
-                                        Height="24"
-                                        Background="Transparent"
-                                        VerticalAlignment="Center">
-                                    <Button x:Name="DeviceStatusEjectButton"
-                                            Classes="eject"
-                                            Width="25"
-                                            MinWidth="25"
-                                            Height="24"
-                                            IsEnabled="False"
-                                            LayoutUpdated="DeviceStatusEjectButton_LayoutUpdated"
-                                            ToolTip.Tip="{DynamicResource Ui.Auto.73238927F76F6BD2}"
-                                            AutomationProperties.Name="{DynamicResource Ui.Auto.E77633A0AFCAACCE}"
-                                            Click="EjectDeviceButton_Click">
-                                        <Polygon x:Name="DeviceEjectTriangleGlyph"
-                                                 Classes="ejectGlyph"
-                                                 Points="0,8 7,0 14,8"
-                                                 Width="14"
-                                                 Height="8"
-                                                 StrokeThickness="1"
-                                                 Stretch="Fill"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center" />
-                                    </Button>
-                                </Border>
-                            </Grid>
-                            <TextBlock x:Name="DeviceStorageText"
-                                       Text="{DynamicResource Ui.Auto.55DCD2D20A544E05}"
-                                       Foreground="{DynamicResource MutedInkBrush}"
-                                       FontSize="10"
-                                       TextWrapping="Wrap" />
-                            <Grid x:Name="DeviceStorageBar"
-                                  Height="10"
-                                  Background="{DynamicResource PaperBrush}"
-                                  SizeChanged="DeviceStorageBar_SizeChanged">
-                                <Rectangle x:Name="DeviceStorageUsedBar" HorizontalAlignment="Left" Fill="{DynamicResource InkBrush}" Width="0" />
-                                <Border BorderBrush="{DynamicResource InkBrush}" BorderThickness="1" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
                 </Grid>
             </Border>
-
-            <ContentControl x:Name="AccountCenterHost" Grid.Column="1" IsVisible="False"
-                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                            Background="Transparent" />
 
             <!-- Local library -->
             <Grid x:Name="LibraryWorkspace"
@@ -935,7 +827,6 @@
                                 <ContextMenu Classes="shelfViewMenu" Placement="BottomEdgeAlignedRight">
                                     <MenuItem x:Name="LibraryGridViewMenuItem" Header="{DynamicResource Ui.Auto.A35441DB5CD16882}" Tag="Grid" ToggleType="Radio" Click="LibraryViewMenuItem_Click" />
                                     <MenuItem x:Name="LibraryListViewMenuItem" Header="{DynamicResource Ui.Auto.D56220435194BC1E}" Tag="List" ToggleType="Radio" Click="LibraryViewMenuItem_Click" />
-                                    <MenuItem x:Name="LibraryCollectionsViewMenuItem" Header="{DynamicResource Ui.Auto.5495D963C9CA791A}" Tag="Collections" ToggleType="Radio" Click="LibraryViewMenuItem_Click" />
                                 </ContextMenu>
                             </Button.ContextMenu>
                             <Path x:Name="LibraryViewToggleIcon"
@@ -1500,8 +1391,6 @@
                                 <TextBlock x:Name="MultiSelectionText" VerticalAlignment="Center" FontWeight="SemiBold" />
                                 <Button Classes="quiet" Content="{DynamicResource Ui.Auto.7EBC408F82D97070}" Padding="10,6" Click="MergeSelectedBooksIntoSeriesButton_Click" />
                                 <Button Classes="quiet" Content="{DynamicResource Ui.Auto.10C9416459ADABD2}" Padding="10,6" Click="BatchActionsMenuButton_Click" />
-                                <Button Content="{DynamicResource Ui.Auto.4528DB10180F641B}" Padding="10,6" Click="SendSelectedBooksToKindleBatchButton_Click" />
-                                <Button Classes="quiet" Content="{DynamicResource Ui.Auto.1579F7B476E86BFF}" Padding="10,6" Click="SendSelectedBooksByEmailBatchButton_Click" />
                                 <Button x:Name="DeleteSelectedBooksButton" Classes="multiSelectDelete" Content="{DynamicResource Ui.Auto.435BF8A234FDE6F2}" Padding="10,6" Click="DeleteSelectedBooksButton_Click" />
                                 <Button Classes="multiSelectCancel" Content="{DynamicResource Ui.Auto.74966E20DF2EA9FD}" Padding="10,6" Click="ClearMultiSelectionButton_Click" />
                             </StackPanel>
@@ -1883,410 +1772,6 @@
             </Border>
             </Grid>
 
-            <!-- Stage 3: Kindle book library. The page stays deliberately
-                 simple and monochrome; all device work is performed by the
-                 platform service behind the portable UI. -->
-            <Grid x:Name="DevicePage"
-                  Grid.Column="1"
-                  Margin="30,36,30,18"
-                  IsVisible="False"
-                  RowDefinitions="Auto,Auto,Auto,*,Auto" ColumnDefinitions="*,Auto">
-                  <Grid.Transitions>
-                      <Transitions>
-                          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-                      </Transitions>
-                  </Grid.Transitions>
-                <StackPanel x:Name="DeviceHeader" MinHeight="48" Spacing="3" Margin="6,0,0,0">
-                    <StackPanel Orientation="Horizontal" Spacing="9">
-                        <TextBlock Text="{DynamicResource Ui.Auto.EC63017A628AB5D9}" Classes="pageTitle" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="False">
-                        <Button x:Name="DeviceNameButton"
-                                Classes="quiet"
-                                Padding="6,3"
-                                HorizontalAlignment="Left"
-                                IsEnabled="False"
-                                AutomationProperties.Name="{DynamicResource Ui.Auto.13E641A3EA2095DF}"
-                                ToolTip.Tip="{DynamicResource Ui.Auto.C2191B865B0112F8}"
-                                Click="DeviceNameButton_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock x:Name="DevicePageDeviceText" Text="{DynamicResource Ui.Auto.9514487168A00698}" Foreground="{DynamicResource MutedInkBrush}" VerticalAlignment="Center" />
-                                <Path Data="M 1,2 L 5,6 L 9,2" Width="10" Height="8" Stroke="{DynamicResource MutedInkBrush}" StrokeThickness="1.25" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                    <TextBlock x:Name="DevicePageStatusText" Text="{DynamicResource Ui.Auto.92424890EA6A8543}" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" TextWrapping="Wrap" />
-                </StackPanel>
-
-                <Grid x:Name="DeviceToolbar" Grid.Row="1" Margin="6,0,6,18"
-                      ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="24"
-                      SizeChanged="DeviceToolbar_SizeChanged" LayoutUpdated="DeviceToolbar_LayoutUpdated">
-                    <TextBox x:Name="DeviceBookSearchBox"
-                             Width="420" HorizontalAlignment="Left"
-                             Height="38"
-                             Padding="0,7"
-                             PlaceholderText="{DynamicResource Ui.Auto.168A769EBA62A8E8}"
-                             TextChanged="DeviceBookSearchBox_TextChanged" />
-                    <StackPanel x:Name="DeviceToolbarActions" Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                HorizontalAlignment="Right" VerticalAlignment="Center" SizeChanged="DeviceToolbar_SizeChanged">
-                        <Button x:Name="DeviceBookFilterButton" Classes="quiet libraryToolbar" ToolTip.Tip="{DynamicResource Ui.Auto.0289E5BA6BFEA5E2}" Click="DeviceBookFilterButton_Click" AutomationProperties.Name="{DynamicResource Ui.Auto.B5F15473FDC0FEFE}">
-                            <Path Classes="libraryGlyph" Data="M 5,5.4 H 19 L 14.2,11 V 17.6 L 9.8,19.8 V 11 Z" />
-                        </Button>
-                        <Border Classes="librarySort" Width="38" Height="38" VerticalAlignment="Center">
-                            <Grid><ComboBox IsVisible="False" x:Name="DeviceBookSortBox" Classes="filterCombo librarySort" MinWidth="0" Width="38" Height="38"
-                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                                      FontSize="13" BorderThickness="0" Padding="0" SelectedIndex="0"
-                                      SelectionBoxItemTemplate="{StaticResource LibrarySortActionContent}"
-                                      AutomationProperties.Name="{DynamicResource Ui.Auto.A96C9A854190874D}"
-                                      ToolTip.Tip="{DynamicResource Ui.Auto.A96C9A854190874D}" SelectionChanged="DeviceBookFilter_SelectionChanged">
-                                <ComboBoxItem Content="{DynamicResource Ui.Auto.C3405F8C7D9D392A}" Tag="title" />
-                                <ComboBoxItem Content="{DynamicResource Ui.Auto.7D4146CA082798F0}" Tag="author" />
-                                <ComboBoxItem Content="{DynamicResource Ui.Auto.AD3BF1EEA84B70E4}" Tag="modified" />
-                                <ComboBoxItem Content="{DynamicResource Ui.Auto.B9BF6916437A77EB}" Tag="size" />
-                            </ComboBox>
-                        <Button x:Name="DeviceBookSortButton" Classes="quiet libraryToolbar" Tag="DeviceBookSortBox" Click="ShelfSortButton_Click" ToolTip.Tip="{DynamicResource Ui.Auto.A96C9A854190874D}" AutomationProperties.Name="{DynamicResource Ui.Auto.A96C9A854190874D}"><Path Classes="libraryGlyph" Data="M 7,3 V 21 M 3,7 L 7,3 L 11,7 M 17,3 V 21 M 13,17 L 17,21 L 21,17" /></Button></Grid></Border>
-                        <Button x:Name="DeviceViewToggleButton" Classes="quiet libraryToolbar" ToolTip.Tip="{DynamicResource Ui.Auto.EE20B1318E9AFE1B}" AutomationProperties.Name="{DynamicResource Ui.Auto.EE20B1318E9AFE1B}" Click="DeviceViewToggleButton_Click">
-                            <Path x:Name="DeviceViewToggleIcon" Classes="libraryGlyph" />
-                        </Button>
-                        <Button x:Name="SyncKindleFullButton" Classes="quiet libraryToolbar"
-                                IsVisible="False" IsEnabled="False"
-                                ToolTip.Tip="{DynamicResource Main.KindleFullSync.Button}"
-                                AutomationProperties.Name="{DynamicResource Main.KindleFullSync.Button}"
-                                Click="SyncKindleFullButton_Click">
-                            <Path Classes="libraryGlyph" Data="M 4,8 H 18 L 14,4 M 20,16 H 6 L 10,20" />
-                        </Button>
-                        <Button x:Name="RestoreKindleBackupButton" Classes="quiet libraryToolbar"
-                                IsVisible="False" IsEnabled="False"
-                                ToolTip.Tip="{DynamicResource Main.KindleRestoreBackup.Button}"
-                                AutomationProperties.Name="{DynamicResource Main.KindleRestoreBackup.Button}"
-                                Click="RestoreKindleBackupButton_Click">
-                            <Path Classes="libraryGlyph" Data="M 4,12 A 8,8 0 1,0 6.5,6.2 M 4,6 V 12 H 10" />
-                        </Button>
-                        <Button x:Name="RefreshDeviceBooksButton" Classes="quiet libraryToolbar" IsVisible="False" ToolTip.Tip="{DynamicResource Ui.Auto.4470BFD2C729D4A2}" AutomationProperties.Name="{DynamicResource Ui.Auto.4470BFD2C729D4A2}" Click="RefreshDevicesButton_Click">
-                            <Path Classes="libraryGlyph" Data="M 20,8 A 9,9 0 1,0 20,16 M 20,8 V 3 M 20,8 H 15" />
-                        </Button>
-                        <Button x:Name="EjectDeviceButton" Classes="quiet libraryToolbar" IsVisible="False" ToolTip.Tip="{DynamicResource Ui.Auto.F78C515D501BF2E0}" AutomationProperties.Name="{DynamicResource Ui.Auto.F78C515D501BF2E0}" Click="EjectDeviceButton_Click" IsEnabled="False">
-                            <Path Classes="libraryGlyph" Data="M 6,15 L 12,9 L 18,15 M 6,20 H 18" />
-                        </Button>
-                    </StackPanel>
-                </Grid>
-
-                <Border x:Name="DeviceBookFilterPanel" Classes="flatSubsection" BorderThickness="0" Grid.Row="2" Margin="6,0,0,12" Padding="0,6,0,0" IsVisible="False">
-                    <WrapPanel Orientation="Horizontal">
-                        <local:LocalizedComboBox x:Name="DeviceBookFormatFilterBox" Classes="filterCombo libraryFilter" TemplateApplied="LibraryFilter_TemplateApplied" Width="126" Margin="0,0,8,6" PlaceholderText="{DynamicResource Library.Filter.All2}" AutomationProperties.Name="{DynamicResource Ui.Auto.CCCB7189507A26E7}" SelectionChanged="DeviceBookFilter_SelectionChanged">
-                            <ComboBoxItem Content="{DynamicResource Library.Filter.All2}" Tag="" />
-                            <ComboBoxItem Content="EPUB" Tag="epub" />
-                            <ComboBoxItem Content="PDF" Tag="pdf" />
-                            <ComboBoxItem Content="MOBI" Tag="mobi" />
-                            <ComboBoxItem Content="AZW3" Tag="azw3" />
-                            <ComboBoxItem Content="AZW" Tag="azw" />
-                            <ComboBoxItem Content="KFX" Tag="kfx" />
-                        </local:LocalizedComboBox>
-                        <local:LocalizedComboBox x:Name="DeviceBookPresenceFilterBox" Classes="filterCombo libraryFilter" TemplateApplied="LibraryFilter_TemplateApplied" Width="160" Margin="0,0,8,6" PlaceholderText="{DynamicResource Ui.Auto.A744BEE37217BB09}" AutomationProperties.Name="{DynamicResource Ui.Auto.A744BEE37217BB09}" SelectionChanged="DeviceBookFilter_SelectionChanged">
-                            <ComboBoxItem Content="{DynamicResource Ui.Auto.A744BEE37217BB09}" Tag="" />
-                            <ComboBoxItem Content="{DynamicResource Ui.Auto.F740B51A0AB65B6D}" Tag="kindle" />
-                            <ComboBoxItem Content="{DynamicResource Ui.Auto.50890E7E9E083DF7}" Tag="both" />
-                        </local:LocalizedComboBox>
-                        <Button Classes="quiet libraryToolbar" Height="34" MinHeight="0"
-                                VerticalAlignment="Center" Margin="0,0,0,6"
-                                ToolTip.Tip="{DynamicResource Ui.Auto.657D9CBF45EC9E6A}"
-                                AutomationProperties.Name="{DynamicResource Ui.Auto.657D9CBF45EC9E6A}"
-                                Click="ClearDeviceBookFiltersButton_Click">
-                            <Path Classes="libraryGlyph"
-                                  Data="M 13.013,3 H 2 L 10,12.46 V 19 L 14,21 V 12.46 L 14.9,11.405 M 22,3 L 17,8 M 17,3 L 22,8" />
-                        </Button>
-                    </WrapPanel>
-                </Border>
-                <ScrollViewer x:Name="DeviceBookGridScroll"
-                              Grid.Row="3"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              PointerMoved="DeviceBookGrid_PointerMoved"
-                              PointerReleased="DeviceBookGrid_PointerReleased"
-                              PointerCaptureLost="DeviceBookGrid_PointerCaptureLost">
-                    <ItemsControl x:Name="DeviceBookGridItems" ItemsSource="{Binding VisibleDeviceShelfBooks}" HorizontalAlignment="Stretch">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" ItemWidth="166" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="local:KindleBookCardViewModel">
-                                <Grid Classes="deviceBookCard"
-                                      Background="Transparent"
-                                      Width="154"
-                                      Height="{Binding CardHeight}"
-                                      Margin="6"
-                                      RowDefinitions="214,Auto"
-                                      PointerPressed="DeviceBook_PointerPressed"
-                                      PointerEntered="DeviceBook_PointerEntered"
-                                      PointerExited="DeviceBook_PointerExited"
-                                      ContextRequested="DeviceBook_ContextRequested">
-                                    <Border Grid.Row="0" Classes="bookCover" Classes.hover="{Binding IsHovered}" Background="{DynamicResource PressedBrush}" BorderThickness="1">
-                                        <Grid Background="Transparent">
-                                            <TextBlock Text="BOOK" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedInkBrush}" FontSize="17" IsHitTestVisible="False" />
-                                            <Border HorizontalAlignment="Left" VerticalAlignment="Stretch" Width="154" ClipToBounds="True">
-                                                <Image Classes.seriesFront="{Binding IsSeriesStack}" Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                            </Border>
-                                            <Button Classes="seriesBadge" Content="{Binding SeriesCountLabel}" IsVisible="{Binding SeriesBadgeVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,6" ToolTip.Tip="{Binding SeriesBadgeTip}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" AutomationProperties.Name="{Binding SeriesBadgeTip}" Click="DeviceSeriesBadge_Click" />
-                                        </Grid>
-                                         </Border>
-                                          <Grid Grid.Row="1" Margin="2,8,2,0" ColumnDefinitions="*,30" RowDefinitions="40,16,14" IsVisible="{Binding GalleryTextVisibility}">
-                                        <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{Binding DisplayTitle}" FontSize="15" LineHeight="18" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayTitle}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                        <TextBlock Grid.Row="1" Text="{Binding Authors}" FontSize="11" LineHeight="14" Foreground="{DynamicResource MutedInkBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Authors}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                        <TextBlock Grid.Row="2" Text="{Binding DisplayMetaLabel}" FontSize="10" LineHeight="12" Foreground="{DynamicResource SubtleInkBrush}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayMetaLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                    </Grid>
-                                    <ContentControl Grid.RowSpan="2"
-                                                    Width="24"
-                                                    Height="24"
-                                                    Margin="0,0,5,5"
-                                                    HorizontalAlignment="Right"
-                                                    VerticalAlignment="Bottom"
-                                                    Content="{Binding}"
-                                                    Padding="0"
-                                                    HorizontalContentAlignment="Center"
-                                                    VerticalContentAlignment="Center"
-                                                    ContentTemplate="{StaticResource LibraryPresenceGlyph}"
-                                                    ToolTip.Tip="{Binding PresenceLabel}"
-                                                    ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}"
-                                                    AutomationProperties.Name="{Binding PresenceLabel}"
-                                                    Opacity="{Binding PresenceOpacity}"
-                                                    IsVisible="{Binding PresenceVisibility}" />
-                                    <Border Grid.RowSpan="2"
-                                            Classes="bookOutline"
-                                            BorderBrush="{DynamicResource HairlineBrush}"
-                                            BorderThickness="1"
-                                            IsHitTestVisible="False" />
-                                    <Border Width="20"
-                                            Height="20"
-                                            Margin="6"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Top"
-                                            CornerRadius="10"
-                                            Background="{DynamicResource InkBrush}"
-                                            IsVisible="{Binding IsMultiSelected}"
-                                            IsHitTestVisible="False">
-                                        <TextBlock Text="✓" Foreground="{DynamicResource PaperBrush}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-                <Canvas Grid.Row="3" IsHitTestVisible="False" ZIndex="25">
-                    <Border x:Name="DeviceRubberBandRectangle"
-                            Background="#33000000"
-                            BorderBrush="{DynamicResource InkBrush}"
-                            BorderThickness="1"
-                            IsVisible="False" />
-                </Canvas>
-                <ScrollViewer x:Name="DeviceBookListScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsVisible="False">
-                    <ItemsControl x:Name="DeviceBookListItems" ItemsSource="{Binding VisibleDeviceShelfBooks}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="local:KindleBookCardViewModel">
-                                <Border Margin="0,0,0,7"
-                                        Classes="deviceBookRow bookRow flatRow"
-                                        Classes.selected="{Binding IsSelected}"
-                                        Padding="10"
-                                        PointerPressed="DeviceBook_PointerPressed"
-                                        ContextRequested="DeviceBook_ContextRequested">
-                                    <Grid ColumnDefinitions="48,*,140" ColumnSpacing="12">
-                                        <Border Width="40" Height="56" VerticalAlignment="Center" Background="{DynamicResource SoftHoverBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
-                                            <Grid>
-                                                <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
-                                                <Border Width="16"
-                                                        Height="16"
-                                                        Margin="3"
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Top"
-                                                        CornerRadius="8"
-                                                        Background="{DynamicResource InkBrush}"
-                                                        IsVisible="{Binding IsSelected}"
-                                                        IsHitTestVisible="False">
-                                                    <TextBlock Text="✓"
-                                                               Foreground="{DynamicResource PaperBrush}"
-                                                               FontSize="10"
-                                                               FontWeight="Bold"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center" />
-                                                </Border>
-                                            </Grid>
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" IsVisible="{Binding GalleryTextVisibility}">
-                                            <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" ToolTip.Tip="{Binding DisplayTitle}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                            <TextBlock Text="{Binding Authors}" Foreground="{DynamicResource MutedInkBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Authors}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayInfoLabel}" FontSize="10" Foreground="{DynamicResource SubtleInkBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsSingleBook}" ToolTip.Tip="{Binding DisplayInfoLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                                <Button Classes="seriesBadge" Content="{Binding SeriesCountLabel}" IsVisible="{Binding SeriesBadgeVisibility}" VerticalAlignment="Center" Padding="6,2" ToolTip.Tip="{Binding SeriesBadgeTip}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" AutomationProperties.Name="{Binding SeriesBadgeTip}" Click="DeviceSeriesBadge_Click" />
-                                            </StackPanel>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="5">
-                                            <TextBlock Text="{Binding ModifiedLabel}" Foreground="{DynamicResource SubtleInkBrush}" FontSize="10" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ModifiedLabel}" ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}" />
-                                            <ContentControl Classes="deviceLibraryPresenceIcon"
-                                                            Width="24"
-                                                            Height="24"
-                                                            Content="{Binding}"
-                                                            ContentTemplate="{StaticResource LibraryPresenceGlyph}"
-                                                            Padding="0"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            HorizontalContentAlignment="Center"
-                                                            VerticalContentAlignment="Center"
-                                                            IsVisible="{Binding PresenceVisibility}"
-                                                            Opacity="{Binding PresenceOpacity}"
-                                                            ToolTip.Tip="{Binding PresenceLabel}"
-                                                            ToolTip.ServiceEnabled="{Binding IsTooltipEnabled}"
-                                                            AutomationProperties.Name="{Binding PresenceLabel}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-                <Border x:Name="DeviceBookListBottomRule"
-                        Grid.Row="3"
-                        Height="1"
-                        VerticalAlignment="Bottom"
-                        Background="{DynamicResource StrongBorderBrush}"
-                        IsVisible="{Binding #DeviceBookListScroll.IsVisible}"
-                        IsHitTestVisible="False" />
-                <Border x:Name="DeviceBookSelectionBar"
-                        Grid.Row="3"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom"
-                        Margin="0,0,0,16"
-                        Padding="14,8"
-                        Background="{DynamicResource PaperBrush}"
-                        BorderBrush="{DynamicResource InkBrush}"
-                        BorderThickness="1"
-                        BoxShadow="0 6 16 0 #22000000"
-                        IsVisible="False"
-                        ZIndex="20">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock x:Name="DeviceBookSelectionText" VerticalAlignment="Center" FontWeight="SemiBold" />
-                        <Button Content="{DynamicResource Ui.Auto.CFE6A637EB2B50A8}" Padding="12,6" Click="ExportSelectedDeviceBooksButton_Click" />
-                        <Button x:Name="DeleteSelectedDeviceBooksButton" Classes="multiSelectDelete" Content="{DynamicResource Ui.Auto.435BF8A234FDE6F2}" Padding="12,6" Click="DeleteSelectedDeviceBooksButton_Click" />
-                        <Button x:Name="ClearDeviceBookSelectionButton" Classes="multiSelectCancel" Content="{DynamicResource Ui.Auto.74966E20DF2EA9FD}" Padding="12,6" Click="ClearDeviceBookSelectionButton_Click" />
-                    </StackPanel>
-                </Border>
-                <Border x:Name="DeviceBookEmptyState" Grid.Row="3" Background="Transparent" IsVisible="True" ZIndex="10">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                        <Path Width="46" Height="46" Stretch="Uniform" Stroke="{DynamicResource InkBrush}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"
-                              Data="M 3.5,6.5 C 6.5,5.4 9.9,5.9 12,7.8 C 14.1,5.9 17.5,5.4 20.5,6.5 V 18.2 C 17.5,17.1 14.1,17.6 12,19.4 C 9.9,17.6 6.5,17.1 3.5,18.2 Z M 12,7.8 V 19.4" />
-                        <TextBlock x:Name="DeviceBookEmptyText" Text="{DynamicResource Ui.Auto.C08FBC67C501FB6A}" Foreground="{DynamicResource MutedInkBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Stage 3: fonts and dictionaries on the connected Kindle. -->
-            <Grid x:Name="DeviceResourcePage"
-                  Grid.Column="1"
-                  Margin="30,36,30,18"
-                  IsVisible="False"
-                  RowDefinitions="Auto,*"
-                  DragDrop.AllowDrop="True">
-                  <Grid.Transitions>
-                      <Transitions>
-                          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-                      </Transitions>
-                  </Grid.Transitions>
-                <Grid RowDefinitions="Auto,Auto" RowSpacing="0">
-                    <StackPanel MinHeight="48" Spacing="3" Margin="6,0,0,0">
-                        <StackPanel Orientation="Horizontal" Spacing="9">
-                            <TextBlock x:Name="DeviceResourcePageTitle" Text="{DynamicResource Ui.Auto.F15EE48ED5493552}" Classes="pageTitle" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </StackPanel>
-                    <Grid Grid.Row="1" MinHeight="38" Margin="6,0,6,0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                    <StackPanel Grid.Column="0" Margin="0" Spacing="3">
-                        <StackPanel Orientation="Horizontal" Spacing="7">
-                            <TextBlock x:Name="DeviceResourceDeviceText" Text="{DynamicResource Ui.Auto.9514487168A00698}" Foreground="{DynamicResource InkBrush}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock Text="·" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" />
-                            <TextBlock Text="{DynamicResource Ui.Auto.05F75734785394FA}" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" />
-                            <TextBlock Text="·" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" />
-                            <TextBlock x:Name="DeviceResourcePathText" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" />
-                            <TextBlock Text="·" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" />
-                            <TextBlock x:Name="DeviceResourceCountText" Text="{DynamicResource Ui.Auto.0399514D6A1113C3}" Foreground="{DynamicResource MutedInkBrush}" FontSize="12" />
-                        </StackPanel>
-                        <TextBlock x:Name="DeviceResourceStatusText" Classes="pageDescription" Text="{DynamicResource Ui.Auto.DD4E63F4F9C0F4B5}" />
-                    </StackPanel>
-                        <StackPanel Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    Spacing="4">
-                            <Button x:Name="ImportDeviceResourceButton"
-                                    Content="{DynamicResource Ui.Auto.F1675F4522D5A149}"
-                                    ContentTemplate="{StaticResource LibraryImportActionContent}"
-                                    Classes="quiet libraryToolbar"
-                                    Click="ImportDeviceResourceButton_Click" />
-                            <Button x:Name="ExportDeviceResourceButton"
-                                    Content="{DynamicResource Ui.Auto.DAB0F7CAA4DEA42D}"
-                                    ContentTemplate="{StaticResource LibraryExportActionContent}"
-                                    Classes="quiet libraryToolbar"
-                                    IsEnabled="False"
-                                    Click="ExportDeviceResourceButton_Click" />
-                            <Button x:Name="DeleteDeviceResourceButton"
-                                    Content="{DynamicResource Ui.Auto.435BF8A234FDE6F2}"
-                                    ContentTemplate="{StaticResource LibraryDeleteActionContent}"
-                                    Classes="quiet libraryToolbar"
-                                    IsEnabled="False"
-                                    Click="DeleteDeviceResourceButton_Click" />
-                        </StackPanel>
-                    </Grid>
-
-                </Grid>
-                <Grid Grid.Row="1" Margin="0,20,0,0">
-                    <ListBox x:Name="DeviceResourceList"
-                             ItemsSource="{Binding DeviceResources}"
-                             SelectionMode="Single"
-                             SelectionChanged="DeviceResourceList_SelectionChanged"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Padding="0">
-                        <ListBox.Styles>
-                            <Style Selector="ListBoxItem">
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0,0,0,10" />
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="BorderThickness" Value="0" />
-                            </Style>
-                            <!-- Selected Kindle resources stay paper-white and
-                                 use a hollow ink rectangle instead of
-                                 Fluent's accent selection fill. -->
-                            <Style Selector="ListBoxItem:selected,
-                                             ListBoxItem:selected:pointerover,
-                                             ListBoxItem:selected:focus">
-                                <Setter Property="Background" Value="{DynamicResource PaperBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-                            </Style>
-                            <Style Selector="ListBoxItem:selected Border.flatRow,
-                                             ListBoxItem:selected:pointerover Border.flatRow,
-                                             ListBoxItem:selected:focus Border.flatRow">
-                                <Setter Property="Background" Value="{DynamicResource PaperBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
-                                <Setter Property="BorderThickness" Value="1" />
-                            </Style>
-                        </ListBox.Styles>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="core:KindleDeviceResource">
-                    <Border Classes="flatRow" Padding="10,8">
-                                    <Grid ColumnDefinitions="2*,90,110" ColumnSpacing="16">
-                                        <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Format}" Foreground="{DynamicResource MutedInkBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding SizeLabel}" Foreground="{DynamicResource MutedInkBrush}" HorizontalAlignment="Right" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock x:Name="DeviceResourceEmptyText"
-                               Text="{DynamicResource Ui.Auto.4304C61806C743C1}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource MutedInkBrush}" />
-                </Grid>
-            </Grid>
-
             <!-- Stage 3: local and Kindle reading materials. -->
             <Grid x:Name="ReadingMaterialsPage"
                   Grid.Column="1"
@@ -2319,7 +1804,6 @@
                                   SelectionChanged="ReadingMaterialsSourceBox_SelectionChanged">
                             <ComboBoxItem Content="Any source" Tag="all" />
                             <ComboBoxItem Content="Local library" Tag="local" />
-                            <ComboBoxItem Content="{DynamicResource Ui.Device.Current}" Tag="device" />
                         </local:LocalizedComboBox>
                         <local:LocalizedComboBox x:Name="ReadingMaterialsTypeBox"
                                   Grid.Column="2"
@@ -2334,12 +1818,6 @@
                             <ComboBoxItem Content="{DynamicResource Ui.ReadingMaterials.FilterReflections}" Tag="reflection" />
                         </local:LocalizedComboBox>
                         <StackPanel x:Name="ReadingMaterialsNotesActions" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                            <Button x:Name="SyncKindleAnnotationsButton"
-                                    Content="{DynamicResource Main.KindleAnnotationSync.Button}"
-                                    ContentTemplate="{StaticResource LibraryAnnotationSyncActionContent}"
-                                    Classes="quiet libraryToolbar"
-                                    IsVisible="False"
-                                    Click="SyncKindleAnnotationsButton_Click" />
                             <Button x:Name="ExportReadingMaterialsToggleButton"
                                     Content="{DynamicResource Ui.Auto.B4FBE589C50EE54E}"
                                     Classes="quiet libraryToolbar readingExportToggle"
@@ -2512,9 +1990,6 @@
                                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                                         <Border Classes="readingMaterialSourceBadge" IsVisible="{Binding HasLocalSource}">
                                                                             <TextBlock Text="{Binding LocalSourceLabel}" FontSize="11" FontWeight="SemiBold" />
-                                                                        </Border>
-                                                                        <Border Classes="readingMaterialSourceBadge device" IsVisible="{Binding HasDeviceSource}">
-                                                                            <TextBlock Text="{Binding DeviceSourceLabel}" FontSize="11" FontWeight="SemiBold" />
                                                                         </Border>
                                                                         <TextBlock Text="{Binding BookmarkMetaLabel}"
                                                                                    VerticalAlignment="Center"
@@ -2765,7 +2240,7 @@
 
             <!-- One settings destination; inactive categories and collapsed forms leave the focus tree. -->
             <Grid x:Name="SettingsPage" Classes="settingsPage" Grid.Column="1" Margin="30,36,30,18" IsVisible="False">
-                <Grid RowDefinitions="Auto,Auto,*,Auto" MaxWidth="1120" HorizontalAlignment="Left" Width="{Binding Bounds.Width, ElementName=SettingsPage}">
+                <Grid RowDefinitions="Auto,*,Auto" MaxWidth="1120" HorizontalAlignment="Left" Width="{Binding Bounds.Width, ElementName=SettingsPage}">
                     <StackPanel Spacing="0" Margin="8,0,20,0">
                         <StackPanel MinHeight="48" Spacing="3">
                         <TextBlock Text="{DynamicResource Ui.Auto.DF3D58C7D84B85F2}" Classes="pageTitle" TextWrapping="Wrap"
@@ -2825,21 +2300,12 @@
                             </Border>
                         </StackPanel>
                     </StackPanel>
-                    <WrapPanel x:Name="SettingsCategoryButtons" Grid.Row="1" Margin="0,16,0,20" Orientation="Horizontal">
-                        <Button x:Name="SettingsGeneralButton" Content="{DynamicResource Ui.Settings.Category.General}" Classes="settingsCategory" Tag="General" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsLibraryButton" Content="{DynamicResource Ui.Settings.Category.Library}" Classes="settingsCategory" Tag="Library" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsReadingButton" Content="{DynamicResource Ui.Settings.Category.Reading}" Classes="settingsCategory" Tag="Reading" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsKindleButton" Content="{DynamicResource Ui.Settings.Category.Kindle}" Classes="settingsCategory" Tag="Kindle" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsDataButton" Content="{DynamicResource Ui.Settings.Category.Data}" Classes="settingsCategory" Tag="Data" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsAdvancedButton" Content="{DynamicResource Ui.Settings.Category.Advanced}" Classes="settingsCategory" Tag="Advanced" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsPluginsButton" Content="{DynamicResource Ui.Plugins.Title}" Classes="settingsCategory" Tag="Plugins" Click="SettingsCategoryButton_Click" />
-                        <Button x:Name="SettingsAboutButton" Content="{DynamicResource Ui.Settings.Category.About}" Classes="settingsCategory" Tag="About" Click="SettingsCategoryButton_Click" />
-                    </WrapPanel>
-                    <ScrollViewer x:Name="SettingsScrollViewer" Classes="settingsScroll" Grid.Row="2"
+                    <ScrollViewer x:Name="SettingsScrollViewer" Classes="settingsScroll" Grid.Row="1"
                                   HorizontalAlignment="Left" Width="{Binding Bounds.Width, ElementName=SettingsPage}" MaxWidth="740"
-                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,20">
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,12,20"
+                                  ScrollChanged="SettingsScrollViewer_ScrollChanged">
                         <StackPanel Spacing="16">
-                            <StackPanel Spacing="0" x:Name="SettingsGeneralSection" IsVisible="False">
+                            <StackPanel Spacing="0" x:Name="SettingsGeneralSection">
                                 <TextBlock Text="{DynamicResource Ui.Auto.835B700E028C9B20}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
                                 <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Settings.LanguageHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -2916,7 +2382,7 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
-                            <StackPanel Spacing="0" x:Name="SettingsLibrarySection" IsVisible="False">
+                            <StackPanel Spacing="0" x:Name="SettingsLibrarySection">
                                 <TextBlock Text="{DynamicResource Ui.Auto.A183CEACD829707F}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="GridGalleryDisplayCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.694BA13A98D0252A}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.DA96E037499D9296}" AutomationProperties.Name="{DynamicResource Ui.Auto.DA96E037499D9296}" />
                                 <ToggleSwitch x:Name="StackBookSeriesCheck" IsChecked="True" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Library.StackSeriesHelp}" Classes="settingsToggle" Content="{DynamicResource Ui.Library.StackSeries}" AutomationProperties.Name="{DynamicResource Ui.Library.StackSeries}" />
@@ -2957,7 +2423,7 @@
                                     </Border>
                                 </Expander>
                             </StackPanel>
-                            <StackPanel Spacing="0" x:Name="SettingsReadingSection" IsVisible="False">
+                            <StackPanel Spacing="0" x:Name="SettingsReadingSection">
                                 <TextBlock Text="{DynamicResource Ui.Auto.494315CA7A0FAD60}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
                                 <Border Classes="settingsRow" ToolTip.Tip="{DynamicResource Ui.Settings.OpenFormatHint}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -3110,85 +2576,7 @@
                                     </Border>
                                 </Expander>
                             </StackPanel>
-                            <StackPanel Spacing="16" x:Name="SettingsKindleSection" IsVisible="False">
-                                <TextBlock Text="{DynamicResource Ui.Auto.A43615418478EEAC}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
-                                <ToggleSwitch x:Name="AutoConnectDeviceCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.7F0A0AA4F361B01F}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.CA89D89196E9F0EB}" AutomationProperties.Name="{DynamicResource Ui.Auto.CA89D89196E9F0EB}" />
-                                <ToggleSwitch x:Name="CompareKindleLibraryCheck" VerticalAlignment="Center" ToolTip.Tip="{DynamicResource Ui.Auto.67415CFB0566F7E7}" Classes="settingsToggle" Content="{DynamicResource Ui.Auto.833CD46CD762E74D}" AutomationProperties.Name="{DynamicResource Ui.Auto.833CD46CD762E74D}" />
-                                <Expander x:Name="SettingsSendToKindleExpander"
-                                          Classes="settingsExpander"
-                                          Header="{DynamicResource Ui.KindleWeb.Title}"
-                                          Tag="{DynamicResource Ui.KindleWeb.SettingsHint}"
-                                          AutomationProperties.Name="{DynamicResource Ui.KindleWeb.Title}"
-                                          Expanded="SettingsExpander_Expanded"
-                                          Collapsed="SettingsExpander_Collapsed">
-                                    <Border x:Name="SendToKindleWebSettingsPane" Padding="0">
-                                        <StackPanel Spacing="14">
-                                            <ToggleSwitch x:Name="SendToKindleWebEnabledCheck"
-                                                          Classes="settingsToggle"
-                                                          Content="{DynamicResource Ui.KindleWeb.SettingsToggle}"
-                                                          ToolTip.Tip="{DynamicResource Ui.KindleWeb.SettingsHint}"
-                                                          AutomationProperties.Name="{DynamicResource Ui.KindleWeb.SettingsToggle}"
-                                                          IsChecked="True" />
-                                            <TextBlock Text="{DynamicResource Ui.Auto.541BC76EBCBC0228}" FontWeight="SemiBold" FontSize="15" />
-                                            <TextBlock Text="{DynamicResource Ui.Auto.8609EBA830E79233}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                            <Button Padding="0" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalAlignment="Left" Focusable="True" Click="KindleEmailGuideLink_Click">
-                                                <TextBlock FontSize="12" Foreground="{DynamicResource InkBrush}" TextDecorations="Underline" Text="{DynamicResource Ui.Auto.F5C62A45859955BB}" TextWrapping="Wrap" />
-                                            </Button>
-                                            <Button Padding="0" Background="Transparent" BorderThickness="0" Cursor="Hand" HorizontalAlignment="Left" Focusable="True" Click="KindleEmailCalibreGuideLink_Click">
-                                                <TextBlock FontSize="12" Foreground="{DynamicResource InkBrush}" TextDecorations="Underline" Text="{DynamicResource KindleEmail.CalibreGuide}" TextWrapping="Wrap" />
-                                            </Button>
-                                            <Grid ColumnDefinitions="150,*" ColumnSpacing="10" ToolTip.Tip="{DynamicResource KindleEmail.ProviderHint}">
-                                                <TextBlock Text="{DynamicResource KindleEmail.ProviderLabel}" FontSize="14" VerticalAlignment="Center" />
-                                                <local:LocalizedComboBox x:Name="KindleEmailProviderBox" Grid.Column="1" SelectedIndex="0" MinWidth="190" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource KindleEmail.ProviderLabel}">
-                                                    <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Gmail}" Tag="gmail" />
-                                                    <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.QQ}" Tag="qq" />
-                                                    <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.163}" Tag="163" />
-                                                    <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Outlook}" Tag="outlook" />
-                                                    <ComboBoxItem Content="{DynamicResource KindleEmail.Provider.Custom}" Tag="custom" />
-                                                </local:LocalizedComboBox>
-                                            </Grid>
-                                            <TextBlock Text="{DynamicResource KindleEmail.ProviderHint}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
-                                            <StackPanel Spacing="5">
-                                                <TextBlock Text="{DynamicResource Ui.Auto.4B4D02F3724BBD50}" FontSize="12" TextWrapping="Wrap" />
-                                                <TextBox x:Name="KindleEmailRecipientBox" PlaceholderText="{DynamicResource Ui.Auto.88D320044CFC5366}" AutomationProperties.Name="{DynamicResource Ui.Auto.4B4D02F3724BBD50}" FontSize="14" />
-                                            </StackPanel>
-                                            <StackPanel Spacing="5">
-                                                <TextBlock Text="{DynamicResource Ui.Auto.F4D19C9EF4B8D010}" FontSize="12" TextWrapping="Wrap" />
-                                                <TextBox x:Name="KindleEmailSenderBox" PlaceholderText="{DynamicResource Ui.Auto.B24BB0C6CC545A3A}" AutomationProperties.Name="{DynamicResource Ui.Auto.F4D19C9EF4B8D010}" FontSize="14" />
-                                            </StackPanel>
-                                            <StackPanel Spacing="5">
-                                                <TextBlock Text="{DynamicResource Ui.Auto.CB6DE497BBC98EBB}" FontSize="12" TextWrapping="Wrap" />
-                                                <TextBox x:Name="KindleEmailUsernameBox" AutomationProperties.Name="{DynamicResource Ui.Auto.CB6DE497BBC98EBB}" FontSize="14" />
-                                            </StackPanel>
-                                            <StackPanel Spacing="5">
-                                                <TextBlock Text="{DynamicResource Ui.Auto.8F6290CB91E90FFB}" FontSize="12" TextWrapping="Wrap" />
-                                                <TextBox x:Name="KindleEmailPasswordBox" PasswordChar="●" PlaceholderText="{DynamicResource Ui.Auto.8CB9B8C5CF47397A}" AutomationProperties.Name="{DynamicResource Ui.Auto.8F6290CB91E90FFB}" FontSize="14" />
-                                            </StackPanel>
-                                            <StackPanel x:Name="KindleEmailSmtpAdvancedPanel" Spacing="14" IsVisible="False">
-                                                <TextBlock Text="{DynamicResource KindleEmail.CustomSmtpTitle}" FontSize="13" FontWeight="SemiBold" />
-                                                <Grid ColumnDefinitions="*,110" ColumnSpacing="8">
-                                                    <StackPanel Spacing="5">
-                                                        <TextBlock Text="{DynamicResource Ui.Auto.6A85554C141A6383}" FontSize="12" TextWrapping="Wrap" />
-                                                        <TextBox x:Name="KindleEmailSmtpHostBox" PlaceholderText="smtp.example.com" AutomationProperties.Name="{DynamicResource Ui.Auto.6A85554C141A6383}" FontSize="14" />
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="1" Spacing="5">
-                                                        <TextBlock Text="{DynamicResource Ui.Auto.E71AC32B544B0EBF}" FontSize="12" TextWrapping="Wrap" />
-                                                        <TextBox x:Name="KindleEmailSmtpPortBox" Text="587" PlaceholderText="587" AutomationProperties.Name="{DynamicResource Ui.Auto.E71AC32B544B0EBF}" FontSize="14" />
-                                                    </StackPanel>
-                                                </Grid>
-                                                <CheckBox x:Name="KindleEmailSslCheck" Content="{DynamicResource Ui.Auto.98BFA63342D1FDA2}" IsChecked="True" ToolTip.Tip="{DynamicResource Ui.Settings.KindleSslHint}" />
-                                            </StackPanel>
-                                            <Grid Margin="0,4,0,0" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8">
-                                                <Button Grid.Column="0" Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}" Classes="settingsActionCancel" Click="KindleEmailSettingsCancelButton_Click" />
-                                                <Button x:Name="KindleEmailSettingsTestButton" Grid.Column="1" Content="{DynamicResource KindleEmail.TestSend}" Classes="quiet" ToolTip.Tip="{DynamicResource KindleEmail.TestSendHint}" AutomationProperties.Name="{DynamicResource KindleEmail.TestSend}" Click="KindleEmailSettingsTestButton_Click" />
-                                                <Button Grid.Column="2" Content="{DynamicResource Ui.Auto.A3030BF8F16DC63C}" Classes="settingsActionSave" Click="KindleEmailSettingsSaveButton_Click" />
-                                                <TextBlock x:Name="KindleEmailSettingsStatusText" Grid.Column="3" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                            </Grid>
-                                        </StackPanel>
-                                </Border>
-                            </Expander>
-                            </StackPanel>
-                            <StackPanel Spacing="16" x:Name="SettingsDataSection" IsVisible="False">
+                            <StackPanel Spacing="16" x:Name="SettingsDataSection">
                                 <Expander x:Name="SettingsS3Expander" Classes="settingsExpander" Header="{DynamicResource Ui.Auto.5F30FB70507CBC2C}" Tag="{DynamicResource Ui.Auto.947ACFD929442781}" AutomationProperties.Name="{DynamicResource Ui.Auto.5F30FB70507CBC2C}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border x:Name="SettingsSyncSection" Padding="0">
                                         <StackPanel x:Name="SyncSettingsForm" Spacing="14">
@@ -3411,7 +2799,7 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
-                            <StackPanel Spacing="16" x:Name="SettingsPluginsSection" IsVisible="False">
+                            <StackPanel Spacing="16" x:Name="SettingsPluginsSection">
                                 <TextBlock Text="{DynamicResource Ui.Plugins.Hint}" Margin="8,0,8,0" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" />
                                 <WrapPanel Orientation="Horizontal" Margin="8,0,8,0">
                                     <Button x:Name="ImportPluginButton" Content="{DynamicResource Ui.Plugins.Import}" Margin="0,0,8,0" Click="ImportPluginButton_Click" />
@@ -3434,7 +2822,7 @@
                                 <TextBlock x:Name="PluginsEmptyText" Margin="8,0,8,0" Text="{DynamicResource Ui.Plugins.Empty}" FontSize="12" Foreground="{DynamicResource MutedInkBrush}" TextWrapping="Wrap" IsVisible="False" />
                                 <StackPanel x:Name="PluginsPanel" Margin="8,0,8,0" Spacing="8" />
                             </StackPanel>
-                            <StackPanel Spacing="16" x:Name="SettingsAdvancedSection" IsVisible="False">
+                            <StackPanel Spacing="16" x:Name="SettingsAdvancedSection">
                                 <Expander x:Name="SettingsMcpExpander" IsExpanded="False" Classes="settingsExpander" Header="{DynamicResource Ui.Mcp.Title}" Tag="{DynamicResource Ui.Mcp.Description}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Title}" Expanded="SettingsExpander_Expanded" Collapsed="SettingsExpander_Collapsed">
                                     <Border x:Name="McpSettingsSection" Padding="0">
                                         <Border.Styles>
@@ -3488,23 +2876,14 @@
                                                         <ToggleSwitch x:Name="McpCollectionsEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.Collections}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.Collections}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.CollectionsDescription}" />
                                                         <ToggleSwitch x:Name="McpBookFileEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.BookFile}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.BookFile}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.BookFileDescription}" />
                                                     </StackPanel>
-                                                    <TextBlock Text="{DynamicResource Ui.Mcp.DeviceGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
-                                                    <StackPanel Spacing="0">
-                                                        <ToggleSwitch x:Name="McpDeviceListEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeviceList}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeviceList}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.DeviceListDescription}" />
-                                                        <ToggleSwitch x:Name="McpDeviceStatusEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeviceStatus}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeviceStatus}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.DeviceStatusDescription}" />
-                                                        <ToggleSwitch x:Name="McpDeviceLibraryEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeviceLibrary}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeviceLibrary}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.DeviceLibraryDescription}" />
-                                                        <ToggleSwitch x:Name="McpEjectDeviceEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.EjectDevice}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.EjectDevice}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.EjectDeviceDescription}" />
-                                                    </StackPanel>
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.TransferGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <StackPanel Spacing="0">
-                                                        <ToggleSwitch x:Name="McpSendToKindleEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.SendToKindle}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.SendToKindle}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.SendToKindleDescription}" />
                                                         <ToggleSwitch x:Name="McpConvertBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.ConvertBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.ConvertBook}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.ConvertBookDescription}" />
                                                         <ToggleSwitch x:Name="McpImportBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.ImportBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.ImportBook}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.ImportBookDescription}" />
                                                     </StackPanel>
                                                     <TextBlock Text="{DynamicResource Ui.Mcp.OperationsGroup}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                                     <StackPanel Spacing="0">
                                                         <ToggleSwitch x:Name="McpDeleteBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeleteBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeleteBook}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.DeleteBookDescription}" />
-                                                        <ToggleSwitch x:Name="McpDeleteDeviceBookEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBook}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBook}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.DeleteDeviceBookDescription}" />
                                                         <ToggleSwitch x:Name="McpCollectionManageEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.CollectionManage}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.CollectionManage}" ToolTip.Tip="{DynamicResource Ui.Mcp.Tool.CollectionManageDescription}" />
                                                         <ToggleSwitch x:Name="McpSearchBookContentEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.SearchBookContent}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.SearchBookContent}" />
                                                         <ToggleSwitch x:Name="McpAnnotationsEnabledCheck" IsChecked="True" Classes="settingsToggle" Content="{DynamicResource Ui.Mcp.Tool.Annotations}" AutomationProperties.Name="{DynamicResource Ui.Mcp.Tool.Annotations}" />
@@ -3586,7 +2965,7 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
-                            <StackPanel Spacing="0" x:Name="SettingsAboutSection" IsVisible="False">
+                            <StackPanel Spacing="0" x:Name="SettingsAboutSection">
                                 <TextBlock Text="{DynamicResource Ui.Settings.Group.Update}" Classes="settingsSectionTitle" TextWrapping="Wrap" />
                                 <ToggleSwitch x:Name="AutoUpdateCheck"
                                               Content="{DynamicResource Ui.Auto.4A09393CF96D5F86}"
@@ -3635,7 +3014,7 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
-                    <Border x:Name="SettingsS3ActionBar" Grid.Row="3" IsVisible="False" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PaperBrush}" Margin="8,0,20,0" Padding="0,12,0,0">
+                    <Border x:Name="SettingsS3ActionBar" Grid.Row="2" IsVisible="False" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PaperBrush}" Margin="8,0,20,0" Padding="0,12,0,0">
                         <StackPanel Spacing="4">
                             <TextBlock x:Name="S3DraftStatusText" FontSize="12" TextWrapping="Wrap" />
                             <WrapPanel Orientation="Horizontal">
@@ -3850,70 +3229,12 @@
                                            FontWeight="SemiBold" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                                     <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.3A5040B68ABF75F9}" Click="SeriesShelfSelectAllButton_Click" />
-                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.4528DB10180F641B}" Click="SeriesShelfSendSelectedButton_Click" />
-                                    <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.3656E140C0BB2AE7}" Click="SeriesShelfEmailSelectedButton_Click" />
                                     <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.71EF3F727B039321}" Click="SeriesShelfMarkFinishedSelectedButton_Click" />
                                     <Button Classes="quiet" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.62152687B613EBEC}" Click="SeriesShelfRemoveSelectedFromSeriesButton_Click" />
                                     <Button Classes="multiSelectDelete" Padding="8,4" FontSize="11" Content="{DynamicResource Ui.Auto.2F9DAA828907B93F}" Click="SeriesShelfDeleteSelectedButton_Click" />
                                 </StackPanel>
                             </Grid>
                         </Border>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- Device connection confirmation from the WinUI reference. Keep
-                 this separate from destructive confirmations so the two
-                 actions retain their original labels and keyboard behavior. -->
-            <Grid x:Name="DevicePromptOverlay"
-                  Grid.ColumnSpan="3"
-                  Background="#66000000"
-                  IsVisible="False"
-                  ZIndex="100"
-                  Focusable="True"
-                  KeyDown="DevicePromptOverlay_KeyDown">
-                <Border Width="560"
-                        MaxWidth="560"
-                        Background="{DynamicResource PaperBrush}"
-                        BorderBrush="{DynamicResource InkBrush}"
-                        BorderThickness="1"
-                        CornerRadius="0"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                    <Grid RowDefinitions="Auto,Auto">
-                        <StackPanel Margin="28,24,28,22" Spacing="13">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Rectangle Width="10"
-                                           Height="24"
-                                           Margin="0,-2,0,0"
-                                           Fill="{DynamicResource InkBrush}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock x:Name="DevicePromptTitleText"
-                                           FontSize="24"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock x:Name="DevicePromptMessageText"
-                                       FontSize="15"
-                                       LineHeight="23"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Grid Grid.Row="1"
-                              Margin="28,18,28,22"
-                              Background="{DynamicResource PaperBrush}"
-                              ColumnDefinitions="*,12,*">
-                            <Button x:Name="DevicePromptPrimaryButton"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Click="DevicePromptPrimaryButton_Click" />
-                            <Button x:Name="DevicePromptCancelButton"
-                                    Grid.Column="2"
-                                    Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                    Classes="quiet"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Click="DevicePromptCancelButton_Click" />
-                        </Grid>
                     </Grid>
                 </Border>
             </Grid>
@@ -3964,161 +3285,6 @@
                 </Border>
             </Grid>
 
-            <!-- Kindle sync diff details overlay -->
-            <Grid x:Name="KindleSyncDiffDetailsOverlay"
-                  Grid.ColumnSpan="3"
-                  Background="#66000000"
-                  IsVisible="False"
-                  IsHitTestVisible="True"
-                  ZIndex="104">
-                <Border Width="580"
-                        MaxHeight="600"
-                        Padding="22"
-                        Background="{DynamicResource PaperBrush}"
-                        BorderBrush="{DynamicResource InkBrush}"
-                        BorderThickness="1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
-                        <TextBlock x:Name="KindleSyncDiffDetailsTitleText"
-                                   Text="{DynamicResource Ui.Auto.7D31B59D20FF08BF}"
-                                   FontSize="18"
-                                   FontWeight="Bold" />
-                        <TextBlock x:Name="KindleSyncDiffDetailsSubtitleText"
-                                   Grid.Row="1"
-                                   TextWrapping="Wrap"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource MutedInkBrush}" />
-                        <ScrollViewer Grid.Row="2"
-                                      MaxHeight="420"
-                                      VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="KindleSyncDiffDetailsBooksHost" Spacing="10" Margin="0,0,6,0" />
-                        </ScrollViewer>
-                        <StackPanel Grid.Row="3"
-                                    Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    Margin="0,4,0,0">
-                            <Button x:Name="KindleSyncDiffDetailsCloseButton"
-                                    Content="{DynamicResource Ui.Auto.3FD47EDCE45B3603}"
-                                    Padding="13,7"
-                                    Click="KindleSyncDiffDetailsCloseButton_Click" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- Kindle backup picker overlay -->
-            <Grid x:Name="KindleBackupPickerOverlay"
-                  Grid.ColumnSpan="3"
-                  Background="#66000000"
-                  IsVisible="False"
-                  IsHitTestVisible="True"
-                  ZIndex="102">
-                <Border Width="470"
-                        Padding="22"
-                        Background="{DynamicResource PaperBrush}"
-                        BorderBrush="{DynamicResource InkBrush}"
-                        BorderThickness="1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                    <StackPanel Spacing="12">
-                        <TextBlock x:Name="KindleBackupPickerTitleText" FontSize="18" FontWeight="Bold" />
-                        <TextBlock x:Name="KindleBackupPickerSubtitleText"
-                                   TextWrapping="Wrap"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource MutedInkBrush}" />
-                        <ListBox x:Name="KindleBackupPickerList"
-                                 Classes="kindleBackupPicker"
-                                 MaxHeight="260" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
-                            <Button x:Name="KindleBackupPickerCancelButton"
-                                    Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                    Classes="quiet"
-                                    Padding="13,7"
-                                    Click="KindleBackupPickerCancelButton_Click" />
-                            <Button x:Name="KindleBackupPickerConfirmButton"
-                                    Content="确认回退"
-                                    Padding="13,7"
-                                    Click="KindleBackupPickerConfirmButton_Click" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Kindle sync / rollback blocking progress overlay -->
-            <Grid x:Name="KindleSyncProgressOverlay"
-                  Grid.ColumnSpan="3"
-                  Background="#66000000"
-                  IsVisible="False"
-                  IsHitTestVisible="True"
-                  ZIndex="105">
-                <Border Width="430"
-                        Padding="22"
-                        Background="{DynamicResource PaperBrush}"
-                        BorderBrush="{DynamicResource InkBrush}"
-                        BorderThickness="1"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                    <StackPanel Spacing="12">
-                        <Grid x:Name="KindleSyncProgressHeader" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <TextBlock x:Name="KindleSyncProgressTitleText"
-                                       FontSize="17"
-                                       FontWeight="Bold"
-                                       TextWrapping="Wrap"
-                                       VerticalAlignment="Center" />
-                            <TextBlock x:Name="KindleSyncProgressPercentText"
-                                       Grid.Column="1"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource MutedInkBrush}"
-                                       VerticalAlignment="Center" />
-                            <StackPanel x:Name="KindleSyncProgressActionsRow"
-                                        Grid.Column="2"
-                                        Orientation="Horizontal"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        Spacing="2"
-                                        IsVisible="False">
-                                <Button x:Name="KindleSyncProgressMinimizeButton"
-                                        Content="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
-                                        ContentTemplate="{StaticResource LibraryMinimizeActionContent}"
-                                        Classes="quiet libraryToolbar"
-                                        Width="30" MinWidth="30" Height="30"
-                                        ToolTip.Tip="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
-                                        AutomationProperties.Name="{DynamicResource Ui.Auto.AC29E57A46F41C30}"
-                                        Click="KindleSyncProgressMinimizeButton_Click" />
-                                <Button x:Name="KindleSyncProgressCancelButton"
-                                        Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                        ContentTemplate="{StaticResource LibraryCancelActionContent}"
-                                        Classes="quiet libraryToolbar"
-                                        Width="30" MinWidth="30" Height="30"
-                                        ToolTip.Tip="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                        AutomationProperties.Name="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                        Click="KindleSyncProgressCancelButton_Click" />
-                            </StackPanel>
-                        </Grid>
-                        <Border Height="10"
-                                Padding="1"
-                                Background="{DynamicResource PaperBrush}"
-                                BorderBrush="{DynamicResource InkBrush}"
-                                BorderThickness="1">
-                            <ProgressBar x:Name="KindleSyncProgressBar"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Height="6"
-                                         Background="Transparent"
-                                         IsIndeterminate="True" />
-                        </Border>
-                        <TextBlock x:Name="KindleSyncProgressStageText"
-                                   TextWrapping="Wrap"
-                                   FontSize="13" />
-                        <TextBlock x:Name="KindleSyncProgressHintText"
-                                   TextWrapping="Wrap"
-                                   FontSize="12"
-                                   Foreground="{DynamicResource MutedInkBrush}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
             <!-- Collection-name overlay -->
             <Grid x:Name="CollectionNameOverlay"
                   Grid.ColumnSpan="3"
@@ -4148,71 +3314,6 @@
                             <Button Content="{DynamicResource Ui.Auto.CDE2CD071D25BBAB}" Padding="13,7" Click="CollectionNameOkButton_Click" />
                         </StackPanel>
                     </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Device model editor opened from the lower-left Kindle card. -->
-            <Grid x:Name="DeviceModelInputOverlay"
-                  Grid.ColumnSpan="3"
-                  Background="#66000000"
-                  IsVisible="False"
-                  ZIndex="100">
-                <Border Width="560"
-                        MaxWidth="560"
-                        Background="{DynamicResource PaperBrush}"
-                        BorderBrush="{DynamicResource InkBrush}"
-                        BorderThickness="1"
-                        CornerRadius="0"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                    <Grid RowDefinitions="Auto,Auto">
-                        <StackPanel Margin="28,24,28,22" Spacing="13">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Rectangle Width="10"
-                                           Height="24"
-                                           Margin="0,-2,0,0"
-                                           Fill="{DynamicResource InkBrush}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock x:Name="DeviceModelInputTitleText"
-                                           Text="{DynamicResource Ui.Auto.D1ECEBCCE6DFA757}"
-                                           FontSize="24"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock x:Name="DeviceModelInputMessageText"
-                                       Text="{DynamicResource Ui.Auto.1FB528C81918B9CC}"
-                                       FontSize="15"
-                                       LineHeight="23"
-                                       TextWrapping="Wrap" />
-                            <TextBox x:Name="DeviceModelInputBox"
-                                     FontSize="15"
-                                     Padding="10,7"
-                                     MaxLength="80"
-                                     PlaceholderText="{DynamicResource Ui.Device.ModelExample}"
-                                     KeyDown="DeviceModelInputBox_KeyDown" />
-                            <TextBlock x:Name="DeviceModelInputStatusText"
-                                       IsVisible="False"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource MutedInkBrush}"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Grid Grid.Row="1"
-                              Margin="28,18,28,22"
-                              Background="{DynamicResource PaperBrush}"
-                              ColumnDefinitions="*,12,*">
-                            <Button x:Name="DeviceModelInputOkButton"
-                                    Content="{DynamicResource Ui.Auto.FAC2A67AD87807C4}"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Click="DeviceModelInputOkButton_Click" />
-                            <Button Grid.Column="2"
-                                    Content="{DynamicResource Ui.Auto.2CD0F3BE8738A86C}"
-                                    Classes="quiet"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Center"
-                                    Click="DeviceModelInputCancelButton_Click" />
-                        </Grid>
-                    </Grid>
                 </Border>
             </Grid>
 
@@ -4601,18 +3702,6 @@
                         </Grid>
                     </StackPanel>
                 </Border>
-                <StackPanel x:Name="DevicePaginationBar"
-                            Grid.Row="4"
-                            Orientation="Horizontal"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="10"
-                            Margin="0,10,0,0"
-                            IsVisible="False">
-                    <Button x:Name="DevicePreviousPageButton" Classes="quiet" Padding="12,5" Click="DevicePreviousPageButton_Click" />
-                    <TextBlock x:Name="DevicePageText" VerticalAlignment="Center" Foreground="{DynamicResource MutedInkBrush}" />
-                    <Button x:Name="DeviceNextPageButton" Classes="quiet" Padding="12,5" Click="DeviceNextPageButton_Click" />
-                </StackPanel>
             </Grid>
 
         </Grid>
@@ -8103,73 +7192,6 @@
                                            TextWrapping="Wrap" />
                             </Grid>
 
-                            <Grid x:Name="OnboardingDevicePage"
-                                  IsVisible="False"
-                                  RowDefinitions="Auto,Auto,Auto,Auto,Auto"
-                                  RowSpacing="18"
-                                  HorizontalAlignment="Stretch">
-                                <TextBlock Text="{DynamicResource Ui.Onboarding.DeviceTitle}"
-                                           FontSize="30"
-                                           FontWeight="Bold"
-                                           HorizontalAlignment="Stretch"
-                                           TextAlignment="Left" />
-                                <TextBlock Grid.Row="1"
-                                           Text="{DynamicResource Ui.Onboarding.DeviceDescription}"
-                                           FontSize="14"
-                                           LineHeight="23"
-                                           Foreground="{DynamicResource MutedInkBrush}"
-                                           HorizontalAlignment="Stretch"
-                                           TextAlignment="Left"
-                                           TextWrapping="Wrap" />
-                                <Grid Grid.Row="2"
-                                      ColumnDefinitions="*,*"
-                                      ColumnSpacing="16">
-                                    <StackPanel Spacing="8">
-                                        <TextBlock Text="{DynamicResource Ui.Onboarding.VendorLabel}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold" />
-                                        <ComboBox x:Name="OnboardingVendorBox"
-                                                  HorizontalContentAlignment="Left"
-                                                  SelectionChanged="OnboardingVendorBox_SelectionChanged" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="8">
-                                        <TextBlock Text="{DynamicResource Ui.Onboarding.ModelLabel}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold" />
-                                        <ComboBox x:Name="OnboardingDeviceModelBox"
-                                                  IsEnabled="False"
-                                                  HorizontalContentAlignment="Left"
-                                                  SelectionChanged="OnboardingDeviceModelBox_SelectionChanged" />
-                                    </StackPanel>
-                                </Grid>
-                                <Border Grid.Row="3"
-                                        Padding="16"
-                                        Background="{DynamicResource SoftHoverBrush}"
-                                        BorderBrush="{DynamicResource HairlineBrush}"
-                                        BorderThickness="1">
-                                    <StackPanel Spacing="7">
-                                        <TextBlock Text="{DynamicResource Ui.Onboarding.SelectionLabel}"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource MutedInkBrush}" />
-                                        <TextBlock x:Name="OnboardingSelectedDeviceText"
-                                                   Text="{DynamicResource Ui.Onboarding.NoModelSelected}"
-                                                   FontSize="16"
-                                                   FontWeight="SemiBold"
-                                                   HorizontalAlignment="Stretch"
-                                                   TextAlignment="Left"
-                                                   TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
-                                <TextBlock x:Name="OnboardingDeviceStatusText"
-                                           Grid.Row="4"
-                                           Text="{DynamicResource Ui.Onboarding.SelectionRequired}"
-                                           IsVisible="False"
-                                           FontSize="11"
-                                           Foreground="{DynamicResource MutedInkBrush}"
-                                           HorizontalAlignment="Stretch"
-                                           TextAlignment="Left"
-                                           TextWrapping="Wrap" />
-                            </Grid>
                         </Grid>
                     </ScrollViewer>
 
@@ -8185,13 +7207,6 @@
                                 Padding="13,7"
                                 IsVisible="False"
                                 Click="OnboardingBackButton_Click" />
-                        <Button x:Name="OnboardingSkipButton"
-                                Grid.Column="1"
-                                Content="{DynamicResource Ui.Onboarding.SkipButton}"
-                                Classes="quiet"
-                                Padding="13,7"
-                                IsVisible="False"
-                                Click="OnboardingSkipButton_Click" />
                         <Button x:Name="OnboardingNextButton"
                                 Grid.Column="3"
                                 Content="{DynamicResource Ui.Onboarding.NextButton}"
@@ -8350,33 +7365,6 @@
                             HorizontalAlignment="Right"
                             Click="LegalCloseButton_Click" />
                 </Grid>
-            </Border>
-        </Grid>
-
-        <!-- Device feedback bubble mirrors the task-history flyout: same
-             paper/ink outline, square corners, text scale, and pointer size.
-             It floats above the whole UI and is positioned by the host. -->
-        <Grid x:Name="DeviceStatusToast"
-              RowDefinitions="Auto,8"
-              HorizontalAlignment="Left" VerticalAlignment="Top"
-              MinWidth="240" MaxWidth="560" RenderTransformOrigin="0,0"
-              IsVisible="False" IsHitTestVisible="False">
-            <Grid.Transitions>
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.35" />
-                </Transitions>
-            </Grid.Transitions>
-            <Canvas Grid.RowSpan="2">
-                <Path x:Name="DeviceStatusToastOutline"
-                      Fill="{DynamicResource PaperBrush}" Stroke="{DynamicResource InkBrush}"
-                      StrokeThickness="1" StrokeJoin="Miter" />
-            </Canvas>
-            <!-- Match the empty task-history row's 16,10 inset and 1-DIP frame. -->
-            <Border Padding="16,10" BorderThickness="1">
-                <TextBlock x:Name="DeviceStatusToastText" MaxWidth="528"
-                           Text="{DynamicResource Ui.Auto.BD94EEB3FD1C6354}"
-                           TextWrapping="Wrap" TextTrimming="None"
-                           Foreground="{DynamicResource InkBrush}" FontSize="13" />
             </Border>
         </Grid>
 

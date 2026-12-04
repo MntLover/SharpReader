@@ -84,50 +84,6 @@ public partial class MainWindow
         if (AddPluginBookActionMenuItems(menu, card, allowSeriesActions: allowSeriesActions))
             menu.Items.Add(new Separator());
 
-        menu.Items.Add(CreateSeriesSendMenuItem(
-            T("发送到设备"),
-            card,
-            book => CurrentDevice is { } targetDevice
-                ? DeviceTransferPolicy.GetCandidates(targetDevice.Profile, book.Files)
-                : book.Files,
-            (volume, sourceFile) => TrackDeviceOperationAsync(
-                () => SendSelectedBookToKindleCoreAsync(sourceFile, volume)),
-            volumes => SendBooksToKindleAsync(volumes),
-            allowSeriesActions: allowSeriesActions,
-            orderedMembers: seriesVolumes));
-        menu.Items.Add(CreateSeriesSendMenuItem(
-            T("发送到 Kindle 邮箱"),
-            card,
-            book => KindleEmailSelectionPolicy.GetCandidates(book.Files),
-            (volume, sourceFile) => SendSelectedBookByEmailCoreAsync(sourceFile, volume),
-            volumes => SendBooksByEmailAsync(volumes),
-            allowSeriesActions: allowSeriesActions,
-            orderedMembers: seriesVolumes));
-        if (IsSendToKindleWebEnabled())
-        {
-            var webMenu = CreateSeriesSendMenuItem(
-                T("发送到 Kindle Web"),
-                card,
-                book => KindleWebFilePolicy.GetCandidates(book.Files),
-                (_, sourceFile) => sourceFile is null
-                    ? Task.CompletedTask
-                    : AddLibraryFilesToKindleWebAsync([sourceFile]),
-                volumes =>
-                {
-                    var files = volumes
-                        .Select(volume => KindleWebFilePolicy.GetCandidates(volume.Book.Files).FirstOrDefault())
-                        .OfType<BookFile>()
-                        .ToArray();
-                    return files.Length == 0
-                        ? Task.CompletedTask
-                        : AddLibraryFilesToKindleWebAsync(files);
-                },
-                allowSeriesActions: allowSeriesActions,
-                disableWhenEmpty: true,
-                orderedMembers: seriesVolumes);
-            menu.Items.Add(webMenu);
-        }
-
         var collectionMenu = new MenuItem { Header = T("收藏夹") };
         ApplyLegacyMenuItemSize(collectionMenu);
         collectionMenu.Resources["FlyoutThemeMinWidth"] = 0d;
@@ -383,57 +339,6 @@ public partial class MainWindow
         }
 
         return item;
-    }
-
-    private static MenuItem CreateSeriesSendMenuItem(
-        string header,
-        BookCardViewModel card,
-        Func<Book, IReadOnlyList<BookFile>> getCandidates,
-        Func<BookCardViewModel, BookFile?, Task> sendSingle,
-        Func<IReadOnlyList<BookCardViewModel>, Task> sendAll,
-        bool allowSeriesActions = true,
-        bool disableWhenEmpty = false,
-        IReadOnlyList<BookCardViewModel>? orderedMembers = null)
-    {
-        if (!allowSeriesActions || !card.IsSeriesStack)
-        {
-            var files = getCandidates(card.Book);
-            var singleItem = CreateBookVariantMenuItem(
-                header,
-                files,
-                sourceFile => sendSingle(card, sourceFile));
-            if (disableWhenEmpty && files.Count == 0)
-                singleItem.IsEnabled = false;
-            return singleItem;
-        }
-
-        var members = orderedMembers is { Count: > 0 } ? orderedMembers : card.SeriesMembers;
-        var parent = new MenuItem { Header = header };
-        ApplyLegacyMenuItemSize(parent);
-        parent.Resources["FlyoutThemeMinWidth"] = 0d;
-        var hasEligibleVolume = members.Any(volume => getCandidates(volume.Book).Count > 0);
-        var sendAllItem = CreateMenuItem(
-            T("全部发送（{0} 本）", members.Count),
-            () => sendAll(members));
-        if (disableWhenEmpty && !hasEligibleVolume)
-            sendAllItem.IsEnabled = false;
-        parent.Items.Add(sendAllItem);
-        parent.Items.Add(new Separator());
-        foreach (var member in members)
-        {
-            var volume = member;
-            var volumeFiles = getCandidates(volume.Book);
-            var volumeItem = CreateBookVariantMenuItem(
-                SeriesVolumeLabel(volume.Book.SeriesIndex, volume.Title),
-                volumeFiles,
-                sourceFile => sendSingle(volume, sourceFile));
-            if (disableWhenEmpty && volumeFiles.Count == 0)
-                volumeItem.IsEnabled = false;
-            parent.Items.Add(volumeItem);
-        }
-        if (disableWhenEmpty && !hasEligibleVolume)
-            parent.IsEnabled = false;
-        return parent;
     }
 
     private async Task OpenBookFormatAsync(BookCardViewModel card, string format)

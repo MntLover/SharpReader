@@ -109,4 +109,10 @@ public sealed partial class SettingsTests
         }
         finally { window.Close(); }
     });
+
+    private sealed class AccountTestProtector : ISecretProtector
+    {
+        public byte[] Protect(byte[] value) => value.ToArray();
+        public byte[] Unprotect(byte[] value) => value.ToArray();
+    }
 }

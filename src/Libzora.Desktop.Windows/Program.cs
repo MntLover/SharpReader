@@ -212,10 +212,7 @@ internal static class Program
         var ttsPlayer = new WindowsTtsAudioPlayer();
         return new AppServices(
             SecretProtector: new WindowsSecretProtector(),
-            CreateDeviceChangeNotifier: handle => new WindowsDeviceChangeNotifier(handle),
-            KindleDeviceService: new KindleDeviceService(paths, new BookMetadataService()),
             ReaderHostFactory: () => new NativeWebViewReaderHost(ConfigureWebView2),
-            KindleWebFileInput: new WindowsKindleWebFileInput(),
             UpdateInstaller: new WindowsAppUpdateInstaller(),
             TtsEngine: ttsEngine,
             TtsAudioPlayer: ttsPlayer,

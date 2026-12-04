@@ -306,7 +306,7 @@ public partial class MainWindow
                 && (LibraryDetailPane.IsVisible || (GetSingleSelectedLibraryBook() ?? _selectedCard) is not null);
             bookDetails.IsChecked = inLibraryWorkspace && LibraryDetailPane.IsVisible;
             refresh.IsEnabled = inLibraryShell
-                && (LibraryWorkspace.IsVisible || ReadingDashboardPage.IsVisible || DevicePage.IsVisible || ReadingMaterialsPage.IsVisible);
+                && (LibraryWorkspace.IsVisible || ReadingDashboardPage.IsVisible || ReadingMaterialsPage.IsVisible);
             toc.IsEnabled = inReader;
             toc.IsChecked = inReader && _readerTocExpanded && ReaderTocView.IsVisible && !_readerSearchVisible;
             bookmarks.IsEnabled = inReader;

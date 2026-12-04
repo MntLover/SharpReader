@@ -282,25 +282,6 @@ public sealed partial class SettingsTests
     });
 
     [Fact]
-    public Task ReadingMaterialBookDeletionDoesNotGuessDeviceOrAmbiguousTitleTargets() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        await LoadExportNotesAsync(scope);
-        Assert.All(scope.Window.ReadingMaterialGroups, group => Assert.False(group.CanDeleteBook));
-        var (book, other) = await LoadBookDeletionNotes(scope);
-        var library = scope.Field<IBookLibraryService>("_library");
-        await library.RenameBookAsync(other, "Deletion target");
-        await scope.Call<Task>("RefreshReadingMaterialsAsync");
-        var group = Assert.Single(scope.Window.ReadingMaterialGroups,
-            candidate => candidate.Items.SelectMany(item => item.SourceItems).Any(item => item.LocalAnnotation?.BookId == book));
-        Assert.False(group.CanDeleteBook);
-        await scope.Call<Task>("DeleteReadingMaterialBookAsync", group);
-        Assert.False(scope.Get<Control>("ConfirmationOverlay").IsVisible);
-        Assert.NotNull(await library.GetBookAsync(book));
-        Assert.NotNull(await library.GetBookAsync(other));
-    });
-
-    [Fact]
     public Task ReadingMaterialBookTitleReusesShelfEllipsisToolTipAndTracksResize() => Run(async () =>
     {
         await using var scope = await TestWindow.Create();

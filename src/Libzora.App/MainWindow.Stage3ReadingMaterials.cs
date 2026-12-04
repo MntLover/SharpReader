@@ -30,6 +30,32 @@ namespace Libzora;
 public partial class MainWindow
 {
     private Func<string>? _readingMaterialsStatusTextFactory;
+    private Task? _readingMaterialsRefreshTask;
+    private bool _readingMaterialsRefreshPending;
+
+    // UI entry points share one load so a rapid refresh does not run the
+    // local database queries twice.
+    private Task RefreshReadingMaterialsAsync()
+    {
+        if (_readingMaterialsRefreshTask is not { IsCompleted: false })
+            _readingMaterialsRefreshTask = RefreshReadingMaterialsBatchAsync();
+        return _readingMaterialsRefreshTask;
+    }
+
+    private async Task RefreshReadingMaterialsBatchAsync()
+    {
+        await Task.Yield();
+        do
+        {
+            _readingMaterialsRefreshPending = false;
+            await RefreshReadingMaterialsCoreAsync();
+        } while (_readingMaterialsRefreshPending && !_lifetimeCancellation.IsCancellationRequested);
+    }
+
+    private void DisposeReadingMaterialProjections()
+    {
+        foreach (var item in ReadingMaterials.Where(item => item.IsMerged)) item.Dispose();
+    }
 
     private async void ReaderNotesNavigationButton_Click(object? sender, RoutedEventArgs e)
     {
@@ -37,7 +63,7 @@ public partial class MainWindow
         SetReadingMaterialsExportMode(false);
         ShowStage3Page(ReadingMaterialsPage);
         ReadingMaterialsPageTitle.Text = T("笔记书签");
-        SetReadingMaterialsStatus(() => T("统一浏览本地书籍与设备的划线、笔记、批注和读后思考。"), visible: false);
+        SetReadingMaterialsStatus(() => T("统一浏览本地书籍的划线、笔记、批注和读后思考。"), visible: false);
         ReadingMaterialsNotesActions.IsVisible = true;
         ReadingMaterialsSummaryBorder.IsVisible = true;
         await RefreshReadingMaterialsAsync();
@@ -67,7 +93,6 @@ public partial class MainWindow
         RefreshReadingMaterialsButton.IsVisible = !enabled;
         ReadingMaterialsSummaryText.IsVisible = !enabled;
         ReadingMaterialsExportSummaryText.IsVisible = enabled;
-        UpdateKindleAnnotationSyncButtonVisibility();
         ApplyReadingMaterialsFilter();
     }
 
@@ -92,7 +117,6 @@ public partial class MainWindow
             .Select(GetReadingMaterialSelectionKey).ToHashSet();
         RememberReadingMaterialGroupStates();
         DisposeReadingMaterialProjections();
-        _readingMaterialMatches = [];
         foreach (var item in _allStage3ReadingMaterials) item.Dispose();
         _allStage3ReadingMaterials.Clear();
         ReadingMaterials.Clear();
@@ -101,19 +125,6 @@ public partial class MainWindow
         _readingMaterialCoverPaths.Clear();
         try
         {
-            if (_deviceWarmTask is not null)
-                await _deviceWarmTask;
-            // Kindle covers below come from DeviceBooks. A same-identity
-            // reconnect never re-arms _deviceWarmTask and leaves that list
-            // empty while clippings can still be re-read, which would drop
-            // every Kindle cover from this page.
-            if (_kindle is not null && CurrentDevice is not null && !_deviceBooksLoaded)
-                await RefreshDeviceBooksAsync(_lifetimeCancellation.Token);
-            foreach (var card in DeviceBooks)
-            {
-                if (!string.IsNullOrWhiteSpace(card.Book.CoverPath) && File.Exists(card.Book.CoverPath))
-                    _readingMaterialCoverPaths[BuildReadingMaterialCoverKey(ReadingMaterialSource.Device, card.Title)] = card.Book.CoverPath;
-            }
             var annotations = await _readerData.GetAllAnnotationsAsync(
                 _lifetimeCancellation.Token,
                 MaxReadingMaterials);
@@ -221,74 +232,21 @@ public partial class MainWindow
                 });
             }
 
-            if (CurrentDevice is { CanReadNotes: true } device && _kindle is not null)
-            {
-                var clippings = await ReadKindleClippingsForDisplayAsync(device);
-                readingMaterialsTruncated |= (clippings?.Count ?? 0) > MaxReadingMaterials;
-                var clippingInput = (clippings ?? [])
-                    .Take(MaxReadingMaterials + 1)
-                    .ToArray();
-                if (!IsCurrentDevice(device)) return;
-                var pairs = device.Profile.SupportsClippings
-                    ? KindleClippingsParser.PairForDisplay(clippingInput)
-                    : clippingInput.Select(clipping => new KindleClippingsParser.DisplayPair(clipping, clipping.PairedNote)).ToArray();
-                var localBooksByTitle = displayInfos.Values.Where(book => !book.IsDeleted)
-                    .ToLookup(book => book.Title, StringComparer.OrdinalIgnoreCase);
-                var deviceBooksByTitle = DeviceBooks.ToLookup(card => card.Title, StringComparer.OrdinalIgnoreCase);
-                foreach (var pair in pairs.Take(MaxReadingMaterials))
-                {
-                    var clipping = pair.Clipping;
-                    var (title, groupKey) = ResolveKindleReadingMaterialTitle(clipping, localBooksByTitle, deviceBooksByTitle);
-                    _allStage3ReadingMaterials.Add(new Stage3ReadingMaterialViewModel(
-                        ReadingMaterialSource.Device,
-                        title,
-                        pair.PairedNote is null ? string.Empty : "划线与笔记",
-                        clipping.Metadata,
-                        clipping.Metadata,
-                        clipping.Type == KindleClippingType.Note ? string.Empty : clipping.Content,
-                        clipping.Type == KindleClippingType.Note
-                            ? clipping.Content
-                            : pair.PairedNote?.Content ?? string.Empty,
-                        MaxAddedAt(clipping.AddedAt, pair.PairedNote?.AddedAt),
-                        null,
-                        clipping,
-                        pair.PairedNote,
-                        device.Identity,
-                        _deviceDisplayName ?? device.Name,
-                        device.Profile.CanDeleteNotes
-                            && !clipping.IsReadOnly
-                            && !(pair.PairedNote?.IsReadOnly ?? false),
-                        bookGroupKey: groupKey));
-                }
-                await MatchReadingMaterialSourcesAsync(device, annotations, bookmarks, clippingInput);
-                if (!IsCurrentDevice(device)) return;
-            }
-
             if (_readingMaterialsExportMode)
                 foreach (var item in _allStage3ReadingMaterials)
                     item.IsSelected = selectedKeys.Contains(GetReadingMaterialSelectionKey(item));
             ApplyReadingMaterialsFilter();
             _readingMaterialsDirty = false;
-            var kindleCount = _allStage3ReadingMaterials.Count(item => item.Source == ReadingMaterialSource.Device);
-            if (CurrentDevice is { CanReadNotes: false })
-            {
-                SetReadingMaterialsStatus(() => T("本地资料已读取；当前设备暂不支持读取笔记。"), visible: true);
-            }
-            else if (readingMaterialsTruncated)
+            if (readingMaterialsTruncated)
             {
                 SetReadingMaterialsStatus(
-                    () => T("本地资料已读取 · 设备 {0} 条{1}", kindleCount, T("（已限制最多 {0} 条）", MaxReadingMaterials)),
+                    () => T("本地资料已读取{0}", T("（已限制最多 {0} 条）", MaxReadingMaterials)),
                     visible: true);
             }
             else
             {
-                SetReadingMaterialsStatus(() => T("本地资料已读取 · 设备 {0} 条{1}", kindleCount, string.Empty), visible: false);
+                SetReadingMaterialsStatus(() => T("本地资料已读取"), visible: false);
             }
-            UpdateKindleAnnotationSyncButtonVisibility();
-            // The check copies shared books from the device; refreshing the
-            // list must not wait for it. It handles its own errors.
-            if (CurrentDevice is { CanReadNotes: true } currentDevice)
-                _ = PromptKindleAnnotationSyncIfNeededAsync(currentDevice);
         }
         catch (OperationCanceledException)
         {
@@ -323,14 +281,12 @@ public partial class MainWindow
         RememberReadingMaterialGroupStates();
 
         var filtered = _allStage3ReadingMaterials
-            .Where(item => source == "all"
-                || source == "local" && item.Source == ReadingMaterialSource.Local
-                || (source == "device" || source == "kindle") && item.Source == ReadingMaterialSource.Device)
+            .Where(item => source == "all" || item.Source == ReadingMaterialSource.Local)
             .Where(item => kindFilter is null || item.Kind == kindFilter)
             .Where(item => query.Length == 0 || item.SearchText.Contains(query, StringComparison.CurrentCultureIgnoreCase))
             .OrderByDescending(item => item.UpdatedAt ?? DateTimeOffset.MinValue)
             .ToArray();
-        var projected = ProjectReadingMaterials(filtered, source);
+        var projected = filtered;
         DisposeReadingMaterialProjections();
         ReadingMaterials.Clear();
         foreach (var item in projected)
@@ -363,8 +319,7 @@ public partial class MainWindow
         ReadingMaterialsEmptyText.IsVisible = filtered.Length == 0;
         ReadingMaterialsEmptyText.Text = T("没有符合条件的划线、笔记、批注与读后思考");
         var localCount = filtered.Count(item => item.Source == ReadingMaterialSource.Local);
-        var kindleCount = filtered.Count(item => item.Source == ReadingMaterialSource.Device);
-        ReadingMaterialsSummaryText.Text = T("本地 {0} 条 · 设备 {1} 条 · 当前显示 {2} 条", localCount, kindleCount, projected.Length);
+        ReadingMaterialsSummaryText.Text = T("本地 {0} 条 · 当前显示 {1} 条", localCount, projected.Length);
         UpdateReadingMaterialsActionState();
     }
 
@@ -412,6 +367,9 @@ public partial class MainWindow
     {
         UpdateReadingMaterialsActionState();
     }
+
+    private static bool CanDeleteReadingMaterial(Stage3ReadingMaterialViewModel item) =>
+        item.SourceItems.All(source => source.CanDelete);
 
     private void UpdateReadingMaterialsActionState()
     {
@@ -645,43 +603,6 @@ public partial class MainWindow
         if (temporaryCard) card.Dispose();
     }
 
-    private static (string Title, string? GroupKey) ResolveKindleReadingMaterialTitle(
-        KindleClipping clipping,
-        ILookup<string, LibraryBookDisplayInfo> localBooks,
-        ILookup<string, KindleBookCardViewModel> deviceBooks)
-    {
-        var title = clipping.BookTitle;
-        if (string.IsNullOrWhiteSpace(title) || title == "未知书籍") return (T("未知书籍"), null);
-        if (clipping.SourceBook is not { Guid: { } identity } book || localBooks.Contains(title) || deviceBooks.Contains(title))
-            return (title, null);
-
-        // Kindle's MOBI identity uses the Palm database name and an eight-digit
-        // hexadecimal ID. The name can be truncated by its 32-byte field.
-        var suffix = title.LastIndexOf(':');
-        if (suffix <= 0 || title.Length - suffix != 9 || !title[(suffix + 1)..].All(Uri.IsHexDigit)
-            || !identity.EndsWith(title[suffix..], StringComparison.OrdinalIgnoreCase))
-            return (title, null);
-
-        var baseTitle = title[..suffix].TrimEnd();
-        var matchedTitle = baseTitle;
-        if (baseTitle.Length is 31 or 32)
-        {
-            var matches = localBooks.Select(group => group.Key).Concat(deviceBooks.Select(group => group.Key))
-                .Where(candidate => candidate.StartsWith(baseTitle, StringComparison.OrdinalIgnoreCase))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(2).ToArray();
-            if (matches.Length != 1) return (baseTitle, "kindle-db:" + book.BookId);
-            matchedTitle = matches[0];
-        }
-
-        var local = localBooks[matchedTitle].Take(2).ToArray();
-        var device = deviceBooks[matchedTitle].Take(2).ToArray();
-        if (local.Length <= 1 && device.Length <= 1
-            && (local.SingleOrDefault()?.Title ?? device.SingleOrDefault()?.Title) is { } canonical)
-            return (canonical, null);
-        return (baseTitle, "kindle-db:" + book.BookId);
-    }
-
     private static string BuildReadingMaterialCoverKey(ReadingMaterialSource source, string title) =>
         $"{source}\u001F{title}";
 
@@ -728,8 +649,7 @@ public partial class MainWindow
     {
         var title = items.FirstOrDefault()?.BookTitleKey;
         if (string.IsNullOrWhiteSpace(title)) return null;
-        return GetReadingMaterialCoverPath(ReadingMaterialSource.Local, title)
-            ?? GetReadingMaterialCoverPath(ReadingMaterialSource.Device, title);
+        return GetReadingMaterialCoverPath(ReadingMaterialSource.Local, title);
     }
 
     private sealed class ReadingMaterialGroupKeyComparer : IEqualityComparer<(ReadingMaterialSource Source, string BookTitle)>
@@ -746,20 +666,12 @@ public partial class MainWindow
 
     private async void RefreshReadingMaterialsButton_Click(object? sender, RoutedEventArgs e)
     {
-        if (CurrentDevice is { } currentDevice) RequestKindleClippingReload(currentDevice, retryUnresolved: true);
-        // Refresh file version metadata too; an old shelf stamp cannot validate changed device books.
-        _deviceBooksDirty = true;
-        await RefreshDevicesAsync(scanBooks: true);
         await RefreshReadingMaterialsAsync();
     }
 
     private string GetReadingMaterialsSourceLabel(string source) => source switch
     {
         "local" => T("本地书库"),
-        "device" or "kindle" => _deviceDisplayName ?? T("当前设备"),
         _ => T("全部来源")
     };
-
-    private static DateTimeOffset? MaxAddedAt(DateTimeOffset? left, DateTimeOffset? right) =>
-        left is null ? right : right is null ? left : left > right ? left : right;
 }

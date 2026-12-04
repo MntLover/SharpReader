@@ -196,7 +196,6 @@ public partial class MainWindow
         ToolTip.SetTip(LibraryViewToggleButton, viewDescription);
         LibraryGridViewMenuItem.IsChecked = _libraryViewMode == LibraryViewMode.Grid;
         LibraryListViewMenuItem.IsChecked = _libraryViewMode == LibraryViewMode.List;
-        LibraryCollectionsViewMenuItem.IsChecked = _libraryViewMode == LibraryViewMode.Collections;
         FilterButton.Classes.Set("active", FilterPanel.IsVisible || ViewModel.HasActiveFilters);
         AutomationProperties.SetName(LibraryViewToggleButton, viewDescription);
         TaskStatusText.Text = ViewModel.StatusText;
@@ -209,12 +208,6 @@ public partial class MainWindow
             card.SetSyncStatusVisible(_appSettings.ShowSyncStatusIcon);
             card.SetLibraryPresenceVisible(_appSettings.CompareKindleLibraryEnabled && _appSettings.ShowLibraryPresenceIcon);
         }
-        foreach (var card in DeviceBooks)
-        {
-            card.SetGalleryTextVisible(!_appSettings.GridGalleryDisplay);
-            card.SetLibraryPresenceVisible(_appSettings.CompareKindleLibraryEnabled && _appSettings.ShowLibraryPresenceIcon);
-        }
-        RefreshLibraryPresenceState();
         SyncCardSelectionVisuals();
 
         var showingBooks = _libraryViewMode is LibraryViewMode.Grid or LibraryViewMode.List;

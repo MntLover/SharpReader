@@ -41,6 +41,21 @@ public partial class MainWindow
             ViewModel.RefreshView();
         }
         ShowLibraryPage();
+        SetLibraryViewMode(_lastNonCollectionLibraryViewMode);
+    }
+
+    private void CollectionsNavigationButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (BlockNavigationWhileTransferring()) return;
+        if (ViewModel.CollectionFilterId is not null || ViewModel.CollectionFilterName is not null)
+        {
+            ViewModel.CollectionFilterId = null;
+            ViewModel.CollectionFilterName = null;
+            ViewModel.RefreshView();
+        }
+        ShowLibraryPage();
+        SetLibraryViewMode(LibraryViewMode.Collections);
+        SetSidebarActive(CollectionsNavigationButton);
     }
 
     private async void SearchBox_TextChanged(object? sender, TextChangedEventArgs e)
@@ -85,13 +100,10 @@ public partial class MainWindow
 
     private void LibraryViewToggleButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var next = _libraryViewMode switch
-        {
-            LibraryViewMode.Grid => LibraryViewMode.List,
-            LibraryViewMode.List => LibraryViewMode.Collections,
-            _ => LibraryViewMode.Grid
-        };
-        if (next == LibraryViewMode.Collections && ViewModel.CollectionFilterId is not null)
+        var next = _libraryViewMode == LibraryViewMode.Grid
+            ? LibraryViewMode.List
+            : LibraryViewMode.Grid;
+        if (_libraryViewMode == LibraryViewMode.Collections)
         {
             ViewModel.CollectionFilterId = null;
             ViewModel.CollectionFilterName = null;
@@ -141,9 +153,6 @@ public partial class MainWindow
         OnboardingOverlay.IsVisible || MessageOverlay.IsVisible
         || ConfirmationOverlay.IsVisible || CollectionNameOverlay.IsVisible
         || BatchMetadataOverlay.IsVisible
-        || KindleSyncDiffDetailsOverlay.IsVisible || KindleBackupPickerOverlay.IsVisible
-        || KindleSyncProgressOverlay.IsVisible
-        || DevicePromptOverlay.IsVisible || DeviceModelInputOverlay.IsVisible
         || ImportFormatSelectionOverlay.IsVisible || ImportConflictOverlay.IsVisible;
 
     private bool IsTextInputFocused()
@@ -203,8 +212,6 @@ public partial class MainWindow
             await RefreshLibraryAsync();
         else if (ReadingDashboardPage.IsVisible)
             await RefreshReadingDashboardAsync();
-        else if (DevicePage.IsVisible)
-            await RefreshDevicesAsync(scanBooks: true);
         else if (ReadingMaterialsPage.IsVisible)
             await RefreshReadingMaterialsAsync();
     }
@@ -212,12 +219,6 @@ public partial class MainWindow
     private async void MainWindow_GlobalKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) return;
-        if (KindleSyncDiffDetailsOverlay.IsVisible && e.Key == Key.Escape)
-        {
-            e.Handled = true;
-            KindleSyncDiffDetailsCloseButton_Click(this, new RoutedEventArgs());
-            return;
-        }
         if (HasBlockingOverlayVisible()) return;
         if (TryExitReadingMaterialsExport(e)) return;
         if (ReaderRoot.IsVisible && IsReaderReturnGesture(e) && !IsReaderTextInputFocused())
@@ -272,7 +273,7 @@ public partial class MainWindow
             return;
         }
         if (control && !shift && !alt && e.Key == Key.R
-            && (LibraryWorkspace.IsVisible || ReadingDashboardPage.IsVisible || DevicePage.IsVisible || ReadingMaterialsPage.IsVisible))
+            && (LibraryWorkspace.IsVisible || ReadingDashboardPage.IsVisible || ReadingMaterialsPage.IsVisible))
         {
             e.Handled = true;
             await RefreshCurrentPageFromShortcutAsync();

@@ -59,40 +59,4 @@ public partial class MainWindow
         return true;
     }
 
-    private KindleEmailSettings ReadKindleEmailDraft() => KindleEmailSettings.Normalize(new KindleEmailSettings
-    {
-        KindleEmailAddress = KindleEmailRecipientBox.Text ?? string.Empty,
-        SenderEmailAddress = KindleEmailSenderBox.Text ?? string.Empty,
-        SmtpHost = KindleEmailSmtpHostBox.Text ?? string.Empty,
-        SmtpPort = int.TryParse(KindleEmailSmtpPortBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) ? port : 587,
-        SmtpUsername = KindleEmailUsernameBox.Text ?? string.Empty,
-        SmtpPassword = KindleEmailPasswordBox.Text ?? string.Empty,
-        EnableSsl = KindleEmailSslCheck.IsChecked != false
-    });
-
-    private static bool KindleEmailSettingsEqual(KindleEmailSettings left, KindleEmailSettings right) =>
-        (left.KindleEmailAddress, left.SenderEmailAddress, left.SmtpHost, left.SmtpPort, left.SmtpUsername, left.SmtpPassword, left.EnableSsl)
-        == (right.KindleEmailAddress, right.SenderEmailAddress, right.SmtpHost, right.SmtpPort, right.SmtpUsername, right.SmtpPassword, right.EnableSsl);
-
-    private void PopulateKindleEmailControls()
-    {
-        _suppressKindleEmailProviderChange = true;
-        try
-        {
-            KindleEmailRecipientBox.Text = _kindleEmailSettings.KindleEmailAddress;
-            KindleEmailSenderBox.Text = _kindleEmailSettings.SenderEmailAddress;
-            KindleEmailSmtpHostBox.Text = _kindleEmailSettings.SmtpHost;
-            KindleEmailSmtpPortBox.Text = _kindleEmailSettings.SmtpPort.ToString(CultureInfo.InvariantCulture);
-            KindleEmailUsernameBox.Text = _kindleEmailSettings.SmtpUsername;
-            KindleEmailPasswordBox.Text = _kindleEmailSettings.SmtpPassword;
-            KindleEmailSslCheck.IsChecked = _kindleEmailSettings.EnableSsl;
-            KindleEmailProviderBox.SelectedIndex = GetKindleEmailProviderIndex(_kindleEmailSettings);
-        }
-        finally
-        {
-            _suppressKindleEmailProviderChange = false;
-        }
-
-        UpdateKindleEmailProviderControls();
-    }
 }

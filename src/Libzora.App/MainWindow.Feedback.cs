@@ -15,8 +15,7 @@ public partial class MainWindow
             existing.Activate();
             return;
         }
-        var window = new FeedbackWindow(_modules.Accounts.Service,
-            () => AccountNavigationButton_Click(null, new RoutedEventArgs()));
+        var window = new FeedbackWindow();
         _feedbackWindow = window;
         window.Closed += (_, _) =>
         {

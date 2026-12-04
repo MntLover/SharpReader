@@ -67,7 +67,7 @@ public sealed partial class SettingsTests
             ("NetworkEnabledCheck", "General"), ("NetworkProxyPane", "General"),
             ("SettingsCalibreExpander", "Library"),
             ("SettingsMcpExpander", "Advanced"), ("SettingsDiagnosticsExpander", "Advanced"),
-            ("ExportSoftwareLogsButton", "Advanced"), ("SettingsSendToKindleExpander", "Kindle")
+            ("ExportSoftwareLogsButton", "Advanced")
         })
             Assert.Contains(scope.Get<Control>(control).GetVisualAncestors(),
                 ancestor => ReferenceEquals(ancestor, scope.Get<Control>($"Settings{category}Section")));
@@ -80,8 +80,8 @@ public sealed partial class SettingsTests
     });
 
     [Theory]
-    [InlineData("zh-CN", "安全弹出设备", "Safely eject a device")]
-    [InlineData("en-US", "Safely eject a device", "安全弹出设备")]
+    [InlineData("zh-CN", "列出书库", "List books")]
+    [InlineData("en-US", "List books", "列出书库")]
     public Task McpToolDescriptionsAreLocalizedSearchableTooltips(
         string language, string query, string switchedQuery) => Run(async () =>
     {
@@ -97,15 +97,9 @@ public sealed partial class SettingsTests
             ("McpTagsEnabledCheck", "Tags"),
             ("McpCollectionsEnabledCheck", "Collections"),
             ("McpBookFileEnabledCheck", "BookFile"),
-            ("McpDeviceListEnabledCheck", "DeviceList"),
-            ("McpDeviceStatusEnabledCheck", "DeviceStatus"),
-            ("McpDeviceLibraryEnabledCheck", "DeviceLibrary"),
-            ("McpEjectDeviceEnabledCheck", "EjectDevice"),
-            ("McpSendToKindleEnabledCheck", "SendToKindle"),
             ("McpConvertBookEnabledCheck", "ConvertBook"),
             ("McpImportBookEnabledCheck", "ImportBook"),
             ("McpDeleteBookEnabledCheck", "DeleteBook"),
-            ("McpDeleteDeviceBookEnabledCheck", "DeleteDeviceBook"),
             ("McpCollectionManageEnabledCheck", "CollectionManage"),
             ("McpBookContentEnabledCheck", "BookContent"),
             ("McpBookReflectionEnabledCheck", "BookReflection"),
@@ -131,7 +125,7 @@ public sealed partial class SettingsTests
             Assert.Equal(TextWrapping.Wrap, tooltipText.TextWrapping);
             Assert.Equal(420, tooltipText.MaxWidth);
 
-            var toggle = scope.Get<ToggleSwitch>("McpEjectDeviceEnabledCheck");
+            var toggle = scope.Get<ToggleSwitch>("McpBookLibraryEnabledCheck");
             Assert.Equal(1500, ToolTip.GetShowDelay(toggle));
             scope.Set("_settingsToolTipDurationMs", 1000);
             ToolTip.SetIsOpen(toggle, true);
@@ -164,8 +158,6 @@ public sealed partial class SettingsTests
                     Assert.Equal(expected, ToolTip.GetTip(scope.Get<ToggleSwitch>(control)));
                     Assert.DoesNotContain(expected, visibleText);
                 }
-                var ejectTip = Assert.IsType<string>(ToolTip.GetTip(scope.Get<ToggleSwitch>("McpEjectDeviceEnabledCheck")));
-                Assert.StartsWith(activeLanguage == "en-US" ? "Safely eject a device" : "安全弹出设备", ejectTip);
                 Assert.Equal(scope.Window.FindResource("Ui.Mcp.AccessTokenHint"),
                     ToolTip.GetTip(scope.Get<TextBox>("McpAccessTokenBox")));
                 Assert.Equal(scope.Window.FindResource("Ui.Mcp.TestConnectionHint"),
@@ -191,7 +183,7 @@ public sealed partial class SettingsTests
         }
         finally
         {
-            ToolTip.SetIsOpen(scope.Get<ToggleSwitch>("McpEjectDeviceEnabledCheck"), false);
+            ToolTip.SetIsOpen(scope.Get<ToggleSwitch>("McpBookLibraryEnabledCheck"), false);
             app.ApplyLanguage("zh-CN");
         }
     });

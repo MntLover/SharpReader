@@ -18,6 +18,7 @@ public sealed record SettingsSearchResult(
 public partial class MainWindow
 {
     private string _activeSettingsCategory = "General";
+    private bool _suppressSettingsScrollSync;
     private bool _mainReaderAiSettingsLoaded;
     private Task? _mainReaderAiSettingsLoadTask;
     private readonly SemaphoreSlim _appSettingsSaveGate = new(1, 1);
@@ -29,8 +30,7 @@ public partial class MainWindow
     private bool _s3SettingsSaving;
     private long _s3SettingsEditVersion;
     private Task<bool>? _s3SettingsSaveTask;
-    private bool _suppressKindleEmailProviderChange;
-    private bool _kindleEmailTestBusy;
+
     private CancellationTokenSource? _settingsSearchCancellation;
     private readonly Dictionary<string, List<SettingsSearchResult>> _settingsSearchCache = new();
     private int _settingsSearchSelectedIndex;
@@ -77,7 +77,7 @@ public partial class MainWindow
     private async void SettingsButton_Click(object? sender, RoutedEventArgs e)
         => await OpenApplicationSettingsAsync();
 
-    private async Task OpenApplicationSettingsAsync()
+    private async Task OpenApplicationSettingsAsync(string? sectionTag = null)
     {
         if (BlockNavigationWhileTransferring()) return;
         if (ReaderRoot.IsVisible) await CloseReaderCoreAsync(animate: false);
@@ -88,7 +88,7 @@ public partial class MainWindow
         // Re-scan the plugins directory: a plugin updated on disk (or unpacked
         // by hand) should show its new version and pages without restarting.
         RefreshPluginContributions();
-        ShowSettingsSection(_activeSettingsCategory);
+        ShowSettingsSection(sectionTag ?? _activeSettingsCategory);
     }
 
     private void InitializeSettingsToolTips()

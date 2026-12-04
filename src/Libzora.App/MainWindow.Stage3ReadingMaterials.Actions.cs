@@ -20,41 +20,15 @@ public partial class MainWindow
 
     private async Task DeleteReadingMaterialsAsync(Stage3ReadingMaterialViewModel[] selected)
     {
-        selected = ExpandReadingMaterialSources(selected);
-        if (selected.Any(item => !CanDeleteReadingMaterial(item)))
-        {
-            SetReadingMaterialsStatus(() => T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
-            return;
-        }
         if (selected.Length == 0)
         {
             SetReadingMaterialsStatus(() => T("请先勾选要删除的记录。"));
             return;
         }
-        var noteDevice = selected.Any(item => item.Source == ReadingMaterialSource.Device) ? CurrentDevice : null;
-        var confirmation = noteDevice?.Profile.SupportsClippings == true
-            ? T("确定删除选中的 {0} 条记录吗？Kindle 记录只会从 My Clippings.txt 删除。", selected.Length)
-            : T("确定删除选中的 {0} 条记录吗？", selected.Length);
+        var confirmation = T("确定删除选中的 {0} 条记录吗？", selected.Length);
         if (!await ConfirmAsync(T("删除阅读资料"), confirmation)) return;
-        if (selected.Any(item => !CanDeleteReadingMaterial(item)))
-        {
-            SetReadingMaterialsStatus(() => T("所选设备笔记仅支持读取和导出，或来源设备已断开。"));
-            return;
-        }
         try
         {
-            var kindleIds = selected
-                .SelectMany(item => new[] { item.KindleClipping?.Id, item.PairedKindleClipping?.Id })
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .Cast<string>()
-                .ToArray();
-            if (kindleIds.Length > 0 && noteDevice is { } device && _kindle is not null)
-            {
-                await EnsureCurrentDeviceAsync(device);
-                await TrackDeviceOperationAsync(() => _kindle.DeleteClippingsAsync(device, kindleIds, _lifetimeCancellation.Token));
-                RequestKindleClippingReload(device);
-                await PersistDeviceAuxiliaryCacheAsync(device);
-            }
             foreach (var item in selected.Where(item => item.LocalAnnotation is not null))
             {
                 if (item.LocalAnnotation is { } annotation)
@@ -94,7 +68,7 @@ public partial class MainWindow
             SetReadingMaterialsStatus(() => T("请先勾选要导出的记录，或点击“全选”。"));
             return;
         }
-        var records = ExpandReadingMaterialSources(selected).Select(item => item.ToRecord()).ToArray();
+        var records = selected.Select(item => item.ToRecord()).ToArray();
         if (records.Length == 0)
         {
             SetReadingMaterialsStatus(() => T("当前筛选结果没有可导出的记录。"));

@@ -678,14 +678,9 @@ public partial class MainWindow
         if (LibraryRoot.Parent is not Panel shell) return;
         Control[] overlays =
         [
-            DevicePromptOverlay,
             ConfirmationOverlay,
-            KindleSyncDiffDetailsOverlay,
-            KindleBackupPickerOverlay,
-            KindleSyncProgressOverlay,
             CollectionNameOverlay,
             BatchMetadataOverlay,
-            DeviceModelInputOverlay,
             TxtImportRulesOverlay,
             ImportFormatSelectionOverlay,
             ImportConflictOverlay

@@ -567,14 +567,9 @@ public partial class MainWindow
             Grid.SetColumn(resultText, 2);
             heading.Children.Add(resultText);
             var isTransferTask = task.Id == _transferTaskId;
-            var isDeviceBookExportTask = task.Id == _deviceBookExportTaskId;
-            var isKindleFullSyncTask = task.Id == _kindleFullSyncTaskId;
             var canCancel = task.Status is (BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued)
                 && ((isTransferTask && _isTransferring)
-                    || (isDeviceBookExportTask && _deviceBookExportCancellation is { IsCancellationRequested: false })
-                    || (isKindleFullSyncTask && _kindleFullSyncCancelAllowed && !_kindleFullSyncWriteLocked
-                        && !(_kindleFullSyncCancellation?.IsCancellationRequested ?? false))
-                    || (!isKindleFullSyncTask && task.CanCancel && !_displayOnlyTaskIds.Contains(task.Id)));
+                    || (!isTransferTask && task.CanCancel && !_displayOnlyTaskIds.Contains(task.Id)));
             if (canCancel || task.Status is not (BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued))
             {
                 var actionLabel = canCancel ? T("取消") : T("删除");
@@ -585,10 +580,7 @@ public partial class MainWindow
                 {
                     if (canCancel)
                     {
-                        if (isDeviceBookExportTask) CancelDeviceBookExport();
-                        else if (isTransferTask) RequestTransferStop();
-                        else if (isKindleFullSyncTask) CancelKindleFullSync();
-                        else BackgroundTasks.Cancel(task.Id);
+                        BackgroundTasks.Cancel(task.Id);
                         return;
                     }
 
@@ -641,20 +633,6 @@ public partial class MainWindow
                 Padding = new Thickness(12, 7), BorderThickness = new Thickness(0, 0, 0, 1),
                 BorderBrush = AppAppearanceResources.GetBrush("HairlineBrush"), Child = row
             };
-            if (isKindleFullSyncTask
-                && _kindleFullSyncMinimized
-                && task.Status is BackgroundTaskStatus.Running or BackgroundTaskStatus.Queued)
-            {
-                rowBorder.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
-                ToolTip.SetTip(rowBorder, T("点击展开同步进度窗口"));
-                rowBorder.PointerPressed += (_, args) =>
-                {
-                    if (args.Source is Avalonia.Visual source && source.GetVisualAncestors().OfType<Button>().Any())
-                        return;
-                    DismissBackgroundTaskFlyout();
-                    RestoreMinimizedKindleSyncOverlay();
-                };
-            }
             _backgroundTaskRowById[task.Id] = rowBorder;
             _backgroundTaskRows.Children.Add(rowBorder);
         }

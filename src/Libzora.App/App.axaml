@@ -9,7 +9,6 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://Libzora.App/ScrollBarTheme.axaml" />
-                <ResourceInclude Source="avares://Libzora.App/AccountVisualResources.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
         <!-- Default black, white and grey resources; AppAppearanceResources supplies themes.

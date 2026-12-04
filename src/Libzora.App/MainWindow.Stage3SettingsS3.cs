@@ -42,9 +42,6 @@ public partial class MainWindow
             InstallPluginFromFolderButton.IsVisible = _appSettings.PluginDeveloperMode;
             AutoUpdateCheck.IsChecked = _appSettings.AutoUpdateCheckEnabled;
             DevelopmentUpdateCheck.IsChecked = _appSettings.DevelopmentUpdateCheckEnabled;
-            AutoConnectDeviceCheck.IsChecked = _appSettings.AutoConnectDevice;
-            CompareKindleLibraryCheck.IsChecked = _appSettings.CompareKindleLibraryEnabled;
-            SendToKindleWebEnabledCheck.IsChecked = _appSettings.SendToKindleWebEnabled;
             GridGalleryDisplayCheck.IsChecked = _appSettings.GridGalleryDisplay;
             StackBookSeriesCheck.IsChecked = _appSettings.StackBookSeries;
             ShowSyncStatusIconCheck.IsChecked = _appSettings.ShowSyncStatusIcon;
@@ -60,10 +57,6 @@ public partial class MainWindow
             AboutLogsStatusText.Text = string.Empty;
             SettingsDataPathText.Text = _paths.Data;
             UpdateDiagnosticsTexts();
-            if (!preserveEmailDraft)
-            {
-                PopulateKindleEmailControls();
-            }
             if (!preserveS3Draft) PopulateS3SyncControls();
         }
         finally
@@ -111,6 +104,11 @@ public partial class MainWindow
         }
         UpdateS3SettingsDraftState();
     }
+
+    private Task<S3SyncSettings> BindSyncRegionAsync(S3SyncSettings settings, CancellationToken token) =>
+        settings.Provider == SyncProvider.AccountServer
+            ? Task.FromException<S3SyncSettings>(new InvalidOperationException(MemberEntitlements.AccountCloudRequirement))
+            : Task.FromResult(settings with { AccountRegion = _modules.DataRegion });
 
     private S3SyncSettings ReadS3SyncSettingsFromControls() => S3SyncSettings.Normalize(new S3SyncSettings
     {

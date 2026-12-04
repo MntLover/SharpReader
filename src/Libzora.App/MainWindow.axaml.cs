@@ -82,10 +82,6 @@ public partial class MainWindow : Window
     private readonly IBookLibraryService _library;
     private readonly IBookFormatConverter _formatConverter;
     private readonly ReaderFormatCacheService _readerFormatCache;
-    private readonly IKindleDeviceService? _kindle;
-    private IDeviceChangeNotifier? _deviceChangeNotifier;
-    private readonly DeviceModelStore _deviceModelStore;
-    private readonly KindleDeviceAuxiliaryCacheStore _kindleAuxiliaryCacheStore;
     private readonly ISecretProtector _secretProtector;
     private readonly AppBackupService _backupService;
     private readonly PlatformDiagnosticsService _platformDiagnostics;
@@ -96,7 +92,6 @@ public partial class MainWindow : Window
     private readonly ReaderProgressRecoveryService _readerProgressRecovery;
     private readonly ReaderReadingTimeRecoveryService _readerReadingTimeRecovery;
     private readonly EpubBookContentService _bookContent;
-    private readonly KindleAnnotationSyncService _kindleAnnotationSync;
     private readonly EmbeddingModelDownloadService _embeddingModelDownloader;
     private readonly G2PWModelDownloadService _g2pwModelDownloader;
     private readonly LocalEmbeddingService _embeddingService;
@@ -136,7 +131,6 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _embeddingModelDownloadCancellation;
     private Task? _embeddingModelDownloadTask;
     private bool _embeddingModelDownloadBusy;
-    private string? _deviceDisplayName;
     private Button? _activeNavigationSectionButton;
     private IReaderHost? _readerActiveHost;
     private IReaderHost? _readerPreloadHost;
@@ -218,9 +212,6 @@ public partial class MainWindow : Window
         _appSettings = modules.StartupSettings;
         _formatConverter = modules.Library.FormatConverter;
         _readerFormatCache = modules.Reader.FormatCache;
-        _kindle = services?.KindleDeviceService;
-        _deviceModelStore = modules.Integrations.DeviceModels;
-        _kindleAuxiliaryCacheStore = modules.Integrations.DeviceCache;
         _secretProtector = modules.SecretProtector;
         _backupService = modules.Library.Backups;
         _platformDiagnostics = modules.Integrations.Diagnostics;
@@ -231,11 +222,6 @@ public partial class MainWindow : Window
         _readerProgressRecovery = modules.Reader.ProgressRecovery;
         _readerReadingTimeRecovery = modules.Reader.ReadingTimeRecovery;
         _bookContent = modules.Reader.Content;
-        _kindleAnnotationSync = new KindleAnnotationSyncService(
-            _paths,
-            _library,
-            _readerData,
-            _bookContent);
         _embeddingModelDownloader = modules.Ai.EmbeddingModels;
         _g2pwModelDownloader = modules.Ai.PinyinModels;
         _embeddingService = modules.Ai.Embedding;
@@ -263,7 +249,6 @@ public partial class MainWindow : Window
         _readerTts.EnvironmentChanged += ReaderTts_EnvironmentChanged;
         _epubReader = modules.Reader.Preparation;
         _readerHostFactory = services?.FormatReaderHostFactory ?? new DesktopReaderHostFactory(services?.PdfDocumentFactory);
-        _kindleWebFileInput = services?.KindleWebFileInput;
         _kindleEmailSettingsStore = modules.Integrations.KindleEmailSettings;
         _kindleEmailSender = modules.Integrations.KindleEmail;
         _s3SyncService = modules.Sync.Service;
@@ -281,7 +266,6 @@ public partial class MainWindow : Window
         PromoteModalOverlays();
         InitializeReaderNavigation();
         InitializeReaderActivityTracking();
-        InitializeKindleEmailClipboardSupport();
         ApplyMainAppearance();
         InitializeWidgetSnapshots();
         InitializeReaderAppearance();
@@ -339,26 +323,6 @@ public partial class MainWindow : Window
         AddHandler(
             DragDrop.DropEvent,
             LibraryPane_Drop,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        // The device resource page contains a ListBox/ScrollViewer which may
-        // handle drag events before they reach the page. Register here with
-        // handledEventsToo so a resource dropped on any part of that page still
-        // reaches the Kindle transfer path. The XAML attached handlers were
-        // removed to avoid running the Drop handler twice.
-        DeviceResourcePage.AddHandler(
-            DragDrop.DragEnterEvent,
-            DeviceResourcePage_DragOver,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceResourcePage.AddHandler(
-            DragDrop.DragOverEvent,
-            DeviceResourcePage_DragOver,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceResourcePage.AddHandler(
-            DragDrop.DropEvent,
-            DeviceResourcePage_Drop,
             RoutingStrategies.Bubble,
             handledEventsToo: true);
         // The local dictionary list contains interactive children (ListBox and
@@ -480,47 +444,6 @@ public partial class MainWindow : Window
             BookGrid_PointerCaptureLost,
             RoutingStrategies.Bubble,
             handledEventsToo: true);
-        DeviceBookGridScroll.AddHandler(
-            InputElement.PointerPressedEvent,
-            DeviceBookGrid_PointerPressed,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookGridScroll.AddHandler(
-            InputElement.PointerMovedEvent,
-            DeviceBookGrid_PointerMoved,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookGridScroll.AddHandler(
-            InputElement.PointerReleasedEvent,
-            DeviceBookGrid_PointerReleased,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookGridScroll.AddHandler(
-            InputElement.PointerCaptureLostEvent,
-            DeviceBookGrid_PointerCaptureLost,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookListScroll.AddHandler(
-            InputElement.PointerPressedEvent,
-            DeviceBookGrid_PointerPressed,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookListScroll.AddHandler(
-            InputElement.PointerMovedEvent,
-            DeviceBookGrid_PointerMoved,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookListScroll.AddHandler(
-            InputElement.PointerReleasedEvent,
-            DeviceBookGrid_PointerReleased,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        DeviceBookListScroll.AddHandler(
-            InputElement.PointerCaptureLostEvent,
-            DeviceBookGrid_PointerCaptureLost,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-        _deviceRubberBandAutoScrollTimer.Tick += (_, _) => TickDeviceRubberBandAutoScroll();
         DataContext = this;
         Closed += MainWindow_Closed;
         Closing += MainWindow_Closing;
@@ -528,15 +451,10 @@ public partial class MainWindow : Window
         UpdateWindowShadowMargin();
         SetSidebarActive(AllBooksButton);
         SetLibraryViewMode(ParseLibraryViewMode(_appSettings.LibraryViewMode), persist: false);
-        InitializeDeviceShelfControls();
         UpdateLibraryUi();
         ConfigureStage3Timer();
-        Opened += (_, _) => InitializeDeviceChangeNotifier(services?.CreateDeviceChangeNotifier);
-        SetEjectButtonsEnabled(false);
         Opened += (_, _) => EnsureInteractiveControlToolTips();
         Opened += (_, _) => InitializePlugins();
-        Opened += async (_, _) => await RefreshAccountSummaryAsync();
-        Opened += (_, _) => StartDeviceChecks();
         BookGrid.TemplateApplied += (_, _) => AttachBookGridAutoHideScrollbar();
         BookList.TemplateApplied += (_, _) => AttachBookListAutoHideScrollbar();
         Dispatcher.UIThread.Post(UpdateBookGridLayout, DispatcherPriority.Loaded);

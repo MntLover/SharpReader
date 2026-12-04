@@ -10,7 +10,6 @@ namespace Libzora;
 public partial class MainWindow
 {
     private bool _onboardingUpdatingLanguage;
-    private bool _onboardingUpdatingChoices;
     private bool _onboardingSaving;
     private bool _onboardingInstallingCalibre;
     private bool _onboardingInstallingTts;
@@ -139,7 +138,6 @@ public partial class MainWindow
     }
     private bool _onboardingDisclaimerAccepted;
     private int _onboardingStep;
-    private string? _onboardingSelectedDeviceModel;
     private (double Width, double Height, double MinWidth, double MinHeight,
         bool CanResize)? _onboardingWindowLayout;
 
@@ -198,7 +196,6 @@ public partial class MainWindow
 
         _onboardingStep = 1;
         _onboardingDisclaimerAccepted = false;
-        _onboardingSelectedDeviceModel = _appSettings.DefaultDeviceModel;
         _onboardingUpdatingLanguage = true;
         try
         {
@@ -214,7 +211,6 @@ public partial class MainWindow
         OnboardingTtsStatus.IsVisible = false;
         OnboardingTtsProgress.IsVisible = false;
         UpdateOnboardingLanguageLabels();
-        RefreshOnboardingDeviceChoices();
         UpdateOnboardingPage();
         OnboardingOverlay.IsVisible = true;
         OnboardingOverlay.Opacity = 1;
@@ -225,116 +221,31 @@ public partial class MainWindow
     {
         var isWelcome = _onboardingStep == 1;
         var isDisclaimer = _onboardingStep == 2;
-        var isDevice = _onboardingStep == 3;
         OnboardingWelcomePage.IsVisible = isWelcome;
         OnboardingDisclaimerPage.IsVisible = isDisclaimer;
-        OnboardingDevicePage.IsVisible = isDevice;
-        OnboardingStepText.Text = $"{_onboardingStep} / 3";
+        OnboardingStepText.Text = $"{_onboardingStep} / 2";
         OnboardingBackButton.IsVisible = !isWelcome;
-        OnboardingSkipButton.IsVisible = isDevice;
-        OnboardingNextButton.IsVisible = isWelcome || isDisclaimer;
+        OnboardingNextButton.IsVisible = isWelcome;
         OnboardingNextButton.IsEnabled = !_onboardingSaving && !_onboardingSetupRunning;
-        OnboardingFinishButton.IsVisible = isDevice;
+        OnboardingFinishButton.IsVisible = isDisclaimer;
         OnboardingDisclaimerStatusText.IsVisible = false;
-        OnboardingDeviceStatusText.IsVisible = false;
 
         if (isWelcome)
-        {
             OnboardingLanguageBox.Focus();
-        }
-        else if (isDisclaimer)
-        {
-            OnboardingDisclaimerCheckBox.Focus();
-        }
         else
-        {
-            RefreshOnboardingDeviceChoices();
-            OnboardingVendorBox.Focus();
-        }
+            OnboardingDisclaimerCheckBox.Focus();
     }
 
     private void RefreshOnboardingLocalizedChoices()
     {
         if (!OnboardingOverlay.IsVisible) return;
         UpdateOnboardingLanguageLabels();
-        RefreshOnboardingDeviceChoices();
-        UpdateOnboardingSelectedDeviceText();
     }
 
     private void UpdateOnboardingLanguageLabels()
     {
         UpdateLocalTtsOnboardingTexts();
     }
-
-    private void RefreshOnboardingDeviceChoices()
-    {
-        if (_onboardingUpdatingChoices) return;
-
-        var selectedVendor = GetComboBoxTag(OnboardingVendorBox.SelectedItem);
-        var selectedModel = _onboardingSelectedDeviceModel
-            ?? GetComboBoxTag(OnboardingDeviceModelBox.SelectedItem);
-        var matchingVendor = DeviceModelCatalog.Vendors.FirstOrDefault(vendor =>
-            string.Equals(vendor.Name, selectedVendor, StringComparison.Ordinal)
-            || vendor.Models.Contains(selectedModel ?? string.Empty, StringComparer.Ordinal));
-        matchingVendor ??= DeviceModelCatalog.Vendors.FirstOrDefault();
-
-        _onboardingUpdatingChoices = true;
-        try
-        {
-            var vendorItems = DeviceModelCatalog.Vendors
-                .Select(vendor => new ComboBoxItem
-                {
-                    Content = LocalizeDeviceModelLabel(vendor.Name),
-                    Tag = vendor.Name
-                })
-                .ToArray();
-            OnboardingVendorBox.ItemsSource = vendorItems;
-            OnboardingVendorBox.SelectedItem = vendorItems.FirstOrDefault(item =>
-                string.Equals(item.Tag as string, matchingVendor?.Name, StringComparison.Ordinal));
-
-            var models = matchingVendor?.Models ?? [];
-            var modelItems = new List<ComboBoxItem>
-            {
-                new()
-                {
-                    Content = GetOnboardingResource(
-                        "Ui.Onboarding.SelectModelPlaceholder",
-                        "选择设备型号"),
-                    Tag = null
-                }
-            };
-            modelItems.AddRange(models.Select(model => new ComboBoxItem
-            {
-                Content = LocalizeDeviceModelLabel(model),
-                Tag = model
-            }));
-            OnboardingDeviceModelBox.ItemsSource = modelItems.ToArray();
-            OnboardingDeviceModelBox.IsEnabled = true;
-            OnboardingDeviceModelBox.SelectedItem = modelItems.FirstOrDefault(item =>
-                string.Equals(item.Tag as string, selectedModel, StringComparison.Ordinal))
-                ?? modelItems[0];
-
-            _onboardingSelectedDeviceModel = GetComboBoxTag(OnboardingDeviceModelBox.SelectedItem);
-        }
-        finally
-        {
-            _onboardingUpdatingChoices = false;
-        }
-
-        UpdateOnboardingSelectedDeviceText();
-    }
-
-    private void UpdateOnboardingSelectedDeviceText()
-    {
-        var model = _onboardingSelectedDeviceModel;
-        OnboardingSelectedDeviceText.Text = model is null
-            ? GetOnboardingResource("Ui.Onboarding.NoModelSelected", "尚未选择设备型号")
-            : LocalizeDeviceModelLabel(model);
-    }
-
-    private static string? GetComboBoxTag(object? item) => item is ComboBoxItem { Tag: string value }
-        ? value
-        : null;
 
     private string GetOnboardingResource(string key, string fallback)
     {
@@ -378,53 +289,6 @@ public partial class MainWindow
         RefreshOnboardingLocalizedChoices();
     }
 
-    private void OnboardingVendorBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_onboardingUpdatingChoices) return;
-
-        var vendorName = GetComboBoxTag(OnboardingVendorBox.SelectedItem);
-        var vendor = DeviceModelCatalog.Vendors.FirstOrDefault(item =>
-            string.Equals(item.Name, vendorName, StringComparison.Ordinal));
-        _onboardingSelectedDeviceModel = null;
-
-        _onboardingUpdatingChoices = true;
-        try
-        {
-            var modelItems = new List<ComboBoxItem>
-            {
-                new()
-                {
-                    Content = GetOnboardingResource(
-                        "Ui.Onboarding.SelectModelPlaceholder",
-                        "选择设备型号"),
-                    Tag = null
-                }
-            };
-            modelItems.AddRange((vendor?.Models ?? []).Select(model => new ComboBoxItem
-            {
-                Content = LocalizeDeviceModelLabel(model),
-                Tag = model
-            }));
-            OnboardingDeviceModelBox.ItemsSource = modelItems.ToArray();
-            OnboardingDeviceModelBox.IsEnabled = vendor is not null;
-            OnboardingDeviceModelBox.SelectedIndex = 0;
-        }
-        finally
-        {
-            _onboardingUpdatingChoices = false;
-        }
-
-        UpdateOnboardingSelectedDeviceText();
-    }
-
-    private void OnboardingDeviceModelBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_onboardingUpdatingChoices) return;
-        _onboardingSelectedDeviceModel = GetComboBoxTag(OnboardingDeviceModelBox.SelectedItem);
-        OnboardingDeviceStatusText.IsVisible = false;
-        UpdateOnboardingSelectedDeviceText();
-    }
-
     private void OnboardingDisclaimerCheckBox_IsCheckedChanged(object? sender, RoutedEventArgs e)
     {
         _onboardingDisclaimerAccepted = sender is CheckBox { IsChecked: true };
@@ -463,21 +327,7 @@ public partial class MainWindow
                 OnboardingInstallCalibreCheckBox.IsEnabled = true;
                 OnboardingInstallTtsCheckBox.IsEnabled = true;
             }
-            return;
         }
-
-        if (_onboardingStep != 2)
-            return;
-
-        if (!_onboardingDisclaimerAccepted)
-        {
-            OnboardingDisclaimerStatusText.IsVisible = true;
-            OnboardingDisclaimerCheckBox.Focus();
-            return;
-        }
-
-        _onboardingStep = 3;
-        UpdateOnboardingPage();
     }
 
     private void OnboardingBackButton_Click(object? sender, RoutedEventArgs e)
@@ -490,43 +340,32 @@ public partial class MainWindow
             OnboardingDisclaimerCheckBox.Focus();
     }
 
-    private async void OnboardingSkipButton_Click(object? sender, RoutedEventArgs e)
-        => await CompleteOnboardingAsync(_appSettings.DefaultDeviceModel);
-
     private async void OnboardingFinishButton_Click(object? sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(_onboardingSelectedDeviceModel))
+        if (!_onboardingDisclaimerAccepted)
         {
-            OnboardingDeviceStatusText.IsVisible = true;
-            OnboardingDeviceModelBox.Focus();
+            OnboardingDisclaimerStatusText.IsVisible = true;
+            OnboardingDisclaimerCheckBox.Focus();
             return;
         }
 
-        await CompleteOnboardingAsync(_onboardingSelectedDeviceModel);
+        await CompleteOnboardingAsync();
     }
 
-    private async Task CompleteOnboardingAsync(string? selectedModel)
+    private async Task CompleteOnboardingAsync()
     {
         if (_onboardingSaving || _onboardingSetupRunning || _onboardingInstallingCalibre || _onboardingInstallingTts) return;
         _onboardingSaving = true;
         OnboardingBackButton.IsEnabled = false;
-        OnboardingSkipButton.IsEnabled = false;
         OnboardingFinishButton.IsEnabled = false;
         OnboardingNextButton.IsEnabled = false;
 
-        var normalizedModel = string.IsNullOrWhiteSpace(selectedModel)
-            ? null
-            : selectedModel.Trim();
         try
         {
-            if (normalizedModel is not null && CurrentDevice is { } device)
-                await _deviceModelStore.SetModelAsync(device.Identity, normalizedModel, _lifetimeCancellation.Token);
-
             _appSettings = AppSettings.Normalize(_appSettings with
             {
                 OnboardingCompleted = true,
-                DeferTtsInstallationUntilUse = OnboardingInstallTtsCheckBox.IsChecked != true,
-                DefaultDeviceModel = normalizedModel
+                DeferTtsInstallationUntilUse = OnboardingInstallTtsCheckBox.IsChecked != true
             });
             await _appSettingsStore.SaveAsync(_appSettings, _lifetimeCancellation.Token);
 
@@ -538,16 +377,6 @@ public partial class MainWindow
                     "Ui.Onboarding.TtsInstallLater",
                     "听书组件尚未安装，打开听书时会自动安装。");
                 UpdateReaderTtsUi();
-            }
-
-            if (normalizedModel is not null && CurrentDevice is { } currentDevice)
-            {
-                _deviceDisplayName = normalizedModel;
-                KindleStatusText.Text = normalizedModel;
-                KindleConnectionText.Text = string.Empty;
-                KindleConnectionText.IsVisible = false;
-                DevicePageDeviceText.Text = $"{normalizedModel} · {currentDevice.ConnectionLabel}";
-                DeviceNameButton.IsEnabled = true;
             }
 
             _suppressAppSettingsAutoSave = true;
@@ -577,7 +406,6 @@ public partial class MainWindow
         {
             _onboardingSaving = false;
             OnboardingBackButton.IsEnabled = true;
-            OnboardingSkipButton.IsEnabled = true;
             OnboardingFinishButton.IsEnabled = true;
             OnboardingNextButton.IsEnabled = !_onboardingSaving;
         }

@@ -78,9 +78,9 @@ public sealed partial class SettingsTests
 
         scope.Window.ReadingMaterialGroups[0].IsSelected = true;
         scope.Call("UpdateReadingMaterialsActionState");
-        var selectedId = Assert.Single(scope.Window.ReadingMaterials, item => item.IsSelected).KindleClipping!.Id;
+        var selectedId = Assert.Single(scope.Window.ReadingMaterials, item => item.IsSelected).LocalAnnotation!.Id;
         await scope.Call<Task>("RefreshReadingMaterialsAsync");
-        Assert.Equal(selectedId, Assert.Single(scope.Window.ReadingMaterials, item => item.IsSelected).KindleClipping!.Id);
+        Assert.Equal(selectedId, Assert.Single(scope.Window.ReadingMaterials, item => item.IsSelected).LocalAnnotation!.Id);
         Assert.True(scope.Get<Button>("ExportReadingMaterialsMarkdownButton").IsEnabled);
         Assert.True(scope.Get<Button>("ExportReadingMaterialsTextButton").IsEnabled);
 
@@ -163,17 +163,23 @@ public sealed partial class SettingsTests
 
     private static async Task LoadExportNotesAsync(TestWindow scope)
     {
-        var reader = Reader(scope, "KOBO-EXPORT-UI", ReaderDeviceProfiles.Kobo);
-        var service = new ReaderService
+        await SeedLayoutLibrary(scope);
+        var readerData = scope.Field<ReaderDataService>("_readerData");
+        foreach (var (title, text) in new[] { ("Alpha", "第一条摘录"), ("Zulu", "第二条摘录") })
         {
-            Devices = [reader],
-            Notes = [
-                new KindleClipping { Id = "export:one", BookTitle = "测试书籍一", Content = "第一条摘录", Type = KindleClippingType.Highlight },
-                new KindleClipping { Id = "export:two", BookTitle = "测试书籍二", Content = "第二条摘录", Type = KindleClippingType.Highlight }
-            ]
-        };
-        await UseReaderServiceAsync(scope, service);
-        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
+            var book = Assert.Single(scope.Window.ViewModel.Books, card => card.Title == title).Book;
+            await readerData.SaveAnnotationAsync(new ReaderAnnotation
+            {
+                BookId = book.Id,
+                BookFileId = book.Files[0].Id,
+                ChapterPath = "chapter.xhtml",
+                SelectedText = text,
+                Note = string.Empty,
+                Color = "#FFE082",
+                StartOffset = 0,
+                EndOffset = text.Length
+            }, CancellationToken.None);
+        }
         scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
         await scope.Call<Task>("RefreshReadingMaterialsAsync");
     }
@@ -213,144 +219,13 @@ public sealed partial class SettingsTests
         await Render();
 
         Assert.Contains("selected", card.Classes);
-        // The Kobo fixture is read-only: selecting it must not enable deletion.
-        Assert.False(scope.Get<Button>("DeleteReadingMaterialsButton").IsEnabled);
+        // Local reading materials remain deletable.
+        Assert.True(scope.Get<Button>("DeleteReadingMaterialsButton").IsEnabled);
 
         scope.Get<Button>("ExportReadingMaterialsToggleButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Render();
         Assert.True(checkBox.IsVisible);
     });
-
-    [Theory]
-    [InlineData("poll")]
-    [InlineData("manual-removal")]
-    [InlineData("direct")]
-    public Task ReadingMaterialHoverSurvivesRepeatedDisconnectedUpdates(string update) => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        var (service, device) = await LoadDisconnectNotesAsync(scope, includeDeviceNotes: false);
-        var item = Assert.Single(scope.Window.ReadingMaterials);
-        item.IsSelected = true;
-        scope.Call("UpdateReadingMaterialsActionState");
-        var group = Assert.Single(scope.Window.ReadingMaterialGroups);
-        group.IsExpanded = true;
-        service.Devices = [];
-        service.IsAttached = false;
-        scope.Call("SetDisconnectedDeviceUi", (object?)null);
-        Assert.Same(group, Assert.Single(scope.Window.ReadingMaterialGroups));
-        // Let the one-time connection chrome change settle before hovering;
-        // subsequent polls must not reset that stationary pointer.
-        await Render();
-        var card = ReadingMaterialCard(scope, item);
-        scope.Window.MouseMove(card.TranslatePoint(new Point(card.Bounds.Width / 2, card.Bounds.Height / 2), scope.Window)!.Value);
-        await Render();
-        Assert.True(card.IsPointerOver);
-        var background = card.Background;
-        var changes = 0;
-        scope.Window.ReadingMaterialGroups.CollectionChanged += (_, _) => changes++;
-        if (update == "manual-removal") scope.Set("_manuallyDisconnectedDeviceId", device.Identity);
-
-        for (var pass = 0; pass < 3; pass++)
-        {
-            if (update == "direct") scope.Call("SetDisconnectedDeviceUi", (object?)null);
-            else await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
-            await Render();
-            Assert.Same(group, Assert.Single(scope.Window.ReadingMaterialGroups));
-            Assert.Same(card, ReadingMaterialCard(scope, item));
-            Assert.True(card.IsPointerOver);
-            Assert.Same(background, card.Background);
-            Assert.True(group.IsExpanded);
-            Assert.True(item.IsSelected);
-        }
-        Assert.Equal(0, changes);
-        Assert.Empty(scope.Field<IReadOnlyList<KindleDevice>>("_devices"));
-        Assert.Null(scope.Field<string?>("_manuallyDisconnectedDeviceId"));
-        Capture(scope.Window, $"notes-disconnected-hover-{update}");
-    });
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task ReadingMaterialDisconnectRemovesDeviceNotesOnlyOnce(bool exportMode) => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        var (service, device) = await LoadDisconnectNotesAsync(scope, includeDeviceNotes: true);
-        Assert.Equal(2, scope.Window.ReadingMaterials.Count);
-        if (exportMode) scope.Call("SetReadingMaterialsExportMode", true);
-        foreach (var item in scope.Window.ReadingMaterials) item.IsSelected = true;
-        foreach (var group in scope.Window.ReadingMaterialGroups) group.IsExpanded = true;
-        service.Devices = [];
-        scope.Set("_manuallyDisconnectedDeviceId", device.Identity);
-        scope.Call("SetDisconnectedDeviceUi", (object?)null);
-        await Render();
-
-        var local = Assert.Single(scope.Window.ReadingMaterials);
-        Assert.Equal(ReadingMaterialSource.Local, local.Source);
-        var remainingGroup = Assert.Single(scope.Window.ReadingMaterialGroups);
-        Assert.All(remainingGroup.Items, item => Assert.Equal(ReadingMaterialSource.Local, item.Source));
-        Assert.True(remainingGroup.IsExpanded);
-        Assert.True(local.IsSelected);
-        Assert.Equal("本地 1 条 · 设备 0 条 · 当前显示 1 条", scope.Get<TextBlock>("ReadingMaterialsSummaryText").Text);
-        Assert.Equal(!exportMode, scope.Get<Button>("DeleteReadingMaterialsButton").IsEnabled);
-        Assert.Equal(!exportMode, scope.Get<Button>("ReadingMaterialsLocateButton").IsEnabled);
-        Assert.Equal(exportMode, scope.Get<Button>("ExportReadingMaterialsTextButton").IsEnabled);
-        var card = ReadingMaterialCard(scope, local);
-        scope.Window.MouseMove(card.TranslatePoint(new Point(card.Bounds.Width / 2, card.Bounds.Height / 2), scope.Window)!.Value);
-        await Render();
-        Assert.True(card.IsPointerOver);
-        var changes = 0;
-        scope.Window.ReadingMaterialGroups.CollectionChanged += (_, _) => changes++;
-        for (var pass = 0; pass < 3; pass++)
-        {
-            await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
-            // The no-probe fallback also calls this same cleanup every poll.
-            scope.Call("SetDisconnectedDeviceUi", (object?)null);
-            await Render();
-            Assert.Same(remainingGroup, Assert.Single(scope.Window.ReadingMaterialGroups));
-            Assert.Same(card, ReadingMaterialCard(scope, local));
-            Assert.True(card.IsPointerOver);
-        }
-        Assert.Equal(0, changes);
-        Assert.Equal(3, service.AttachmentProbes);
-        Assert.Equal(device.Identity, scope.Field<string?>("_manuallyDisconnectedDeviceId"));
-    });
-
-    private static Border ReadingMaterialCard(TestWindow scope, Stage3ReadingMaterialViewModel item) =>
-        Assert.Single(scope.Get<Grid>("ReadingMaterialsPage").GetVisualDescendants().OfType<Border>(),
-            border => border.Classes.Contains("readingMaterialCard") && ReferenceEquals(border.DataContext, item));
-
-    private static async Task<(ReaderService Service, KindleDevice Device)> LoadDisconnectNotesAsync(
-        TestWindow scope, bool includeDeviceNotes)
-    {
-        var pdfPath = PdfFixture.Write(scope.Paths.ReaderCache, outline: true);
-        await scope.Field<SqliteBookLibraryService>("_library").ImportAsync([pdfPath]);
-        await scope.Call<Task>("RefreshLibraryAsync");
-        var book = Assert.Single(scope.Window.ViewModel.Books).Book;
-        await scope.Field<ReaderDataService>("_readerData").SaveAnnotationAsync(new ReaderAnnotation
-        {
-            BookId = book.Id, BookFileId = book.Files[0].Id, ChapterPath = "pdf:page:1",
-            SelectedText = "A complete local highlight remains stable while the disconnected Kindle is polled.",
-            Color = "#FFE082", StartOffset = 0, EndOffset = 10
-        }, CancellationToken.None);
-        var device = Reader(scope, "DISCONNECT-HOVER", ReaderDeviceProfiles.Kindle);
-        var service = new ReaderService
-        {
-            Devices = [device],
-            Notes = includeDeviceNotes ? [new KindleClipping
-            {
-                Id = "disconnect:note", BookTitle = book.Title, Content = "A device highlight",
-                Type = KindleClippingType.Highlight
-            }] : []
-        };
-        await UseReaderServiceAsync(scope, service);
-        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
-        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
-        scope.Get<ComboBox>("ReadingMaterialsSourceBox").SelectedIndex = 0;
-        await scope.Call<Task>("RefreshReadingMaterialsAsync");
-        // These tests drive polls explicitly rather than racing the live timer.
-        scope.Field<Avalonia.Threading.DispatcherTimer>("_stage3Timer").Stop();
-        return (service, device);
-    }
 
     [Fact]
     public Task OpeningAnnotationFromReadingMaterialsNavigatesWithoutShowingNotesPanel() => Run(async () =>

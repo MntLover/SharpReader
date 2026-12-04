@@ -14,7 +14,7 @@ public partial class MainWindow
     private void ShelfSortButton_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button button) return;
-        var sortBox = button.Tag as string == "DeviceBookSortBox" ? DeviceBookSortBox : LibrarySortBox;
+        var sortBox = LibrarySortBox;
 
         if (_shelfSortPopup is { IsOpen: true } openPopup
             && ReferenceEquals(openPopup.PlacementTarget, button))
@@ -79,64 +79,6 @@ public partial class MainWindow
         popup.IsOpen = false;
         if (popup.Parent is Panel parent)
             parent.Children.Remove(popup);
-    }
-
-    private bool _deviceShelfControlsReady;
-
-    private void InitializeDeviceShelfControls()
-    {
-        _deviceShelfControlsReady = true;
-        RestoreDeviceShelfState();
-    }
-
-    private void RestoreDeviceShelfState()
-    {
-        SetDeviceBookView(
-            !_appSettings.DeviceLibraryViewMode.Equals("List", StringComparison.OrdinalIgnoreCase),
-            persist: false);
-        SelectComboBoxItemByTag(DeviceBookSortBox, _appSettings.DeviceBookSortMode);
-        ApplyDeviceBookFilter();
-    }
-
-    private static void SelectComboBoxItemByTag(ComboBox comboBox, string? value)
-    {
-        for (var index = 0; index < comboBox.Items.Count; index++)
-        {
-            if (comboBox.Items[index] is ComboBoxItem item
-                && string.Equals(item.Tag?.ToString(), value, StringComparison.OrdinalIgnoreCase))
-            {
-                comboBox.SelectedIndex = index;
-                return;
-            }
-        }
-    }
-
-    private void DeviceToolbar_SizeChanged(object? sender, SizeChangedEventArgs e)
-    {
-        if (DeviceToolbar is not null && DeviceBookSearchBox is not null && DeviceToolbarActions is not null)
-            ArrangeShelfToolbar(DeviceToolbar, DeviceBookSearchBox, DeviceToolbarActions);
-    }
-
-    private void DeviceToolbar_LayoutUpdated(object? sender, EventArgs e)
-    {
-        if (!_deviceShelfControlsReady || !DeviceToolbar.IsEffectivelyVisible) return;
-
-        AlignShelfToolbar(DeviceToolbar, DevicePage, DevicePage);
-        ArrangeShelfToolbar(DeviceToolbar, DeviceBookSearchBox, DeviceToolbarActions);
-        AlignLibraryListRightEdge(DeviceToolbar, DeviceBookListScroll);
-    }
-
-    private void DeviceViewToggleButton_Click(object? sender, RoutedEventArgs e) =>
-        SetDeviceBookView(!_deviceGridView);
-
-    private void RefreshDeviceShelfLanguage()
-    {
-        if (!_deviceShelfControlsReady) return;
-        SetDeviceBookView(_deviceGridView, persist: false);
-        // Refresh the ComboBox's cached selected content after the language resources change.
-        _deviceShelfControlsReady = false;
-        try { RestoreComboBoxSelection(DeviceBookSortBox, DeviceBookSortBox.SelectedIndex); }
-        finally { _deviceShelfControlsReady = true; }
     }
 
     private void LibrarySort_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)

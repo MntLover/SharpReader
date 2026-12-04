@@ -612,7 +612,6 @@ public partial class MainWindow
     private async Task RefreshLibraryMatchRecordsAsync(CancellationToken cancellationToken)
     {
         _libraryMatchRecords = await _library.GetLibraryMatchRecordsAsync(cancellationToken);
-        _libraryPresenceComparison = null;
     }
 
     private async Task RefreshCollectionsAsync()

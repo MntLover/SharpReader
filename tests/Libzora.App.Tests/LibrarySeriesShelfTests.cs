@@ -1,4 +1,3 @@
-using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -59,107 +58,11 @@ public sealed partial class SettingsTests
         scope.Get<ToggleSwitch>("StackBookSeriesCheck").IsChecked = true;
         await Render();
         Assert.Single(viewModel.ShelfBooks);
-
-        var deviceCards = new[]
-        {
-            new KindleBookCardViewModel(new KindleBook { RelativePath = "docs/sea-1.epub", Title = "星海 第1卷", Authors = "甲" }),
-            new KindleBookCardViewModel(new KindleBook { RelativePath = "docs/sea-2.epub", Title = "星海 第2卷", Authors = "甲" }),
-            new KindleBookCardViewModel(new KindleBook { RelativePath = "docs/sea-3.epub", Title = "星海 第3卷", Authors = "甲" })
-        };
-        foreach (var card in deviceCards)
-            scope.Window.DeviceBooks.Add(card);
-        InvokeApplyDeviceBookFilter(scope.Window);
-        await Render();
-
-        var deviceStack = Assert.Single(scope.Window.VisibleDeviceShelfBooks);
-        Assert.True(deviceStack.IsSeriesStack);
-        Assert.Equal(3, deviceStack.SeriesCount);
-        Assert.Same(scope.Get<ItemsControl>("DeviceBookGridItems").ItemsSource,
-            scope.Window.VisibleDeviceShelfBooks);
-
-        var deviceSecond = deviceStack.SeriesMembers.Single(member => member.Title == "星海 第2卷");
-        var promotion = (Task)scope.Call("PromoteDeviceSeriesVolume", deviceStack, deviceSecond)!;
-        await promotion;
-        await Render();
-        var promotedDevice = Assert.Single(scope.Window.VisibleDeviceShelfBooks);
-        Assert.Same(deviceSecond, promotedDevice);
-        Assert.Equal("星海 第2卷", promotedDevice.Title);
-        Assert.All(scope.Window.DeviceBooks, book => Assert.False(book.IsSelected));
-        Assert.False(scope.Get<Control>("DeviceBookSelectionBar").IsVisible);
     });
 
     [Fact]
-    public Task DeviceNumberedSeriesSpansPaginationAndIncludesUnknownAuthor() => Run(async () =>
+    public Task SeriesBadgeKeepsContrastOnHover() => Run(async () =>
     {
-        await using var scope = await TestWindow.Create(new AppSettings
-        {
-            UiLanguage = "zh-CN", OnboardingCompleted = true, NetworkEnabled = false,
-            AutoUpdateCheckEnabled = false, AutoConnectDevice = false, StackBookSeries = true
-        });
-        for (var i = 0; i < 199; i++)
-            scope.Window.DeviceBooks.Add(new KindleBookCardViewModel(new KindleBook
-            {
-                RelativePath = $"docs/a{i:000}.azw3", Title = $"A {i:000}", Authors = "其他"
-            }));
-        for (var i = 1; i <= 10; i++)
-            scope.Window.DeviceBooks.Add(new KindleBookCardViewModel(new KindleBook
-            {
-                RelativePath = $"docs/series-{i:00}.azw3",
-                Title = $"星海冒险 - {i:00} {(i == 1 ? "第一篇" : i == 10 ? "第十篇" : "分冊故事")}",
-                Authors = i == 10 ? "未知作者" : "作者甲,作者乙"
-            }));
-
-        InvokeApplyDeviceBookFilter(scope.Window);
-        var stack = Assert.Single(scope.Window.VisibleDeviceShelfBooks, card => card.IsSeriesStack);
-        Assert.Equal(10, stack.SeriesCount);
-        Assert.Equal("星海冒险", stack.DisplayTitle);
-        Assert.EndsWith("10 第十篇", stack.SeriesMembers[9].Title);
-        Assert.False(scope.Get<Control>("DevicePaginationBar").IsVisible);
-        Assert.Equal(209, scope.Window.VisibleDeviceBooks.Count);
-        typeof(MainWindow).GetMethod("SetDeviceShelfCardSelected", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [stack, true]);
-        var selected = scope.Call<IReadOnlyList<KindleBookCardViewModel>>("GetSelectedDeviceBooks");
-        Assert.Equal(Enumerable.Range(1, 10).Select(i => $"docs/series-{i:00}.azw3"),
-            selected.Select(card => card.Book.RelativePath));
-        var menu = scope.Call<ContextMenu>("BuildDeviceBookContextMenu", stack, true);
-        Assert.Contains(menu.Items.OfType<MenuItem>(), item => item.Header?.ToString()?.Contains("（10）") == true);
-        await scope.Call<Task>("PromoteDeviceSeriesVolume", stack, stack.SeriesMembers[9]);
-        var promoted = Assert.Single(scope.Window.VisibleDeviceShelfBooks, card => card.IsSeriesStack);
-        var ordered = (IReadOnlyList<KindleBookCardViewModel>)typeof(MainWindow)
-            .GetMethod("OrderDeviceSeriesMembers", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [promoted])!;
-        Assert.Equal(Enumerable.Range(1, 10).Select(i => $"docs/series-{i:00}.azw3"),
-            ordered.Select(card => card.Book.RelativePath));
-
-        scope.Get<ToggleSwitch>("StackBookSeriesCheck").IsChecked = false;
-        Assert.Equal(200, scope.Window.VisibleDeviceShelfBooks.Count);
-        Assert.True(scope.Get<Control>("DevicePaginationBar").IsVisible);
-        scope.Get<Button>("DeviceNextPageButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.Equal(9, scope.Window.VisibleDeviceShelfBooks.Count);
-    });
-
-    [Fact]
-    public Task DeviceNumberedSeriesDoesNotAssignUnknownAuthorWhenAmbiguous() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create(new AppSettings
-        {
-            UiLanguage = "zh-CN", OnboardingCompleted = true, NetworkEnabled = false,
-            AutoUpdateCheckEnabled = false, AutoConnectDevice = false, StackBookSeries = true
-        });
-        foreach (var (index, author) in new[] { (1, "甲"), (2, "乙"), (3, "未知作者") })
-            scope.Window.DeviceBooks.Add(new KindleBookCardViewModel(new KindleBook
-            {
-                RelativePath = $"docs/{index}.azw3", Title = $"同名系列 - {index:00} 故事", Authors = author
-            }));
-        InvokeApplyDeviceBookFilter(scope.Window);
-        Assert.Equal(3, scope.Window.VisibleDeviceShelfBooks.Count);
-        Assert.All(scope.Window.VisibleDeviceShelfBooks, card => Assert.False(card.IsSeriesStack));
-    });
-
-    [Fact]
-    public Task SeriesBadgeKeepsContrastOnHoverAndSendMenusOfferVolumeAndAllChoices() => Run(async () =>
-    {
-        var sentPaths = new List<string>();
         await using var scope = await TestWindow.Create(
             new AppSettings
             {
@@ -169,27 +72,8 @@ public sealed partial class SettingsTests
                 AutoUpdateCheckEnabled = false,
                 AutoConnectDevice = false,
                 GridGalleryDisplay = false,
-                StackBookSeries = true,
-                SendToKindleWebEnabled = true
+                StackBookSeries = true
             });
-        var kindle = new ReaderService
-        {
-            Devices = [Reader(scope, "SERIES-SEND", ReaderDeviceProfiles.Kobo)],
-            SendHandler = file =>
-            {
-                sentPaths.Add(Path.GetFileName(file.RelativePath));
-                return Task.CompletedTask;
-            }
-        };
-        await UseReaderServiceAsync(scope, kindle);
-        await scope.Call<Task>("RefreshDevicesAsync", false, CancellationToken.None);
-
-        var file1 = Path.Combine(scope.Paths.Library, "series-vol-1.epub");
-        var file2 = Path.Combine(scope.Paths.Library, "series-vol-2.epub");
-        var file3 = Path.Combine(scope.Paths.Library, "series-vol-3.epub");
-        await File.WriteAllTextAsync(file1, "vol1");
-        await File.WriteAllTextAsync(file2, "vol2");
-        await File.WriteAllTextAsync(file3, "vol3");
 
         await InsertBookWithFileAsync(scope.Paths.Database, "第一部", 1, "library/series-vol-1.epub");
         await InsertBookWithFileAsync(scope.Paths.Database, "第二部", 2, "library/series-vol-2.epub");
@@ -223,53 +107,6 @@ public sealed partial class SettingsTests
         scope.Window.MouseMove(new Point(10, 10));
         await Until(() => !badge.Classes.Contains(":pointerover"));
         await Render();
-
-        var menu = (ContextMenu)scope.Call("BuildBookContextMenu", stack)!;
-        var items = menu.Items.OfType<MenuItem>().ToArray();
-        var sendDeviceMenu = Assert.Single(items, item => Equals(item.Header, "发送到设备"));
-        var sendEmailMenu = Assert.Single(items, item => Equals(item.Header, "发送到 Kindle 邮箱"));
-        var sendWebMenu = Assert.Single(items, item => Equals(item.Header, "发送到 Kindle Web"));
-
-        // Inside the expanded series strip, right-clicking even the front card treats it as a single volume:
-        // no "展开系列" entry and single-book Send menus without "全部发送".
-        var volumeMenu = (ContextMenu)scope.Call("BuildSingleBookContextMenu", stack)!;
-        var volumeItems = volumeMenu.Items.OfType<MenuItem>().ToArray();
-        Assert.DoesNotContain(volumeItems, item => (item.Header?.ToString() ?? string.Empty).StartsWith("展开系列", StringComparison.Ordinal));
-        foreach (var sendHeader in new[] { "发送到设备", "发送到 Kindle 邮箱", "发送到 Kindle Web" })
-        {
-            var volumeSendMenu = Assert.Single(volumeItems, item => Equals(item.Header, sendHeader));
-            Assert.DoesNotContain(volumeSendMenu.Items.OfType<MenuItem>(),
-                sub => (sub.Header?.ToString() ?? string.Empty).StartsWith("全部发送", StringComparison.Ordinal));
-        }
-
-        foreach (var parentMenu in new[] { sendDeviceMenu, sendEmailMenu, sendWebMenu })
-        {
-            var subItems = parentMenu.Items.OfType<MenuItem>().ToArray();
-            Assert.Equal("全部发送（3 本）", subItems[0].Header);
-            Assert.Equal(["全部发送（3 本）", "1 · 第一部", "2 · 第二部", "3 · 第三部"],
-                subItems.Select(item => item.Header?.ToString() ?? string.Empty).ToArray());
-        }
-
-        // Sending a specific volume targets that exact volume even though it is not _selectedCard.
-        var sendSecondVolume = sendDeviceMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "2 · 第二部"));
-        sendSecondVolume.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        await Until(() => scope.Get<Control>("ConfirmationOverlay").IsVisible);
-        Assert.Contains("第二部", scope.Get<TextBlock>("ConfirmationMessageText").Text);
-        scope.Get<Button>("ConfirmationOkButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Until(() => sentPaths.Count == 1);
-        Assert.Equal("series-vol-2.epub", Assert.Single(sentPaths));
-
-        // Wait until the single-volume transfer fully unwinds before triggering Send All.
-        await Until(() => !scope.Field<bool>("_isTransferring") && scope.Field<int>("_transferGate") == 0);
-
-        sentPaths.Clear();
-        var sendAllItem = sendDeviceMenu.Items.OfType<MenuItem>().First();
-        sendAllItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        await Until(() => scope.Get<Control>("ConfirmationOverlay").IsVisible);
-        Assert.Contains("3 本书", scope.Get<TextBlock>("ConfirmationTitleText").Text);
-        scope.Get<Button>("ConfirmationOkButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Until(() => sentPaths.Count == 3);
-        Assert.Equal(["series-vol-1.epub", "series-vol-2.epub", "series-vol-3.epub"], sentPaths);
 
         // Clicking the series badge expands the horizontal cover strip overlay.
         badge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -979,16 +816,5 @@ public sealed partial class SettingsTests
         command.Parameters.AddWithValue("$time", DateTimeOffset.UtcNow.ToString("O"));
         await command.ExecuteNonQueryAsync();
         return bookId;
-    }
-
-    private static void InvokeApplyDeviceBookFilter(MainWindow window)
-    {
-        var method = typeof(MainWindow).GetMethod(
-            "ApplyDeviceBookFilter",
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            types: [typeof(bool)],
-            modifiers: null)!;
-        method.Invoke(window, [true]);
     }
 }

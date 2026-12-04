@@ -37,7 +37,7 @@ public sealed class SettingsUiCollection : ICollectionFixture<SettingsUiSession>
 public sealed partial class SettingsTests(SettingsUiSession session)
 {
     [Fact]
-    public Task FirstRunShowsWelcomeThenDisclaimerBeforeDeviceSetup() => Run(async () =>
+    public Task FirstRunShowsWelcomeThenDisclaimer() => Run(async () =>
     {
         await using var scope = await TestWindow.Create(new AppSettings
         {
@@ -53,8 +53,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
 
         Assert.True(scope.Get<Grid>("OnboardingWelcomePage").IsVisible);
         Assert.False(scope.Get<Grid>("OnboardingDisclaimerPage").IsVisible);
-        Assert.False(scope.Get<Grid>("OnboardingDevicePage").IsVisible);
-        Assert.Equal("1 / 3", scope.Get<TextBlock>("OnboardingStepText").Text);
+        Assert.Equal("1 / 2", scope.Get<TextBlock>("OnboardingStepText").Text);
 
         scope.Get<CheckBox>("OnboardingInstallCalibreCheckBox").IsChecked = false;
         scope.Get<CheckBox>("OnboardingInstallTtsCheckBox").IsChecked = false;
@@ -62,8 +61,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         await Render();
         Assert.False(scope.Get<Grid>("OnboardingWelcomePage").IsVisible);
         Assert.True(scope.Get<Grid>("OnboardingDisclaimerPage").IsVisible);
-        Assert.False(scope.Get<Grid>("OnboardingDevicePage").IsVisible);
-        Assert.Equal("2 / 3", scope.Get<TextBlock>("OnboardingStepText").Text);
+        Assert.Equal("2 / 2", scope.Get<TextBlock>("OnboardingStepText").Text);
 
         // The first-run disclaimer offers the same offline legal documents as
         // the About pane, without leaving the setup flow.
@@ -91,17 +89,16 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         await Render();
         Assert.False(scope.Get<Grid>("LegalOverlay").IsVisible);
 
-        scope.Get<Button>("OnboardingNextButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        scope.Get<Button>("OnboardingFinishButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.True(scope.Get<TextBlock>("OnboardingDisclaimerStatusText").IsVisible);
         Assert.True(scope.Get<Grid>("OnboardingDisclaimerPage").IsVisible);
 
         scope.Get<CheckBox>("OnboardingDisclaimerCheckBox").IsChecked = true;
-        scope.Get<Button>("OnboardingNextButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Render();
+        scope.Get<Button>("OnboardingFinishButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => !overlay.IsVisible);
 
-        Assert.False(scope.Get<Grid>("OnboardingDisclaimerPage").IsVisible);
-        Assert.True(scope.Get<Grid>("OnboardingDevicePage").IsVisible);
-        Assert.Equal("3 / 3", scope.Get<TextBlock>("OnboardingStepText").Text);
+        Assert.False(scope.Get<Grid>("OnboardingDisclaimerPage").IsEffectivelyVisible);
+        Assert.False(overlay.IsVisible);
     });
 
     [Fact]
@@ -151,25 +148,6 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         scope.RequestQuit();
         await Until(() => closed);
         Assert.True((await new AppSettingsStore(scope.Paths).LoadAsync()).GridGalleryDisplay);
-    });
-
-    [Fact]
-    public Task SendToKindleTogglePersistsWithoutToolbarButton() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        var toggle = scope.Get<ToggleSwitch>("SendToKindleWebEnabledCheck");
-        Assert.Null(scope.Window.FindControl<Button>("SendToKindleWebButton"));
-        var expander = scope.Get<Expander>("SettingsSendToKindleExpander");
-        Assert.False(expander.IsExpanded);
-        Assert.Contains("邮箱", expander.Tag?.ToString());
-        Assert.True(toggle.IsChecked);
-
-        toggle.IsChecked = false;
-        await Render();
-
-        scope.RequestQuit();
-        await Until(() => !scope.Window.IsVisible);
-        Assert.False((await new AppSettingsStore(scope.Paths).LoadAsync()).SendToKindleWebEnabled);
     });
 
     [Fact]
@@ -419,9 +397,6 @@ public sealed partial class SettingsTests(SettingsUiSession session)
             Assert.IsAssignableFrom<Control>(scope.Window.FocusManager!.GetFocusedElement());
             var focused = (Control)scope.Window.FocusManager.GetFocusedElement()!;
             Assert.True(focused.IsEffectivelyVisible, $"Hidden focus: {focused.Name}");
-            Assert.DoesNotContain(focused.GetVisualAncestors().OfType<Control>(), c => c.Name is
-                "SettingsGeneralSection" or "SettingsLibrarySection" or "SettingsReadingSection" or "SettingsKindleSection" or "SettingsAboutSection" or "SettingsAdvancedSection"
-                or "SettingsBackupSection");
         }
         Assert.False(scope.Get<Control>("S3EncryptionKeyBox").IsEffectivelyVisible);
         Assert.False(scope.Get<Control>("S3RegionBox").IsEffectivelyVisible);
@@ -439,199 +414,19 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         await using var scope = await TestWindow.Create();
         scope.Window.Width = 1024;
         scope.Window.Height = 664;
-        scope.Call("KindleEmailSettingsButton_Click", null, new RoutedEventArgs());
-        await Render();
-        Assert.True(scope.Get<Control>("SettingsKindleSection").IsEffectivelyVisible);
-        Assert.True(scope.Get<Expander>("SettingsSendToKindleExpander").IsExpanded);
-        Assert.Same(scope.Get<Control>("KindleEmailRecipientBox"), scope.Window.FocusManager!.GetFocusedElement());
-        scope.Get<TextBox>("KindleEmailRecipientBox").Text = "draft@kindle.com";
-        Capture(scope.Window, "zh-CN-1024-email");
         scope.Call("ReaderAiSettingsButton_Click", null, new RoutedEventArgs());
         await Until(() => scope.Field<bool>("_mainReaderAiSettingsLoaded"));
         await Render();
         Assert.True(scope.Get<Control>("SettingsReadingSection").IsEffectivelyVisible);
         scope.Get<TextBox>("MainReaderAiBaseUrlBox").Text = "https://draft.example.test";
         Capture(scope.Window, "zh-CN-1024-ai");
-        scope.Call("KindleEmailSettingsButton_Click", null, new RoutedEventArgs());
-        Assert.Equal("draft@kindle.com", scope.Get<TextBox>("KindleEmailRecipientBox").Text);
-        scope.Call("ReaderAiSettingsButton_Click", null, new RoutedEventArgs());
-        await Render();
-        Assert.Equal("https://draft.example.test", scope.Get<TextBox>("MainReaderAiBaseUrlBox").Text);
         scope.Call("SystemS3SyncNavigationButton_Click", null, new RoutedEventArgs());
         await Render();
         scope.Get<Button>("S3TestConnectionButton").Focus();
         scope.Call("ShowSettingsSection", "Reading");
-        Assert.Same(scope.Get<Button>("SettingsReadingButton"), scope.Window.FocusManager.GetFocusedElement());
-    });
-
-    [Fact]
-    public Task KindleEmailProviderPresetsHideAdvancedSmtpSettings() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        scope.Call("KindleEmailSettingsButton_Click", null, new RoutedEventArgs());
+        scope.Call("ReaderAiSettingsButton_Click", null, new RoutedEventArgs());
         await Render();
-
-        var provider = scope.Get<ComboBox>("KindleEmailProviderBox");
-        var host = scope.Get<TextBox>("KindleEmailSmtpHostBox");
-        var port = scope.Get<TextBox>("KindleEmailSmtpPortBox");
-        var ssl = scope.Get<CheckBox>("KindleEmailSslCheck");
-        var advanced = scope.Get<Control>("KindleEmailSmtpAdvancedPanel");
-
-        foreach (var (index, expectedHost, expectedPort) in new[]
-        {
-            (0, "smtp.gmail.com", 587),
-            (1, "smtp.qq.com", 587),
-            (2, "smtp.163.com", 25),
-            (3, "smtp-mail.outlook.com", 587)
-        })
-        {
-            provider.SelectedIndex = index;
-            await Render();
-            Assert.Equal(expectedHost, host.Text);
-            Assert.Equal(expectedPort.ToString(), port.Text);
-            Assert.True(ssl.IsChecked);
-            Assert.False(advanced.IsEffectivelyVisible);
-        }
-
-        provider.SelectedIndex = 4;
-        await Render();
-        Assert.True(advanced.IsEffectivelyVisible);
-    });
-
-    [Fact]
-    public Task Legacy163PortUsesCorrectedPreset() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        scope.Set("_kindleEmailSettings", new KindleEmailSettings
-        {
-            SmtpHost = "smtp.163.com",
-            SmtpPort = 587,
-            EnableSsl = true
-        });
-        scope.Call("PopulateKindleEmailControls");
-        await Render();
-
-        Assert.Equal(2, scope.Get<ComboBox>("KindleEmailProviderBox").SelectedIndex);
-        Assert.Equal("25", scope.Get<TextBox>("KindleEmailSmtpPortBox").Text);
-        Assert.False(scope.Get<Control>("KindleEmailSmtpAdvancedPanel").IsEffectivelyVisible);
-    });
-
-    [Fact]
-    public Task ExistingCustomKindleEmailProviderKeepsAdvancedSettingsVisible() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        scope.Set("_kindleEmailSettings", new KindleEmailSettings
-        {
-            SmtpHost = "smtp.custom.example",
-            SmtpPort = 2525,
-            EnableSsl = false
-        });
-        scope.Call("PopulateKindleEmailControls");
-        await Render();
-
-        Assert.Equal(4, scope.Get<ComboBox>("KindleEmailProviderBox").SelectedIndex);
-        Assert.Equal("smtp.custom.example", scope.Get<TextBox>("KindleEmailSmtpHostBox").Text);
-        Assert.Equal("2525", scope.Get<TextBox>("KindleEmailSmtpPortBox").Text);
-        Assert.False(scope.Get<CheckBox>("KindleEmailSslCheck").IsChecked);
-        Assert.True(scope.Get<Control>("KindleEmailSmtpAdvancedPanel").IsEffectivelyVisible);
-    });
-
-    [Fact]
-    public Task KindleEmailSettingsExposeTestSendButton() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-        scope.Call("KindleEmailSettingsButton_Click", null, new RoutedEventArgs());
-        await Render();
-
-        var testButton = scope.Get<Button>("KindleEmailSettingsTestButton");
-        Assert.True(testButton.IsEffectivelyVisible);
-        Assert.Equal("测试发信", testButton.Content?.ToString());
-
-        scope.Call("KindleEmailSettingsTestButton_Click", null, new RoutedEventArgs());
-        await Render();
-        Assert.Contains("请输入有效的 Kindle 收件邮箱地址", scope.Get<TextBlock>("KindleEmailSettingsStatusText").Text);
-    });
-
-    [Fact]
-    public Task KindleEmailTransferUsesTaskHistory() => Run(async () =>
-    {
-        await using var scope = await TestWindow.Create();
-
-        Assert.Null(scope.Window.FindControl<Control>("TransferToast"));
-        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "正在发送…", null, true, false, false, null, null);
-        await Render();
-
-        Assert.True(scope.Get<Control>("TaskHistoryActivityIcon").IsVisible);
-        Assert.False(scope.Get<Control>("TaskHistoryIdleIcon").IsVisible);
-        Assert.Null(scope.Field<Flyout?>("_backgroundTaskFlyout"));
-        scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
-        Assert.True(scope.Field<Flyout>("_backgroundTaskFlyout").IsOpen);
-        var center = scope.Field<Libzora.Infrastructure.BackgroundTaskCenterService>("_backgroundTasks");
-        Assert.Contains(center.GetSnapshot(), task => task.Title == "发送到 Kindle 邮箱" && task.Status == Libzora.Core.BackgroundTaskStatus.Running);
-        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "正在发送附件", 37d, false, false, false, null, null);
-        Assert.Contains(center.GetSnapshot(), task => task.ProgressCurrent == 37 && task.ProgressTotal == 100);
-        await Render();
-
-        var rows = scope.Field<StackPanel>("_backgroundTaskRows");
-        Assert.Contains(rows.GetVisualDescendants().OfType<ProgressBar>(),
-            progress => progress.Maximum == 100 && progress.Value == 37);
-        Assert.False(scope.Get<Control>("TaskProgressPopup").IsEffectivelyVisible);
-        Assert.False(scope.Get<Control>("ConfirmationOverlay").IsEffectivelyVisible);
-        Capture(scope.Window, "transfer-task-history-running");
-
-        scope.Call("ShowTransferToast", "发送到 Kindle 邮箱", "已通过邮件发送 1 本书。", 100d, false, true, true, null, null);
-        await Until(() => center.GetSnapshot().All(task => task.Status != Libzora.Core.BackgroundTaskStatus.Running));
-        await Render();
-        Assert.True(scope.Field<Flyout>("_backgroundTaskFlyout").IsOpen);
-        Assert.True(scope.Get<Control>("SettingsSavedCapsule").IsEffectivelyVisible);
-        Assert.True(scope.Get<Control>("SettingsCapsuleCheckIcon").IsVisible);
-        Assert.Contains("任务完成", scope.Get<TextBlock>("SettingsSavedCapsuleText").Text);
-        Assert.Contains("已通过邮件发送 1 本书", scope.Get<TextBlock>("SettingsSavedCapsuleText").Text);
-        Capture(scope.Window, "transfer-task-history-completed");
-        scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
-        scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
-        await Render();
-        Assert.True(scope.Field<Flyout>("_backgroundTaskFlyout").IsOpen);
-        scope.Call("BackgroundTasksButton_Click", null, new RoutedEventArgs());
-        await Render();
-        Assert.False(scope.Field<Flyout>("_backgroundTaskFlyout").IsOpen);
-
-        using var transferCancellation = new CancellationTokenSource();
-        scope.Set("_isTransferring", true);
-        scope.Set("_transferCancellation", transferCancellation);
-        scope.Call("ShowTransferToast", "发送到设备", "正在发送…", 0d, false, false, false, null, null);
-        await Render();
-        rows = scope.Field<StackPanel>("_backgroundTaskRows");
-        var cancel = rows.GetVisualDescendants().OfType<Button>()
-            .First(button => Avalonia.Automation.AutomationProperties.GetName(button) == "取消");
-        cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.False(transferCancellation.IsCancellationRequested);
-        Assert.True(scope.Field<bool>("_transferStopRequested"));
-        Assert.Contains(center.GetSnapshot(), task => task.Title == "发送到设备"
-            && task.Stage?.Contains("当前书籍发送完成后将停止", StringComparison.Ordinal) == true);
-
-        // A book can report 100% while a batch still has more books. The
-        // overall task must remain active in the task list until the
-        // explicit completed state arrives.
-        scope.Set("_transferStopRequested", false);
-        scope.Call("ShowTransferToast", "发送到设备", "单本已完成", 100d, false, false, false, null, null);
-        await Render();
-        Assert.True(scope.Get<Control>("TaskHistoryActivityIcon").IsVisible);
-        rows = scope.Field<StackPanel>("_backgroundTaskRows");
-        Assert.Contains(rows.GetVisualDescendants().OfType<Button>(),
-            button => Avalonia.Automation.AutomationProperties.GetName(button) == "取消");
-
-        scope.Call("ShowTransferToast", "发送到设备", "已发送 1 本书到 Kindle。", 100d, false, true, true, null, null);
-        await Until(() => center.GetSnapshot().All(task => task.Status != Libzora.Core.BackgroundTaskStatus.Running));
-        await Render();
-        Assert.False(scope.Get<Control>("TaskHistoryActivityIcon").IsVisible);
-        Assert.True(scope.Get<Control>("TaskHistoryIdleIcon").IsVisible);
-        Assert.True(scope.Get<Control>("SettingsSavedCapsule").IsEffectivelyVisible);
-        Assert.True(scope.Get<Control>("SettingsCapsuleCheckIcon").IsVisible);
-        Assert.Contains("已发送 1 本书到 Kindle", scope.Get<TextBlock>("SettingsSavedCapsuleText").Text);
-        scope.Set("_transferCancellation", null);
-        scope.Set("_isTransferring", false);
-        scope.Set("_transferStopRequested", false);
+        Assert.Equal("https://draft.example.test", scope.Get<TextBox>("MainReaderAiBaseUrlBox").Text);
     });
 
     [Fact]
@@ -707,7 +502,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         Assert.True(toggle.IsChecked);
         Assert.True(toggle.Bounds.Height >= 44);
         foreach (var name in new[] { "NetworkEnabledCheck", "GridGalleryDisplayCheck", "S3SecretKeyBox",
-                     "MainReaderAiApiKeyBox", "KindleEmailPasswordBox", "PreferredOpenFormatBox" })
+                     "MainReaderAiApiKeyBox", "PreferredOpenFormatBox" })
             Assert.False(string.IsNullOrWhiteSpace(ControlAutomationPeer.CreatePeerForElement(scope.Get<Control>(name))!.GetName()), name);
     });
 
@@ -756,7 +551,6 @@ public sealed partial class SettingsTests(SettingsUiSession session)
 
         foreach (var name in new[]
                  {
-                     "SendToKindleWebEnabledCheck", "KindleEmailSslCheck",
                      "S3SyncEnabledCheck", "S3PathStyleCheck", "S3SkipTlsVerifyCheck", "AutoBackupRetentionBox",
                      "DeleteBookAnnotationsCheck", "PluginBackgroundTasksCheck", "PluginDeveloperModeCheck",
                      "McpEnabledCheck", "McpTransportBox", "McpHttpPortBox", "BrowseCalibreButton",
@@ -835,8 +629,8 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         ((Libzora.App)Application.Current!).ApplyLanguage(language);
         scope.Call("SettingsButton_Click", null, new RoutedEventArgs());
         Assert.Null(scope.Window.FindControl<Control>("SystemChildren"));
-        var categories = new[] { "General", "Library", "Reading", "Kindle", "Data", "Advanced", "Plugins", "About" };
-        Assert.Equal(categories, scope.Get<WrapPanel>("SettingsCategoryButtons").Children
+        var categories = new[] { "General", "Library", "Reading", "Data", "Advanced", "Plugins", "About" };
+        Assert.Equal(categories, scope.Get<StackPanel>("SettingsChildren").Children
             .OfType<Button>().Select(button => button.Tag?.ToString()));
         foreach (var category in categories)
         {
@@ -845,7 +639,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
             var section = scope.Get<Control>($"Settings{category}Section");
             Assert.True(section.IsEffectivelyVisible);
             Assert.True(section.Bounds.Width <= 1120);
-            foreach (var tab in scope.Get<WrapPanel>("SettingsCategoryButtons").Children)
+            foreach (var tab in scope.Get<StackPanel>("SettingsChildren").Children)
                 AssertWithinWindow(tab, scope.Window);
             Capture(scope.Window, $"{language}-{width}-{category.ToLowerInvariant()}");
         }
@@ -942,12 +736,16 @@ public sealed partial class SettingsTests(SettingsUiSession session)
         {
             var method = typeof(MainWindow).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
                 .Single(candidate => candidate.Name == name && !candidate.IsGenericMethodDefinition
-                    && candidate.GetParameters().Length == args.Length
-                    && candidate.GetParameters().Select((parameter, index) => args[index] is { } argument
+                    && candidate.GetParameters().Length >= args.Length
+                    && candidate.GetParameters().Skip(args.Length).All(parameter => parameter.IsOptional)
+                    && candidate.GetParameters().Take(args.Length).Select((parameter, index) => args[index] is { } argument
                         ? parameter.ParameterType.IsInstanceOfType(argument)
                         : !parameter.ParameterType.IsValueType || Nullable.GetUnderlyingType(parameter.ParameterType) is not null)
                     .All(matches => matches));
-            return method.Invoke(window, args);
+            var invokeArgs = args.Length == method.GetParameters().Length
+                ? args
+                : [.. args, .. Enumerable.Repeat(Type.Missing, method.GetParameters().Length - args.Length)];
+            return method.Invoke(window, invokeArgs);
         }
         public T Call<T>(string name, params object?[] args) => (T)Call(name, args)!;
         // A macOS window close hides the window. Persistence and exit tests
@@ -976,7 +774,7 @@ public sealed partial class SettingsTests(SettingsUiSession session)
                 await new S3SyncSettingsStore(paths, new TestSecretProtector()).SaveAsync(
                     Guid.NewGuid().ToString("N"), initialSyncSettings);
             var services = readerHostFactory is null && syncService is null && syncProviders is null ? null
-                : new AppServices(new TestSecretProtector(), _ => null,
+                : new AppServices(new TestSecretProtector(),
                     FormatReaderHostFactory: readerHostFactory, SyncService: syncService, SyncProviders: syncProviders);
             var window = new MainWindow(paths, library, formatConverter: formatConverter,
                 startupSettings: initial, services: services) { Width = 1294, Height = 818 };

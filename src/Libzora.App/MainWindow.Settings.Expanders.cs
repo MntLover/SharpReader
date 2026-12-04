@@ -137,7 +137,6 @@ public partial class MainWindow
         _settingsSearchCache.Clear();
         if (!string.IsNullOrWhiteSpace(SettingsSearchBox.Text))
             SettingsSearchBox_TextChanged(null, new TextChangedEventArgs(TextBox.TextChangedEvent));
-        UpdateAccountSyncPresentation();
 
         static void SetProviderVisibility(Control control, bool visible)
         {

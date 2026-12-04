@@ -197,87 +197,10 @@ public partial class MainWindow
         }
     }
 
-    private void KindleEmailSettingsCancelButton_Click(object? sender, RoutedEventArgs e)
-    {
-        PopulateKindleEmailControls();
-        SettingsSendToKindleExpander.IsExpanded = false;
-        KindleEmailSettingsStatusText.Text = string.Empty;
-    }
-
-    private async void KindleEmailSettingsTestButton_Click(object? sender, RoutedEventArgs e)
-    {
-        if (_kindleEmailTestBusy) return;
-
-        var settings = ReadKindleEmailDraft();
-        var validation = settings.Validate();
-        if (validation is not null)
-        {
-            KindleEmailSettingsStatusText.Text = UiText.Localize(validation);
-            return;
-        }
-
-        if (!_appSettings.NetworkEnabled)
-        {
-            KindleEmailSettingsStatusText.Text = T("网络功能已关闭，请在设置中启用后再测试发信。");
-            return;
-        }
-
-        _kindleEmailTestBusy = true;
-        KindleEmailSettingsTestButton.IsEnabled = false;
-        try
-        {
-            KindleEmailSettingsStatusText.Text = T("正在发送测试邮件…");
-            await _kindleEmailSender.SendTestAsync(settings, _lifetimeCancellation.Token);
-            KindleEmailSettingsStatusText.Text = T("测试发信成功，邮件已提交到邮箱服务器，请检查 Kindle 收件邮箱。");
-        }
-        catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception)
-        {
-            LogSendDiagnostic("KindleEmailSettingsTestButton_Click", exception);
-            KindleEmailSettingsStatusText.Text = T("测试发信失败：{0}", UiText.Localize(KindleEmailSender.DescribeFailure(exception)));
-        }
-        finally
-        {
-            _kindleEmailTestBusy = false;
-            KindleEmailSettingsTestButton.IsEnabled = true;
-        }
-    }
-
     private async void MainReaderAiSettingsCancelButton_Click(object? sender, RoutedEventArgs e)
     {
         await LoadMainReaderAiSettingsAsync();
         SettingsAiExpander.IsExpanded = false;
         MainReaderAiSettingsStatusText.Text = string.Empty;
-    }
-
-    private async void KindleEmailSettingsSaveButton_Click(object? sender, RoutedEventArgs e)
-    {
-        var settings = KindleEmailSettings.Normalize(new KindleEmailSettings
-        {
-            KindleEmailAddress = KindleEmailRecipientBox.Text ?? string.Empty,
-            SenderEmailAddress = KindleEmailSenderBox.Text ?? string.Empty,
-            SmtpHost = KindleEmailSmtpHostBox.Text ?? string.Empty,
-            SmtpPort = int.TryParse(KindleEmailSmtpPortBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) ? port : 587,
-            SmtpUsername = KindleEmailUsernameBox.Text ?? string.Empty,
-            SmtpPassword = KindleEmailPasswordBox.Text ?? string.Empty,
-            EnableSsl = KindleEmailSslCheck.IsChecked != false
-        });
-        var validation = settings.Validate();
-        if (validation is not null)
-        {
-            KindleEmailSettingsStatusText.Text = UiText.Localize(validation);
-            return;
-        }
-        try
-        {
-            await _kindleEmailSettingsStore.SaveAsync(settings, _lifetimeCancellation.Token);
-            HandleLocalDataChanged(LocalDataChangeKind.Settings);
-            _kindleEmailSettings = settings;
-            KindleEmailSettingsStatusText.Text = T("Kindle 邮箱设置已保存。");
-            ShowSettingsSavedStatus();
-        }
-        catch (Exception exception) { KindleEmailSettingsStatusText.Text = T("保存失败：{0}", UiText.Localize(exception.Message)); }
     }
 }

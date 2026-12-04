@@ -172,11 +172,10 @@ public sealed partial class SettingsTests
         var shelf = scope.Get<Grid>("LibraryContentHost");
         var originalWidth = shelf.Bounds.Width;
         Capture(scope.Window, $"{language}-{width}-library-toolbar");
-        scope.Get<Button>("DeviceManagementSectionButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         scope.Get<Button>("ReadingSectionButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Render();
-        var navigationNames = new[] { "AllBooksButton", "KindleBooksButton",
-            "FontManagementButton", "DictionaryManagementButton", "ReaderNotesNavigationButton", "ReadingDashboardButton" };
+        var navigationNames = new[] { "AllBooksButton",
+            "ReaderNotesNavigationButton", "ReadingDashboardButton" };
         double? labelLeft = null;
         foreach (var navigationName in navigationNames)
         {
@@ -187,11 +186,6 @@ public sealed partial class SettingsTests
             labelLeft ??= left;
             Assert.Equal(labelLeft.Value, left, 2);
             AssertWithinWindow(button, scope.Window);
-            // Expanded navigation must fit above the persistent settings row.
-            var bottom = button.TranslatePoint(new Point(0, button.Bounds.Height), scope.Window)!.Value.Y;
-            var settingsTop = scope.Get<Button>("SettingsNavigationButton")
-                .TranslatePoint(default, scope.Window)!.Value.Y;
-            Assert.True(bottom <= settingsTop, "Expanded destinations must not be obscured by settings.");
         }
         Capture(scope.Window, $"{language}-{width}-sidebar-expanded");
 
@@ -254,7 +248,7 @@ public sealed partial class SettingsTests
 
         // Leaving the library must not carry the rubber-band selection into a
         // later return to the page.
-        scope.Call("ShowStage3Page", scope.Get<Grid>("DevicePage"), null);
+        scope.Call("ShowStage3Page", scope.Get<Grid>("ReadingMaterialsPage"), null);
         await Render();
         Assert.False(scope.Get<Border>("MultiSelectionBar").IsVisible);
         Assert.Empty(scope.Field<HashSet<Guid>>("_selectedBookIds"));
@@ -382,16 +376,18 @@ public sealed partial class SettingsTests
         await using var scope = await TestWindow.Create();
         await SeedLayoutLibrary(scope);
 
-        for (var index = 0; index < 12; index++)
+        for (var index = 0; index < 40; index++)
         {
             var id = Guid.NewGuid();
-            scope.Window.ViewModel.Books.Add(new BookCardViewModel(new Book
+            var card = new BookCardViewModel(new Book
             {
                 Id = id,
                 Title = $"Synthetic {index}",
                 Authors = "Layout test",
                 Files = [new BookFile { Id = Guid.NewGuid(), BookId = id, Format = "epub", RelativePath = $"synthetic-{index}.epub" }]
-            }, scope.Paths.Data));
+            }, scope.Paths.Data);
+            scope.Window.ViewModel.Books.Add(card);
+            scope.Window.ViewModel.ShelfBooks.Add(card);
         }
 
         scope.Get<MenuItem>("LibraryListViewMenuItem")

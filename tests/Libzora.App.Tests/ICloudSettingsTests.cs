@@ -32,8 +32,8 @@ public sealed partial class SettingsTests
                      "S3SkipTlsVerifyCheck", "S3ConcurrencyRow", "SettingsS3ProfileExpander" })
             Assert.False(scope.Get<Control>(name).IsVisible, name);
         Assert.True(scope.Get<Control>("ICloudConnectionPanel").IsVisible);
-        Assert.Contains(language == "en-US" ? "iCloud Drive" : "iCloud 云盘",
-            ToolTip.GetTip(providers)?.ToString());
+        Assert.Equal(scope.Window.FindResource("Ui.Settings.CloudSyncProviderHint")?.ToString(),
+            ToolTip.GetTip((Control)providers.Parent!)?.ToString());
         Assert.Equal(language == "en-US" ? "This sync method is not supported on the current platform." : "当前平台不支持此同步方式。",
             UiText.Get("当前平台不支持此同步方式。"));
         scope.Get<Expander>("SettingsS3AdvancedExpander").IsExpanded = true;

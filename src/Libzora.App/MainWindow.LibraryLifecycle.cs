@@ -111,11 +111,6 @@ public partial class MainWindow
             InitializeCrossProcessDatabaseWatcher();
             UpdateLibraryUi();
             SetTaskStatus(ViewModel.StatusText);
-            if (Environment.GetEnvironmentVariable("LIBZORA_SEND_DIAG") == "1" && ViewModel.Books.Count > 0)
-            {
-                _selectedCard = ViewModel.Books[0];
-                _ = RunSendDiagnosticAsync();
-            }
 #if DEBUG
             if (Environment.GetEnvironmentVariable("LIBZORA_AI_PREVIEW") == "1")
             {
@@ -261,7 +256,6 @@ public partial class MainWindow
         if (_allowWindowCloseForPendingUpdate || _allowWindowCloseForS3Sync
             || _allowWindowCloseForDataRootSwitch)
         {
-            DisposeDeviceChangeNotifier();
             return;
         }
         if (OperatingSystem.IsMacOS() && ReaderRoot.IsVisible
@@ -318,12 +312,10 @@ public partial class MainWindow
             _ = CompleteEarlyMcpCloseAsync();
             return;
         }
-        if (!e.Cancel) DisposeDeviceChangeNotifier();
     }
 
     private async void MainWindow_Closed(object? sender, EventArgs e)
     {
-        _accountCenterView?.Dispose();
         _backgroundTaskFlyout?.Hide();
         _settingsSearchCancellation?.Cancel();
         DisposeSettingsToolTips();
@@ -331,7 +323,6 @@ public partial class MainWindow
         _txtImportRulesCompletion?.TrySetResult(null);
         CancelTxtImportPreview();
         _bookReflectionFlyout?.Hide();
-        _sendToKindleWindow?.CloseForShutdown();
         _readerToolbarHideTimer?.Stop();
         _readerToolbarLayoutTimer?.Stop();
         CancelWindowStateAnimation();
@@ -347,13 +338,10 @@ public partial class MainWindow
         UiText.LanguageChanged -= MacMenuLanguageChanged;
         _stage3Timer.Stop();
         _readingDashboardRefreshTimer.Stop();
-        _deviceChangeDebounceTimer.Stop();
-        DisposeDeviceChangeNotifier();
         _s3SyncTimer.Stop();
         StopS3SyncIndicatorAnimation();
         StopReaderAiThinkingAnimation();
         StopTaskSpinner();
-        _deviceStatusToastTimer.Stop();
         _appSettingsAutoSaveCancellation?.Cancel();
         _appSettingsAutoSaveCancellation?.Dispose();
         _appSettingsAutoSaveCancellation = null;
@@ -362,7 +350,6 @@ public partial class MainWindow
         _calibreDetectionCancellation = null;
         _conversionCancellation?.Cancel();
         CancelReaderTranslationRequest();
-        _transferCancellation?.Cancel();
         _isTransferring = false;
         _messageCompletion?.TrySetResult(true);
         _messageCompletion = null;

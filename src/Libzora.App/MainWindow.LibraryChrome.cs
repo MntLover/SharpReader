@@ -191,8 +191,6 @@ public partial class MainWindow
         RefreshInteractiveControlToolTips();
         UpdateReaderNavigationLabels();
         UpdateS3SyncIndicator(_s3SyncIndicatorState, _s3SyncIndicatorErrorFactory);
-        RefreshAccountNavigationText();
-        UpdateAccountSyncPresentation();
         UpdateS3SettingsActions();
         if (_backgroundTasks is not null)
         {
@@ -208,7 +206,6 @@ public partial class MainWindow
             RefreshLocalizedFilterItems();
             ViewModel.RefreshView();
         }
-        RefreshDeviceShelfLanguage();
         RefreshLocalizedReadingMaterialsSourceFilter();
         RefreshReadingMaterialsLocalizedText();
         RefreshReadingDashboardLocalizedText();
@@ -220,9 +217,6 @@ public partial class MainWindow
             if (LibraryDetailPane.IsVisible)
                 UpdateBookReflectionPreview(_selectedBookReflection);
         }
-        UpdateDeviceBookSelectionUi();
-        UpdateDeviceBookPaginationUi();
-        UpdateDeviceBookEmptyState();
         UpdateReaderAiLanguageText();
         ApplyReaderAiSettingsToControls();
         RefreshEmbeddingModelSelectorLabels();
@@ -291,7 +285,6 @@ public partial class MainWindow
         var selectedIndex = ReadingMaterialsSourceBox.SelectedIndex;
         SetComboBoxItemContent(ReadingMaterialsSourceBox, 0, T("全部来源"));
         SetComboBoxItemContent(ReadingMaterialsSourceBox, 1, T("本地书库"));
-        SetComboBoxItemContent(ReadingMaterialsSourceBox, 2, T("当前设备"));
         RestoreComboBoxSelection(ReadingMaterialsSourceBox, selectedIndex);
     }
 
@@ -318,33 +311,6 @@ public partial class MainWindow
         Grid,
         List,
         Collections
-    }
-
-    private async Task RunSendDiagnosticAsync()
-    {
-        try
-        {
-            await Task.Delay(1500);
-            if (CurrentDevice is not { } device) return;
-            foreach (var card in ViewModel.Books)
-            {
-                try
-                {
-                    using var prepared = await PrepareKindleTransferAsync(device, card.Book, null, CancellationToken.None);
-                    Console.WriteLine($"[senddiag] prepare ok 《{card.Title}》 ({prepared.File.Format})");
-                }
-                catch (Exception exception)
-                {
-                    Console.WriteLine($"[senddiag] PREPARE FAILED 《{card.Title}》: {exception.Message}");
-                    LogSendDiagnostic($"Prepare 《{card.Title}》", exception);
-                }
-            }
-            Console.WriteLine("[senddiag] prepare sweep done");
-        }
-        catch (Exception exception)
-        {
-            Console.WriteLine($"[senddiag] outer failure: {exception}");
-        }
     }
 
     private Task? _libraryInitialization;

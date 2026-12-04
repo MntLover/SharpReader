@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -30,13 +31,6 @@ public partial class MainWindow
         OpenSettingsExpander("Data", SettingsS3Expander);
     }
 
-    private void KindleEmailSettingsButton_Click(object? sender, RoutedEventArgs e)
-    {
-        if (BlockNavigationWhileTransferring()) return;
-        OpenSettingsExpander("Kindle", SettingsSendToKindleExpander);
-        FocusSettingsControl(KindleEmailRecipientBox);
-    }
-
     private async void ReaderAiSettingsButton_Click(object? sender, RoutedEventArgs e)
     {
         if (BlockNavigationWhileTransferring()) return;
@@ -63,19 +57,23 @@ public partial class MainWindow
         }, DispatcherPriority.Loaded);
     }
 
-    private void SettingsCategoryButton_Click(object? sender, RoutedEventArgs e)
+    private async void SettingsCategoryButton_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string tag }) ShowSettingsSection(tag);
+        if (sender is not Button { Tag: string tag }) return;
+        if (SettingsPage.IsVisible)
+            ShowSettingsSection(tag);
+        else
+            await OpenApplicationSettingsAsync(tag);
     }
 
     private void ShowSettingsSection(string tag)
     {
+        SetSidebarActive(SettingsNavigationButton);
         var sections = new Dictionary<string, Control>(StringComparer.OrdinalIgnoreCase)
         {
             ["General"] = SettingsGeneralSection,
             ["Library"] = SettingsLibrarySection,
             ["Reading"] = SettingsReadingSection,
-            ["Kindle"] = SettingsKindleSection,
             ["Data"] = SettingsDataSection,
             ["Plugins"] = SettingsPluginsSection,
             ["About"] = SettingsAboutSection,
@@ -87,23 +85,69 @@ public partial class MainWindow
             activeSection = SettingsGeneralSection;
         }
 
-        var focused = FocusManager?.GetFocusedElement() as Control;
-        var focusWasInContent = focused is not null && focused.GetVisualAncestors()
-            .Any(ancestor => ReferenceEquals(ancestor, SettingsScrollViewer) || ReferenceEquals(ancestor, SettingsS3ActionBar));
-        foreach (var section in sections.Values)
-            section.IsVisible = ReferenceEquals(section, activeSection);
-        if (!string.Equals(_activeSettingsCategory, tag, StringComparison.OrdinalIgnoreCase))
-            SettingsScrollViewer.Offset = default;
         _activeSettingsCategory = tag;
         UpdateS3SettingsActions();
-        Button[] buttons = [SettingsGeneralButton, SettingsLibraryButton, SettingsReadingButton, SettingsKindleButton, SettingsDataButton, SettingsPluginsButton, SettingsAdvancedButton, SettingsAboutButton];
+        UpdateSettingsNavigationState(tag);
+        ScrollSettingsSectionIntoView(activeSection);
+    }
+
+    private void UpdateSettingsNavigationState(string tag)
+    {
+        Button[] buttons =
+        [
+            SettingsGeneralButton, SettingsLibraryButton, SettingsReadingButton,
+            SettingsDataButton, SettingsPluginsButton, SettingsAdvancedButton, SettingsAboutButton
+        ];
         foreach (var button in buttons)
+            button.Classes.Set("active", string.Equals(button.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void ScrollSettingsSectionIntoView(Control section)
+    {
+        Dispatcher.UIThread.Post(() =>
         {
-            var active = string.Equals(button.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase);
-            button.Classes.Set("active", active);
-            if (active && focusWasInContent && focused?.IsEffectivelyVisible == false) button.Focus();
+            if (!SettingsPage.IsVisible || !section.IsEffectivelyVisible) return;
+            if (section.TranslatePoint(new Point(0, 0), SettingsScrollViewer) is not { } position) return;
+            _suppressSettingsScrollSync = true;
+            SettingsScrollViewer.Offset = new Vector(0, Math.Max(0, SettingsScrollViewer.Offset.Y + position.Y));
+            _suppressSettingsScrollSync = false;
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void SettingsScrollViewer_ScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (_suppressSettingsScrollSync || !SettingsPage.IsVisible || !SettingsScrollViewer.IsVisible) return;
+        // Skip the initial layout pass: there is no scrollable content yet and
+        // the bottom check would select the last section spuriously.
+        if (SettingsScrollViewer.Viewport.Height <= 0 || SettingsScrollViewer.Extent.Height <= 0) return;
+        if (SettingsScrollViewer.Extent.Height <= SettingsScrollViewer.Viewport.Height) return;
+
+        var anchors = new (string Tag, Control Section)[]
+        {
+            ("General", SettingsGeneralSection),
+            ("Library", SettingsLibrarySection),
+            ("Reading", SettingsReadingSection),
+            ("Data", SettingsDataSection),
+            ("Advanced", SettingsAdvancedSection),
+            ("Plugins", SettingsPluginsSection),
+            ("About", SettingsAboutSection)
+        };
+        var activeTag = anchors[0].Tag;
+        foreach (var (tag, section) in anchors)
+        {
+            if (section.TranslatePoint(new Point(0, 0), SettingsScrollViewer) is not { } position) continue;
+            if (position.Y <= 24) activeTag = tag;
         }
 
+        // At the very bottom the last section may be too short to reach the
+        // top edge, so keep the final anchor selected.
+        var remaining = SettingsScrollViewer.Extent.Height - SettingsScrollViewer.Viewport.Height - SettingsScrollViewer.Offset.Y;
+        if (remaining <= 1) activeTag = anchors[^1].Tag;
+
+        if (string.Equals(activeTag, _activeSettingsCategory, StringComparison.OrdinalIgnoreCase)) return;
+        _activeSettingsCategory = activeTag;
+        UpdateSettingsNavigationState(activeTag);
+        UpdateS3SettingsActions();
     }
 
     private async void SettingsSearchBox_TextChanged(object? sender, TextChangedEventArgs e)
@@ -112,7 +156,6 @@ public partial class MainWindow
         _settingsSearchCancellation = null;
         var query = SettingsSearchBox.Text?.Trim() ?? string.Empty;
         var searching = query.Length > 0;
-        SettingsCategoryButtons.IsVisible = !searching;
         SettingsScrollViewer.IsVisible = !searching;
         SettingsSearchNoResultsText.IsVisible = false;
         SettingsSearchResultsPanel.IsVisible = false;
@@ -221,7 +264,6 @@ public partial class MainWindow
             ("General", SettingsGeneralButton.Content?.ToString() ?? T("常规"), SettingsGeneralSection),
             ("Library", SettingsLibraryButton.Content?.ToString() ?? T("书库"), SettingsLibrarySection),
             ("Reading", SettingsReadingButton.Content?.ToString() ?? T("阅读"), SettingsReadingSection),
-            ("Kindle", SettingsKindleButton.Content?.ToString() ?? T("Kindle"), SettingsKindleSection),
             ("Data", SettingsDataButton.Content?.ToString() ?? T("数据"), SettingsDataSection),
             ("Plugins", SettingsPluginsButton.Content?.ToString() ?? T("插件"), SettingsPluginsSection),
             ("Advanced", SettingsAdvancedButton.Content?.ToString() ?? T("高级"), SettingsAdvancedSection),

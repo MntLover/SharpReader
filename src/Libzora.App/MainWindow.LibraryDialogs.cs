@@ -79,7 +79,6 @@ public partial class MainWindow
                 _confirmationCompletion = null;
                 _confirmationDetailAction = null;
                 if (ConfirmationDetailButton is not null) ConfirmationDetailButton.IsVisible = false;
-                if (KindleSyncDiffDetailsOverlay is not null) KindleSyncDiffDetailsOverlay.IsVisible = false;
                 ConfirmationOverlay.IsVisible = false;
                 ConfirmationCancelButton.Content = previousCancelText;
                 ConfirmationWarningIcon.IsVisible = false;

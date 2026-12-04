@@ -14,8 +14,6 @@ namespace Libzora;
 /// <param name="SyncService">Optional caller-owned synchronization adapter.</param>
 public sealed record AppServices(
     ISecretProtector SecretProtector,
-    Func<IntPtr, IDeviceChangeNotifier?> CreateDeviceChangeNotifier,
-    IKindleDeviceService? KindleDeviceService = null,
     Func<IReaderHost>? ReaderHostFactory = null,
     AppPaths? Paths = null,
     string? RootConfigurationDirectory = null,
@@ -23,7 +21,6 @@ public sealed record AppServices(
     ITtsEngine? TtsEngine = null,
     ITtsAudioPlayer? TtsAudioPlayer = null,
     ITtsEnvironmentSetup? TtsEnvironmentSetup = null,
-    IKindleWebFileInput? KindleWebFileInput = null,
     IReaderHostFactory? FormatReaderHostFactory = null,
     string? TtsCacheDirectory = null,
     IPdfDocumentFactory? PdfDocumentFactory = null,
