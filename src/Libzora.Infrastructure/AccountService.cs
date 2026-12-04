@@ -11,6 +11,7 @@ namespace Libzora.Infrastructure;
 public sealed partial class AccountService : IDisposable
 {
     public static string DefaultServerUrl => AccountRegions.DefaultServerUrl(AccountRegion.International);
+    private readonly AppPaths _paths;
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
     private readonly AccountSessionStore _store;
@@ -28,6 +29,8 @@ public sealed partial class AccountService : IDisposable
     public AccountService(AppPaths paths, ISecretProtector protector, HttpClient? http = null, TimeProvider? clock = null,
         AccountRegion? dataRegion = null, Func<AccountRegion, string>? defaultServerUrl = null)
     {
+        ArgumentNullException.ThrowIfNull(paths);
+        _paths = paths;
         _store = new(paths, protector);
         _identity = new(paths, protector);
         _ownsHttp = http is null;
@@ -37,6 +40,8 @@ public sealed partial class AccountService : IDisposable
         _dataRegion = dataRegion;
         _defaultServerUrl = defaultServerUrl ?? AccountRegions.DefaultServerUrl;
     }
+
+    public AppPaths InstallationPaths => _paths;
 
     public event EventHandler<AccountDeviceInvalidatedEventArgs>? DeviceInvalidated;
     public Task<DeviceEnrollmentRequest> GetDeviceAsync(CancellationToken token = default) => _identity.GetAsync(token);

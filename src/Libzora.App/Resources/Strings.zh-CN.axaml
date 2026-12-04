@@ -3768,4 +3768,21 @@
     <x:String x:Key="Ui.Auto.EE6B136093135AFF">设备名额已满</x:String>
     <x:String x:Key="Ui.Auto.5929A499EA23AAC7">试用剩余 {0} 天</x:String>
     <x:String x:Key="Ui.Auto.11C1EF5903380BBF">试用不足 1 天</x:String>
+    <x:String x:Key="Ui.Account.Avatar.Choose">选择头像</x:String>
+    <x:String x:Key="Ui.Account.Avatar.ChangeHint">点击更换头像</x:String>
+    <x:String x:Key="Ui.Auto.E3CFC03028C9D822">选择头像</x:String>
+    <x:String x:Key="Ui.Auto.A1734A8C0E31D1AD">12 种内置树木头像，仅保存在本机</x:String>
+    <x:String x:Key="Ui.Auto.BA2E93E73037C71E">恢复默认</x:String>
+    <x:String x:Key="Ui.Auto.F7DAA331959541C0">松树</x:String>
+    <x:String x:Key="Ui.Auto.93D89EC22B96EE2F">樟树</x:String>
+    <x:String x:Key="Ui.Auto.BD819F205437917F">枫树</x:String>
+    <x:String x:Key="Ui.Auto.126BFA9E956C2C50">柳树</x:String>
+    <x:String x:Key="Ui.Auto.4D024E03D9FDB5B8">银杏</x:String>
+    <x:String x:Key="Ui.Auto.03B245D8077FDAC3">柏树</x:String>
+    <x:String x:Key="Ui.Auto.A4BC0BB9B7DA608C">樱花</x:String>
+    <x:String x:Key="Ui.Auto.0EDE0734DD4AB09C">竹</x:String>
+    <x:String x:Key="Ui.Auto.77942D489F0C6B77">棕榈</x:String>
+    <x:String x:Key="Ui.Auto.295BDA1C3CAD2123">梅树</x:String>
+    <x:String x:Key="Ui.Auto.187BBCAC3D5C3AF7">白桦</x:String>
+    <x:String x:Key="Ui.Auto.1EC087A5D0B20D92">猴面包树</x:String>
 </ResourceDictionary>

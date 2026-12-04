@@ -193,6 +193,7 @@ public partial class AccountCenterView
         foreach (var control in new Control[] { AvatarBorder, MembershipAvatarIcon, TierBadgeBorder, MembershipSummary })
             AccountVisuals.SetTier(control, tier);
         MembershipAvatarIcon.Data = AccountVisuals.MembershipIcon(tier);
+        ApplyAvatarVisual();
     }
 
     private void PresentDevices(DeviceFeatureStatus status)
